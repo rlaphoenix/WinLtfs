@@ -56,7 +56,7 @@ Starting August 2025 and coming into full effect on June 2026, a critical compon
 
 On July 31, 2026, HPE officially discontinued the HPE StoreOpen Software and removed every single form of download, across all platforms. It would seem they saw it was fully broken (and had been unstable for a very long time), and decided not to continue development, try to fix it or port it to another FUSE-based SDK.
 
-With the help of [Claude](https://claude.ai), the [latest surviving copy of HPE's StoreOpen Source Code](https://github.com/leavelet/ltfs-hp) (v3.5.0) was ported from UMFSDK (FUSE4Win) to [WinFsp](https://winfsp.dev), a native Windows FUSE SDK with very similar capabilities and almost the exact same underlying FUSE2 API. This SDK has a [WHQL-certified driver](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/whql-release-signature), with full Windows 10/11 and Windows Server support, even after Microsoft's driver trust changes.
+With the help of [Claude](https://claude.ai), the [latest surviving copy of HPE's StoreOpen Source Code](https://github.com/leavelet/ltfs-hp) (v3.5.0) was ported from UMFSDK (FUSE4Win) to [WinFsp](https://winfsp.dev), first through its FUSE compatibility layer and now through its native Windows file system API. WinFsp has a [WHQL-certified driver](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/whql-release-signature), with full Windows 10/11 and Windows Server support, even after Microsoft's driver trust changes.
 
 Thus this project was born, allowing you to continue the use of your LTO Tape Drives on Windows. For most people this project can be considered a drop-in replacement for the entire HPE StoreOpen Suite of LTFS-related Software.
 
@@ -78,79 +78,53 @@ And finally, mounting works slightly differently in this project. You must have 
 valid tape cartridge inserted with LTFS format to be able to mount. In HPE's software
 it lets you mount more-so the 'tape drive' instead of the tape cartridge, so you could
 eject, re-insert, or change cartridge all without having to unmount/remount the tape
-drive. Unfortunately, this is not seemingly possible with WinFsp, at least I can't
-figure out a clean reliable way to.
+drive. WinFsp's native API makes this possible, but it is not implemented yet.
 
 ## Usage
 
-WinLtfs ships four command-line tools. Each accepts `-h`/`--help` (and `-p`/`--advanced-help`
-where noted) to print the option reference reproduced below. On Windows you pass a drive letter as the `ltfs`
-mountpoint and point `-i`/`config_file` at your `ltfs.conf`.
+To install, run `WinLtfs-<version>-setup.exe` from the
+[releases](https://github.com/rlaphoenix/WinLtfs/releases). It also installs
+[WinFsp](https://winfsp.dev) if it is missing or older than 2.2.
 
-Every mount and unmount automatically backs up the tape cartridge's index partition as an XML
-file to `C:\tmp\ltfs\<barcode-or-uuid>.schema`. It is highly recommended to keep these and back
-them up regularly in case of tape failure. These files will be crucial in case of any data
+WinLtfs ships four command-line tools, which the installer adds to `PATH`. Each accepts
+`-h`/`--help` to print the option reference reproduced below, and `-a` (`ltfs.exe`) or `-p`
+(the others) for the advanced options too.
+
+Every mount and unmount automatically backs up the tape cartridge's index as an XML file to
+`%ProgramData%\WinLtfs\Indexes\<barcode-or-uuid>.schema`. It is highly recommended to keep
+these and back them up regularly in case of tape failure. These files will be crucial in case of any data
 recovery attempts. They are also very handy to go back and figure out what files each tape
 cartridge holds.
 
 ### `ltfs.exe`
 
-Mounts an LTFS-formatted tape cartridge as a filesystem (on Windows, a drive letter). The
-generic FUSE options are omitted below; run with `-a` for the full advanced help.
+Mounts an LTFS-formatted tape cartridge as a Windows drive. It stays mounted until you press
+Ctrl+C, which writes the index to the tape and then unmounts it. Advanced options are omitted
+below; run with `-a` to see them all.
 
 ```powershell
 # Mount the tape in drive TAPE0 as Windows drive T:
-ltfs.exe T: -o config_file=ltfs.conf -o devname=TAPE0
+ltfs.exe T: -o devname=TAPE0
 ```
 
-Mount options can also be set for every mount in `ltfs.conf`, one per line as
-`option single-drive <option>`. Options given on the command line take precedence.
+Mount options can also be set for every mount in `%ProgramData%\WinLtfs\ltfs.conf`, one per
+line as `option single-drive <option>`. Options given on the command line take precedence.
+The file is optional.
 
 ```text
 option single-drive sync_type=unmount
-option single-drive work_directory=C:/ProgramData/WinLtfs/work
-option single-drive capture_index
+option single-drive eject
 ```
 
 ```text
-usage: ltfs mountpoint [options]
-
-    -o opt,[opt...]        mount options
-    -h   --help            print help
-    -V   --version         print version
-
+usage: ltfs.exe <drive letter or directory> [options]
 
 LTFS options:
-    -o config_file=<file>     Configuration file (default: C:/ProgramData/WinLtfs/ltfs.conf)
-    -o work_directory=<dir>   LTFS work directory (default: c:/tmp/ltfs)
-    -o atime                  Update index if only access times have changed
-    -o noatime                Do not update index if only access times have changed (default)
-    -o tape_backend=<name>    tape backend to use (default: ltotape)
-    -o iosched_backend=<name> I/O scheduler implementation to use (default: unified, use "none" to disable)
-    -o kmi_backend=<name>     Key manager interface implementation to use (default: none, use "none" to disable)
-    -o umask=<mode>           Override default permission mask (3 octal digits, default: 000)
-    -o fmask=<mode>           Override file permission mask (3 octal digits, default: 000)
-    -o dmask=<mode>           Override directory permission mask (3 octal digits, default: 000)
-    -o min_pool_size=<num>    Minimum write cache pool size. Cache objects are 1 MB each (default: 25)
-    -o max_pool_size=<num>    Maximum write cache pool size. Cache objects are 1 MB each (default: 50)
-    -o rules=<rules>          Rules for choosing files to write to the index partition.
-                              The syntax of the rule argument is:
-                              size=1M
-                              size=1M/name=pattern
-                              size=1M/name=pattern1:pattern2:pattern3
-                              A file is written to the index partition if it is no larger
-                              than the given size AND matches at least one of the name
-                              patterns (if specified). The size argument accepts K, M, and G
-                              suffixes. Name patterns might contain the special characters
-                              '?' (match any single character) and '*' (match zero or more
-                              characters).
-    -o quiet                  Disable informational messages (same as verbose=1)
+    -o devname=<dev>          Tape device (default: TAPE0)
+    -o ro                     Mount read-only
+    -o work_directory=<dir>   Work directory for index backups and traces (default: %ProgramData%\WinLtfs)
     -o trace                  Enable diagnostic output (same as verbose=3)
-    -o syslogtrace            Enable diagnostic output to stderr and the Windows Event Log (errors only, same as verbose=303)
-    -o fulltrace              Enable full call tracing (same as verbose=4)
-    -o verbose=<num>          Override output verbosity directly (default: 2)
     -o eject                  Eject the cartridge after unmount
-    -o noeject                Do not eject the cartridge after unmount (default)
     -o sync_type=<type>       Specify sync type (default: time@5)
                               <type> should be specified as follows:
                               time@min:  LTFS attempts to write an index each 'min' minutes.
@@ -162,15 +136,13 @@ LTFS options:
                               Only use for a CM corrupted medium
     -o rollback_mount=<gen>   Attempt to mount on previous index generation (read-only mount)
     -o release_device         Unload the cartridge and clear device reservation, then exit (use with -o devname)
-    -o capture_index          Capture latest index to work directory at unmount
     -o symlink_type=<type>    Specify symbolic link type (default: posix)
-                              posix:  absolute link targets are used as stored on tape
-                              live:   strip the mount point recorded by Linux/macOS LTFS (e.g. /mnt/ltfs)
-                                      so their absolute links resolve on this drive letter
-    -o request_trace          Record recent requests in memory and dump them to work directory at unmount
-    -o request_profiler       Stream request, I/O scheduler and tape driver profiles to work directory (implies request_trace)
-    -o scsi_append_only_mode=<on|off>  Set the tape device append-only mode (default=on)
-    -a                        Advanced help, including standard FUSE options
+                              <type> should be specified with one of the following values:
+                              posix:  LTFS behavior is same as standard symbolic link
+                              live:   LTFS replaces mount point path by current mount point
+    -a, --advanced-help       Help including advanced options
+    -V, --version             Output version information and exit
+    -h, --help                Display this help and exit
 
 LTOTAPE backend options:
   -o log_directory=<dir>      log snapshot directory (default=C:\Users\<user>\AppData\Local\Temp\)
@@ -183,7 +155,7 @@ Formats a tape cartridge with the LTFS format.
 
 ```powershell
 # Format the tape in drive TAPE0 (optional 6-char serial, custom volume name)
-mkltfs.exe -i ltfs.conf -d TAPE0 -s ABCDEF -n "My LTFS Tape"
+mkltfs.exe -d TAPE0 -s ABCDEF -n "My LTFS Tape"
 ```
 
 ```text
@@ -214,7 +186,7 @@ Available options are:
   -h, --help                This help
   -p, --advanced-help       Full help, including advanced options
   -g, --interactive         Interactive mode
-  -i, --config=<file>       Use the specified configuration file (default: C:/ProgramData/WinLtfs/ltfs.conf)
+  -i, --config=<file>       Use the specified configuration file (default: C:\ProgramData\WinLtfs\ltfs.conf)
   -e, --backend=<name>      Use the specified tape device backend (default: ltotape)
       --kmi-backend=<name>  Use the specified key manager interface backend (default: none)
   -b, --blocksize=<num>     Set the LTFS record size (default: 524288)
@@ -240,7 +212,7 @@ Checks and repairs an LTFS volume, and can list or roll back to previous index g
 
 ```powershell
 # Check and repair the LTFS volume in drive TAPE0
-ltfsck.exe -i ltfs.conf TAPE0
+ltfsck.exe TAPE0
 ```
 
 ```text
@@ -271,7 +243,7 @@ Available options are:
   -V, --version                   Version information
   -h, --help                      This help
   -p, --advanced-help             Full help, including advanced options
-  -i, --config=<file>             Use the specified configuration file (default: C:/ProgramData/WinLtfs/ltfs.conf)
+  -i, --config=<file>             Use the specified configuration file (default: C:\ProgramData\WinLtfs\ltfs.conf)
   -e, --backend=<name>            Override the default tape device backend
       --kmi-backend=<name>        Override the default key manager interface backend
   -x, --fulltrace                 Enable full function call tracing (slow)
@@ -296,7 +268,7 @@ contents of the cartridge.
 
 ```powershell
 # Remove the LTFS format from the tape in drive TAPE0 (destroys its contents)
-unltfs.exe -i ltfs.conf -d TAPE0
+unltfs.exe -d TAPE0
 ```
 
 ```text
@@ -360,7 +332,7 @@ ltfs.exe T: -o devname=TAPE0 -o kmi_backend=flatfile -o kmi_dk_list=C:/keys/ltfs
 ltfsck.exe --kmi-backend=flatfile -o kmi_dk_list=C:/keys/ltfs-keys.txt TAPE0
 ```
 
-To use the same key file for every mount, add these lines to `ltfs.conf`:
+To use the same key file for every mount, add these lines to `%ProgramData%\WinLtfs\ltfs.conf`:
 
 ```text
 option single-drive kmi_backend=flatfile
@@ -393,13 +365,13 @@ its files. Nothing here writes to the tape. Queries don't move it, except that t
 first query after a tape change triggers the usual re-read of the index. Values are
 read live, so a swapped tape is never reported with the old tape's values.
 Attribute IDs are fixed and never reused; the full list lives in
-[`attr_ioctl.h`](ltfs/src/libltfs/attr_ioctl.h).
+[`attr_ioctl.h`](src/engine/attr_ioctl.h).
 
 ### Method 1 (Extended attributes)
 
 The volume root lists these as extended attributes (EAs). EA caching is off, so
 they always reflect the tape currently loaded. `fsutil file queryEA` can't list them
-because WinFsp reports every file's EA size as `0`; read them with `NtQueryEaFile`
+because WinLtfs reports every file's EA size as `0`; read them with `NtQueryEaFile`
 instead, for example in C/C++ for a tape mounted on `T:`:
 
 ```c
@@ -582,71 +554,58 @@ returned length to the offset, until you have the total.
 | 3–4 | Value length (big-endian) |
 | 5 onward | The value |
 
-The engine and every tape backend DLL must come from the same build, because
-raw MAM support adds a function to the backend interface.
-
 ## Testing
 
-You can test the ltfs executables without a real tape drive using the file-based backend, a virtualized tape drive that stores its data as files.
+You can test the tools without a real tape drive using the file backend, an emulated tape
+drive that keeps its data as files in a folder.
 
 ```powershell
-mkdir faketape  # create folder
-.\mkltfs.exe -i .\ltfs.conf -e file -d C:/path/to/faketape -s TEST01 -n DEMO  # make a 'fake' tape drive inside
-.\ltfs.exe T: -f -o config_file=C:/path/to/dist/ltfs.conf `  # mount it
-    -o tape_backend=file -o devname=C:/path/to/faketape -o sync_type=close
+mkdir C:\faketape
+mkltfs.exe -e file -d C:\faketape -s TEST01 -n DEMO
+ltfs.exe T: -o tape_backend=file -o devname=C:\faketape -o sync_type=close
 ```
 
 ## Development
 
-### Pre-requisites
+### Prerequisites
 
-1. **MSYS2**: <https://www.msys2.org>.
-2. **WinFsp** with the **Developer** feature: <https://winfsp.dev>.
+1. **Visual Studio 2022 or newer**, or its Build Tools, with *Desktop development with C++*
+   (the Microsoft C compiler, the Windows SDK, CMake and Ninja).
+2. **WinFsp** with the *Developer* feature: <https://winfsp.dev>.
+3. **Inno Setup 6**, for the installer: `winget install JRSoftware.InnoSetup`.
 
 ### Building
 
-From the repo root in a MINGW64 shell:
-
-```sh
-./setup.sh    # one-time: deps, WinFsp staging, autoreconf + configure
-./build.sh    # compile everything and stage dist/
+```powershell
+.\build.ps1                 # build, stage dist\ and build the installer into Output\
+.\build.ps1 -SkipInstaller  # build and stage dist\ only
 ```
 
-`setup.sh` is only needed once (and again after a `git clean` or a pull that
-touches the autotools inputs). `build.sh` can be re-run freely, and takes an
-optional target:
+`build.ps1` finds Visual Studio by itself. To work with CMake directly, open a Developer
+PowerShell and use the presets:
 
-| Command                        | What it does                               |
-| ------------------------------ | ------------------------------------------ |
-| `./build.sh`           | `make` + stage `dist/`                     |
-| `./build.sh make`      | just compile the LTFS tree                 |
-| `./build.sh dist`      | just (re)stage `dist/` from what is built  |
-| `./build.sh clean`     | `make clean`                               |
+```powershell
+cmake --preset release      # or: debug
+cmake --build --preset release
+```
 
 ### Output
 
-`dist/` is a self-contained binary set:
-
 ```
 dist/
-├── ltfs.exe                     [mount an LTFS tape as a Windows drive (the FUSE filesystem)]
-├── mkltfs.exe                   [format a tape as LTFS]
-├── ltfsck.exe                   [check and repair an LTFS volume]
-├── unltfs.exe                   [remove the LTFS format and reclaim a tape]
-├── libltfs.dll                  [core LTFS library the tools and plugins link against]
-├── libdriver-ltotape-win.dll    [tape backend: real LTO drives over Windows SCSI]
-├── libdriver-file.dll           [tape backend: file emulator (test with no hardware)]
-├── libiosched-unified.dll       [I/O scheduler: unified (default)]
-├── libiosched-fcfs.dll          [I/O scheduler: first-come, first-served]
-├── libkmi-flatfile.dll          [key-manager interface: flat-file key store]
-├── libkmi-simple.dll            [key-manager interface: simple key store]
-├── winfsp-x64.dll               [WinFsp runtime that provides the FUSE layer]
-├── (message catalog DLLs)       [ICU-based localized LTFS message resources]
-├── (MinGW-w64 runtime DLLs)     [gcc, winpthread, libxml2, ICU, zlib — pulled in via ldd]
-├── ltfs.conf                    [generated plugin registry pointing at the DLLs above]
-├── LICENSE                      [LTFS engine license (LGPL v2.1)]
-└── licenses/                    [third-party runtime component license texts]
+├── ltfs.exe          [mount an LTFS tape as a Windows drive]
+├── mkltfs.exe        [format a tape as LTFS]
+├── ltfsck.exe        [check and repair an LTFS volume]
+├── unltfs.exe        [remove the LTFS format and reclaim a tape]
+├── winltfs.dll       [the LTFS engine, tape backends, I/O schedulers and key managers]
+├── LICENSE           [LTFS license (LGPL v2.1)]
+└── licenses/         [license texts and third-party notices]
+
+Output/
+└── WinLtfs-<version>-setup.exe  [the installer; also installs WinFsp if needed]
 ```
+
+The programs need nothing but Windows and an installed WinFsp.
 
 ## Credit
 
@@ -663,7 +622,7 @@ This project stands almost entirely on other people's work:
 - **leavelet** - for preserving the HPE StoreOpen 3.5.0 source code
   ([leavelet/ltfs-hp](https://github.com/leavelet/ltfs-hp)).
 - **Bill Zissimopoulos** - [WinFsp](https://winfsp.dev), whose excellent
-  FUSE-compatible layer and properly signed driver make this whole approach
+  file system API and properly signed driver make this whole approach
   possible.
 - **Claude** - Assistance with porting and orchestration.
 
@@ -673,19 +632,19 @@ WinLtfs as a whole is distributed under the **GNU Lesser General Public License 
 (see [LICENSE](LICENSE)) — the same license as the upstream LTFS source it patches, so the
 result stays upstreamable.
 
-The per-component license texts for everything bundled into a `dist/` build live in the
-[`licenses/`](licenses/) folder (set up a little differently to HPE's original layout).
-`scripts/build.sh` copies them alongside the binaries. In summary:
+License texts live in the [`licenses/`](licenses/) folder and are installed with the programs.
+In summary:
 
-- The LTFS source and utilities (`libltfs`, `ltfs`, `mkltfs`, `ltfsck`, `unltfs`) are
-  **LGPL-2.1**, © IBM, HP/HPE, and OSR. The WinFsp port patches modify that code and are
+- The LTFS source and utilities (the engine, `ltfs`, `mkltfs`, `ltfsck`, `unltfs`) are
+  **LGPL-2.1**, © IBM, HP/HPE, and OSR. The Windows changes modify that code and are
   therefore offered under **LGPL-2.1** as well, so they remain upstreamable.
-- **WinFsp** is GPLv3 with a FLOSS exception, © Bill Zissimopoulos. Its redistributable
-  `winfsp-x64.dll` is shipped in `dist/`; the FLOSS exception is what lets the LGPL-2.1 LTFS
-  binaries link the WinFsp FUSE layer. Source: <https://github.com/winfsp/winfsp> (tag `v2.2`).
-- The MSYS2-built runtime DLLs bundled in `dist/` carry their own licenses: libxml2 (MIT),
-  ICU (Unicode), GNU libiconv (LGPL-2.1), zlib (Zlib), MinGW-w64 winpthreads (MIT/BSD), and
-  the GCC runtime `libgcc`/`libstdc++` (GPL-3.0 with the GCC Runtime Library Exception).
+- **WinFsp** is GPLv3 with a FLOSS exception, © Bill Zissimopoulos. WinLtfs uses its API at
+  run time, and the setup installs WinFsp from its own unmodified installer; the FLOSS
+  exception is what allows this. Source: <https://github.com/winfsp/winfsp> (tag `v2.2`).
+- Two BSD-licensed headers are compiled in, `queue.h` and `uthash`; their notices are in
+  [`THIRD-PARTY-NOTICES.txt`](licenses/THIRD-PARTY-NOTICES.txt). Everything else the programs
+  use, such as XML parsing and Unicode handling, is part of Windows.
+
 
 ---
 
