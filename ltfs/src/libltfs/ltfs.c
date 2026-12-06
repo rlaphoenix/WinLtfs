@@ -2644,7 +2644,7 @@ int ltfs_write_label(tape_partition_t partition, struct ltfs_volume *vol)
 		ltfsmsg(LTFS_ERR, "11106E", (int)nw, partition);
 		free(buf);
 		xmlBufferFree(xml_buf);
-		return -nw;
+		return (int)nw;
 	}
 	free(buf);
 	xmlBufferFree(xml_buf);
