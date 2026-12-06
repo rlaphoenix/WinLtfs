@@ -51,6 +51,18 @@ Source: "dist\*"; DestDir: "{app}"; Excludes: "*.pdb"; \
     Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "redist\{#WinFspMsi}"; DestDir: "{tmp}"
 
+; Files that earlier versions installed and this one no longer ships
+[InstallDelete]
+Type: files; Name: "{app}\lib*.dll"
+Type: files; Name: "{app}\zlib1.dll"
+Type: files; Name: "{app}\winfsp-x64.dll"
+Type: filesandordirs; Name: "{app}\drive-icons"
+Type: files; Name: "{app}\licenses\GCC-Runtime-Library-Exception-3.1.txt"
+Type: files; Name: "{app}\licenses\ICU-LICENSE.txt"
+Type: files; Name: "{app}\licenses\MinGW-w64-runtime-COPYING.txt"
+Type: files; Name: "{app}\licenses\libxml2-Copyright.txt"
+Type: files; Name: "{app}\licenses\zlib-LICENSE.txt"
+
 [Registry]
 Root: HKLM; Subkey: "SOFTWARE\{#MyAppName}"; Flags: uninsdeletekeyifempty
 Root: HKLM; Subkey: "SOFTWARE\{#MyAppName}"; ValueType: string; ValueName: "InstallDir"; \
