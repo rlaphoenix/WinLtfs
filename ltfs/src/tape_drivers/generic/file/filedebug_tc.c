@@ -1306,8 +1306,8 @@ int filedebug_write_attribute(void *vstate, const tape_partition_t part
 			return -EDEV_CM_PERM;
 		}
 
-		/* write and close the file */
-		written = write(fd, buf, size);
+		/* Each attribute gets its own file holding just its header and value */
+		written = write(fd, buf + i, (size_t)attr_size + 5);
 		if (written < 0) {
 			ltfsmsg(LTFS_ERR, "12159E", errno);
 			close(fd);
