@@ -143,23 +143,10 @@ int get_win32_current_timespec(struct ltfs_timespec* now)
 {
 	/* FILETIME counts 100ns intervals since 1601-01-01 UTC; this is its value at the Unix epoch */
 #define FILETIME_UNIX_EPOCH 116444736000000000ULL
-	typedef VOID (WINAPI *precise_time_fn)(LPFILETIME);
-	/* GetSystemTimePreciseAsFileTime (100ns) is Windows 8+; Windows 7 falls back to the ~1-16ms clock */
-	static precise_time_fn precise_time;
-	static volatile LONG resolved;
 	FILETIME ft;
 	uint64_t t;
 
-	if (!resolved) {
-		precise_time = (precise_time_fn)GetProcAddress(GetModuleHandleA("kernel32.dll"),
-			"GetSystemTimePreciseAsFileTime");
-		resolved = 1;
-	}
-	if (precise_time)
-		precise_time(&ft);
-	else
-		GetSystemTimeAsFileTime(&ft);
-
+	GetSystemTimePreciseAsFileTime(&ft);
 	t = (((uint64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime) - FILETIME_UNIX_EPOCH;
 	now->tv_sec = t / 10000000;
 	now->tv_nsec = (t % 10000000) * 100;
