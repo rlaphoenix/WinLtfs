@@ -217,13 +217,9 @@ static int null_parser(void *priv, const char *arg, int key, struct fuse_args *o
  */
 int ltotape_is_connected(const char *devname)
 {
-  struct stat statbuf;
+  char target[MAX_PATH];
 
-/*
- * We assume that /dev is handled by a daemon such as Udev and that
- * device entries are automatically removed and added upon hotplug events.
- */
-  return stat(devname, &statbuf);
+  return QueryDosDeviceA(devname, target, MAX_PATH) ? 0 : -EDEV_DEVICE_UNOPENABLE;
 }
 
 /**
