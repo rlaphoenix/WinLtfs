@@ -23,10 +23,6 @@ jobs:
       WINFSP_MSI_SHA256: 36CE01F9EEDBBE6842B7FB4BEDC79D7D4F71983E8ACEB6877B46A07B331C7E19
 
     steps:
-      - name: Configure Git line endings
-        shell: pwsh
-        run: git config --global core.autocrlf input
-
       - name: Check out repository
         uses: actions/checkout@v7
         with:

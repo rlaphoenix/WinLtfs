@@ -1,0 +1,2 @@
+# Git stores LF; working trees get Windows (CRLF) line endings
+* text=auto eol=crlf
