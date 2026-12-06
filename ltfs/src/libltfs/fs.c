@@ -394,22 +394,23 @@ int fs_dentry_lookup(struct dentry *dentry, char **name)
 			acquireread_mrsw(&parent->contents_lock);
 
 		lookup_name = (const char *) d->platform_safe_name;
-		if (! lookup_name) {
-			if (d->deleted || d->parent) {
-				ret = -LTFS_NO_DENTRY;
-				goto out;
-			}
+		if (! lookup_name && ! d->deleted && ! d->parent)
 			lookup_name = "/";
-		}
-		dentry_names[i] = strdup(lookup_name);
-		if (! dentry_names[i]) {
-			ltfsmsg(LTFS_ERR, "10001E", "fs_dentry_lookup: dentry_names member");
-			goto out;
-		}
-		namelen += strlen(lookup_name);
+		dentry_names[i] = lookup_name ? strdup(lookup_name) : NULL;
 
 		if (parent)
 			releaseread_mrsw(&parent->contents_lock);
+
+		if (! lookup_name) {
+			ret = -LTFS_NO_DENTRY;
+			goto out;
+		}
+		if (! dentry_names[i]) {
+			ltfsmsg(LTFS_ERR, "10001E", "fs_dentry_lookup: dentry_names member");
+			ret = -LTFS_NO_MEMORY;
+			goto out;
+		}
+		namelen += strlen(dentry_names[i]);
 
 		d = parent;
 		if (! d)
