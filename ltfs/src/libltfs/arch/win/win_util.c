@@ -187,7 +187,7 @@ struct tm *get_win32_gmtime(const ltfs_time_t *timep)
 	return ltfs_gmtime(timep, &result);
 }
 
-char* get_local_timezone(void)
+char *get_local_timezone(void)
 {
 	_tzset();
 	return _tzname[0];
@@ -197,6 +197,15 @@ bool get_local_daylight(void)
 {
 	_tzset();
 	return _daylight != 0;
+}
+
+/* Asks Windows rather than comparing _tzname, which is localized */
+bool local_time_is_utc(void)
+{
+	TIME_ZONE_INFORMATION tz;
+	DWORD id = GetTimeZoneInformation(&tz);
+
+	return tz.Bias == 0 && (id == TIME_ZONE_ID_UNKNOWN || tz.DaylightBias == 0);
 }
 
 char* strcasestr( const char* searchstr, const char* fromstr)

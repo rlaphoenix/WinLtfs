@@ -238,9 +238,6 @@ struct ltfs_timespec {
  * was only ever set to "   " on Windows and is no longer referenced.
  */
 
-/* time zone */
-#define TIMEZONE_UTC "Coordinated Universal Time"
-
 /* types for block size*/
 #ifndef _BLKSIZE_T_
 #define _BLKSIZE_T_
@@ -396,8 +393,9 @@ void gen_uuid_win(char *uuid_str);
 int get_win32_current_timespec(struct ltfs_timespec* now);
 struct tm *get_win32_localtime(const ltfs_time_t *timep);
 struct tm *get_win32_gmtime(const ltfs_time_t *timep);
-char *get_local_timezone();
+char *get_local_timezone(void);
 bool get_local_daylight();
+bool local_time_is_utc(void);
 char *strcasestr( const char* searchstr, const char* fromstr);
 
 /* 

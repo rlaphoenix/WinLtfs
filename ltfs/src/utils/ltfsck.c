@@ -1019,7 +1019,7 @@ void _print_index_header(bool full_info, int openforwrite_mode)
 {
 	printf("Time zone: %s\n", get_local_timezone());
 	printf("Generation: Date       Time                        SelfPtr->BackPtr (Part, Pos)\n");
-	if (strcmp(get_local_timezone(), TIMEZONE_UTC) != 0) {
+	if (! local_time_is_utc()) {
 	printf("           (UTC Date   UTC Time)                                               \n");
 	}
 	if(full_info) {
@@ -1073,7 +1073,7 @@ void _print_index(struct ltfs_volume *vol, struct index_info *list, struct other
 		printf("           (%04d-%02d-%02d %02d:%02d:%02d.%09ld %s)\n",
 			   0, 0, 0,
 			   0, 0, 0, (unsigned long) 0, "---");
-	} else if(strcmp(get_local_timezone(), TIMEZONE_UTC) != 0) {
+	} else if (! local_time_is_utc()) {
 		t_st = get_gmtime(&list->mod_time.tv_sec);
 		printf("           (%04d-%02d-%02d %02d:%02d:%02d.%09ld)\n",
 			   t_st->tm_year+1900, t_st->tm_mon+1, t_st->tm_mday,
