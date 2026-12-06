@@ -117,14 +117,13 @@ void ltfsprintf_finish();
 int ltfsprintf_set_log_level(int log_level);
 
 /**
- * Load messages for a plugin from the specified resource name.
- * @param bundle_name Message bundle name.
- * @param bundle_data Message bundle data structure.
- * @param messages On success, contains a handle to the loaded message bundles. That handle
+ * Start using the message catalog (STRINGTABLE resource) of a program or plugin.
+ * @param module HMODULE of the program or plugin DLL that contains the catalog.
+ * @param messages On success, contains a handle to the loaded message catalog. That handle
  *                 should be passed to @ltfsprintf_unload_plugin later.
  * @return 0 on success or a negative value on error.
  */
-int ltfsprintf_load_plugin(const char *bundle_name, void *bundle_data, void **messages);
+int ltfsprintf_load_plugin(void *module, void **messages);
 
 /**
  * Stop using messages from the given plugin message bundle.

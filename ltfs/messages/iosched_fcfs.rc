@@ -31,8 +31,13 @@
 //
 //  ZZ_Copyright_END
 //
- 
-en:table {
-	// This resource intentionally left blank.
-}
+// Messages for the fcfs scheduler.
+// This backend shares IDs 13000-13999 with the schedulers and the scheduler
+// interface functions, so be sure to make a note in messages/libltfs.rc whenever an
+// ID is allocated here.
 
+STRINGTABLE
+BEGIN
+	13019,	"FCFS I/O scheduler initialized"	// 13019I
+	13020,	"FCFS I/O scheduler uninitialized"	// 13020I
+END

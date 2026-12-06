@@ -257,25 +257,3 @@ struct iosched_ops *iosched_get_ops(void)
 {
 	return &fcfs_ops;
 }
-
-/* 
- * OSR
- * 
- * In our MinGW environment, we dynamically link to the package 
- * data. 
- *  
- */
-extern char iosched_fcfs_dat[];
-
-const char *iosched_get_message_bundle_name(void **message_data)
-{
-    /* 
-     * OSR
-     * 
-     * In our MinGW environment, we dynamically link to the package 
-     * data. 
-     *  
-     */
-	*message_data = iosched_fcfs_dat;
-	return "iosched_fcfs";
-}

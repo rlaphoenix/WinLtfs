@@ -3387,18 +3387,6 @@ int ltotape_get_worm_status(void *device, bool *is_worm)
 }
 
 /**------------------------------------------------------------------------**
- * Return the name of the messages facility for this backend
- * @param message_data pointer to source of message text
- * @return pointer to facility name
- */
-extern char driver_ltotape_dat[];
-const char *tape_dev_get_message_bundle_name(void **message_data)
-{
-        *message_data = driver_ltotape_dat;
-        return "driver_ltotape";
-}
-
-/**------------------------------------------------------------------------**
  * Finally declare the set of operations defined by this backend
  *  and provide a function to access the structure:
  */

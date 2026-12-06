@@ -108,24 +108,6 @@ then
 fi
 
 dnl
-dnl Check for genrb
-dnl
-AC_PATH_PROG(GENRB, genrb, no)
-if test "x${GENRB}" = "xno"
-then
-	AC_MSG_ERROR([genrb was not found])
-fi
-
-dnl
-dnl Check for pkgdata
-dnl
-AC_PATH_PROG(PKGDATA, pkgdata, no)
-if test "x${PKGDATA}" = "xno"
-then
-	AC_MSG_ERROR([pkgdata was not found])
-fi
-
-dnl
 dnl FUSE is provided by WinFsp, staged for the build and passed via --with-winfsp
 dnl (WinFsp is not discoverable through pkg-config). UUID generation on Windows
 dnl comes from rpcrt4 (UuidCreate), used directly by libltfs' win_util.c.

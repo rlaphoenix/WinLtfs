@@ -81,15 +81,6 @@ volatile char *copyright = LTFS_COPYRIGHT_0"\n"LTFS_COPYRIGHT_1"\n"LTFS_COPYRIGH
 	LTFS_COPYRIGHT_3"\n"LTFS_COPYRIGHT_4"\n"LTFS_COPYRIGHT_5"\n";
 
 
-/* 
- * OSR
- * 
- * In our MinGW environment, we dynamically link to the package 
- * data. 
- *  
- */
-extern char bin_ltfsck_dat[];
-
 /**< Operation mode */
 enum {
 	MODE_CHECK,
@@ -316,7 +307,7 @@ int main(int argc, char **argv)
 	}
 
 	/* Register messages with libltfs */
-	ret = ltfsprintf_load_plugin("bin_ltfsck", bin_ltfsck_dat, &message_handle);
+	ret = ltfsprintf_load_plugin(GetModuleHandleW(NULL), &message_handle);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "10012E", ret);
 		return LTFSCK_OPERATIONAL_ERROR;

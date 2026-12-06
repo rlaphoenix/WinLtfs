@@ -68,10 +68,8 @@ int plugin_load(struct libltfs_plugin *pl, const char *type, const char *name,
 	struct config_file *config)
 {
 	int ret;
-	const char *lib_path, *message_bundle_name;
-	void *message_bundle_data;
+	const char *lib_path;
 	void *(*get_ops)(void) = NULL;
-	const char *(*get_messages)(void **) = NULL;
 
 	CHECK_ARG_NULL(pl, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(type, -LTFS_NULL_ARG);
@@ -118,30 +116,7 @@ int plugin_load(struct libltfs_plugin *pl, const char *type, const char *name,
 		return -LTFS_PLUGIN_LOAD;
 	}
 
-	/* Make sure the plugin knows how to describe its message bundle (if any) */
-	if (! strcmp(type, "iosched"))
-		get_messages = dlsym(pl->lib_handle, "iosched_get_message_bundle_name");
-	else if (! strcmp(type, "driver"))
-		get_messages = dlsym(pl->lib_handle, "tape_dev_get_message_bundle_name");
-	else if (! strcmp(type, "changer"))
-		get_messages = dlsym(pl->lib_handle, "changer_get_message_bundle_name");
-	else if (! strcmp(type, "dcache"))
-		get_messages = dlsym(pl->lib_handle, "dcache_get_message_bundle_name");
-	else if (! strcmp(type, "kmi"))
-		get_messages = dlsym(pl->lib_handle, "kmi_get_message_bundle_name");
-	else if (! strcmp(type, "crepos"))
-		get_messages = dlsym(pl->lib_handle, "crepos_get_message_bundle_name");
-	/* config_file_get_lib already verified that "type" contains one of the values above */
-
-	if (! get_messages) {
-		ltfsmsg(LTFS_ERR, "11284E", dlerror());
-		/* Get rid of compiler warning for not checking the result*/
-		(void)dlclose(pl->lib_handle);
-		pl->lib_handle = NULL;
-		return -LTFS_PLUGIN_LOAD;
-	}
-
-	/* Ask the plugin what operations and messages it provides */
+	/* Ask the plugin what operations it provides */
 	pl->ops = get_ops();
 	if (! pl->ops) {
 		ltfsmsg(LTFS_ERR, "11264E");
@@ -151,13 +126,13 @@ int plugin_load(struct libltfs_plugin *pl, const char *type, const char *name,
 		return -LTFS_PLUGIN_LOAD;
 	}
 
-	message_bundle_name = get_messages(&message_bundle_data);
-	if (message_bundle_name) {
-		ret = ltfsprintf_load_plugin(message_bundle_name, message_bundle_data, &pl->messages);
-		if (ret < 0) {
-			ltfsmsg(LTFS_ERR, "11285E", type, name, ret);
-			return ret;
-		}
+	/* The plugin's messages are a string table in its own DLL */
+	ret = ltfsprintf_load_plugin(pl->lib_handle, &pl->messages);
+	if (ret < 0) {
+		ltfsmsg(LTFS_ERR, "11285E", type, name, ret);
+		(void)dlclose(pl->lib_handle);
+		pl->lib_handle = NULL;
+		return ret;
 	}
 
 	return 0;

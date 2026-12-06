@@ -1,0 +1,134 @@
+//
+//  %Z% %I% %W% %G% %U%
+//
+//  ZZ_Copyright_BEGIN
+//
+//
+//  Licensed Materials - Property of IBM
+//
+//  IBM Linear Tape File System Single Drive Edition Version 2.2.0.2 for Linux and Mac OS X
+//
+//  Copyright IBM Corp. 2010, 2014
+//
+//  This file is part of the IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X
+//  (formally known as IBM Linear Tape File System)
+//
+//  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is free software;
+//  you can redistribute it and/or modify it under the terms of the GNU Lesser
+//  General Public License as published by the Free Software Foundation,
+//  version 2.1 of the License.
+//
+//  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is distributed in the
+//  hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+//  implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+//  See the GNU Lesser General Public License for more details.
+//
+//  You should have received a copy of the GNU Lesser General Public
+//  License along with this library; if not, write to the Free Software
+//  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+//  or download the license from <http://www.gnu.org/licenses/>.
+//
+//
+//  ZZ_Copyright_END
+//
+// Messages for the file backend.
+// This backend shares IDs 12000-12999 with ibmtape, iokit and the backend interface functions,
+// so be sure to make a note in messages/libltfs.rc whenever an ID is allocated here.
+
+STRINGTABLE
+BEGIN
+	12127,	"Unrecognized space type"	// 12127E
+
+	12152,	"Backend %s: (%llu, %llu)"	// 12152D
+	12153,	"Backend %s"	// 12153D
+	12154,	"Backend %s: %llu"	// 12154D
+	12155,	"Backend %s: (%llu, %llu) FM = %llu"	// 12155D
+
+	12158,	"Cannot write attribute: failed to create file (%d)"	// 12158E
+	12159,	"Cannot write attribute: failed to write file (%d)"	// 12159E
+	//unused 12160E:string { "Cannot open device: path does not exist or is not a directory" }
+	12161,	"Backend read: %u bytes (from position=(%u, %llu), FMs %llu)"	// 12161D
+	12162,	"Cannot read: unit not ready"	// 12162E
+	12163,	"Cannot read: already at EOD"	// 12163E
+	12164,	"Cannot read: check for file mark failed (%d)"	// 12164E
+	12165,	"Cannot read: check for record failed (%d)"	// 12165E
+	12166,	"Cannot read: failed to open file (%d)"	// 12166E
+	12167,	"Cannot read: failed to read file (%d)"	// 12167E
+	12168,	"Cannot read: failed to close file (%d)"	// 12168E
+	12169,	"Backend read: returning %zd bytes"	// 12169D
+	12170,	"Cannot read: no block at current position"	// 12170E
+	12171,	"Backend write: %u bytes (at position=(%u, %llu), FMs %llu)"	// 12171D
+	12172,	"Cannot write: unit not ready"	// 12172E
+	12173,	"Cannot write: null input buffer"	// 12173E
+	12174,	"Cannot write: requested size (%u) exceeds maximum block size (%u)"	// 12174E
+	12175,	"Cannot write: failed to remove current record (%d)"	// 12175E
+	12176,	"Cannot write: failed to set write pass (%d)"	// 12176E
+	12177,	"Cannot write: failed to generate file name"	// 12177E
+	12178,	"Cannot write: failed to create file '%s' (%d)"	// 12178E
+	12179,	"Cannot write: failed to write file (%d)"	// 12179E
+	12180,	"Cannot write: failed to close file (%d)"	// 12180E
+	12181,	"Cannot write: failed to update EOD (%d)"	// 12181E
+	12182,	"Backend write file marks: %u (at position=(%u, %llu), FMs %llu)"	// 12182D
+	12183,	"Cannot write file marks: unit not ready"	// 12183E
+	12184,	"Cannot write file marks: failed to set write pass (%d)"	// 12184E
+	12185,	"Cannot write file marks: failed to remove current record (%d)"	// 12185E
+	12186,	"Cannot write file marks: failed to generate file name"	// 12186E
+	12187,	"Cannot write file marks: failed to create file '%s' (%d)"	// 12187E
+	12188,	"Cannot write file marks: failed to close file (%d)"	// 12188E
+	12189,	"Cannot write file marks: failed to update EOD (%d)"	// 12189E
+	12190,	"Cannot rewind: unit not ready"	// 12190E
+	12191,	"Cannot locate: unit not ready"	// 12191E
+	12192,	"Cannot locate: invalid partition %lu"	// 12192E
+	12193,	"Cannot locate: failed to generate file name"	// 12193E
+	12194,	"Cannot space: unit not ready"	// 12194E
+	12195,	"Cannot space: failed to generate file name"	// 12195E
+	12196,	"Cannot erase: unit not ready"	// 12196E
+	12197,	"Erase partition %lu"	// 12197D
+	12198,	"Cannot load: failed to find EOD on partition %u (%d)"	// 12198E
+	12199,	"Cannot load: failed to get write pass"	// 12199E
+	12200,	"Cannot read position: unit not ready"	// 12200E
+	12201,	"Cannot format: must issue command from partition 0, block 0"	// 12201E
+	12202,	"Cannot format: unknown format type"	// 12202E
+	12203,	"Cannot get remaining capacity: unit not ready"	// 12203E
+	12204,	"Device already reserved"	// 12204E
+	12205,	"Cannot lock medium: unit not ready"	// 12205E
+	12206,	"Cannot unlock medium: unit not ready"	// 12206E
+	12207,	"Cannot read attribute: failed to open file (%d)"	// 12207W
+	12208,	"Cannot read attribute: failed to read file (%d)"	// 12208W
+	12209,	"Backend write attribute %04x, size=%u"	// 12209D
+	12210,	"Cannot write attribute: failed to generate file name"	// 12210E
+	12211,	"Cannot set compression: unit not ready"	// 12211E
+	//unused 12212E:string { "Cannot get parameters: unit not ready" }
+	12213,	"Cannot find EOD: failed to generate file name"	// 12213E
+	12214,	"Cannot find EOD: failed to check for file (%d)"	// 12214E
+	12215,	"Cannot find EOD: failed to update EOD (%d)"	// 12215E
+	12216,	"Cannot update EOD: failed to remove current record (%d)"	// 12216E
+	12217,	"Cannot update EOD: failed to generate file name"	// 12217E
+	12218,	"Cannot update EOD: failed to create file (%d)"	// 12218E
+	12219,	"Cannot update EOD: failed to remove file (%d)"	// 12219E
+	12220,	"Cannot remove record: failed to make file name"	// 12220E
+	12221,	"Cannot remove record: failed to unlink file (%d)"	// 12221E
+	12222,	"Cannot space file marks: tried to space over EOD"	// 12222E
+	12223,	"Cannot space file marks: failed to generate file name"	// 12223E
+	12224,	"Cannot space file marks: failed to check for file (%d)"	// 12224E
+	12225,	"Cannot space file marks: tried to space over BOT"	// 12225E
+	12226,	"Cannot set capacity: must issue command from partition 0, block 0"	// 12226E
+
+	12258,	"Opening a directory through generic file driver (%s)"	// 12258I
+	12259,	"Opening a redirecting file through generic file driver (%s)"	// 12259I
+	12260,	"Opening a device through generic file driver (%s)"	// 12260I
+	12261,	"Loading a redirecting file through generic file driver (%s)"	// 12261I
+	12262,	"Loading a directory through generic file driver (%s)"	// 12262I
+	12263,	"Cannot open redirecting file (%s)"	// 12263E
+	12264,	"Cannot get a redirect location (%s)"	// 12264E
+	12265,	"Dummy device shows empty (%s)"	// 12265I
+	12266,	"Cannot find the location pointed by redirecting file (%s)"	// 12266E
+	12267,	"Getting the device directory (%s)"	// 12267I
+	12268,	"No device directory is specified (%s)"	// 12268I
+	12269,	"Scanning the devices directory (%s)"	// 12269I
+	12270,	"Cannot open the device directory (%s)"	// 12270E
+	12271,	"Found a device (%s, %s, %s, %s)"	// 12271D
+	12272,	"FILE backend options:\n    -o devname=<dev>          LTFS emulation directory (default=%s)\n    -o file_readonly          Emulate operation in read-only mode\n    -o file_p0_warning=<num>  Set early warning position partition 0\n    -o file_p1_warning=<num>  Set early warning position partition 1\n"	// 12272I
+	// unused 12273E:string { "Pseudo-error on %s" }
+	// unused 12274I:string { "Pseudo-error on write. Good return code, but a record to emulate a write error did not get sent to the drive." }
+END

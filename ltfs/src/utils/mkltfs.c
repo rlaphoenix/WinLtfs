@@ -84,15 +84,6 @@ volatile char *copyright = LTFS_COPYRIGHT_0"\n"LTFS_COPYRIGHT_1"\n"LTFS_COPYRIGH
 #define INDEX_PART_NUM 0
 #define DATA_PART_NUM 1
 
-/* 
- * OSR
- * 
- * In our MinGW environment, we dynamically link to the package 
- * data. 
- *  
- */
-extern char bin_mkltfs_dat[];
-
 struct other_format_opts {
 	struct config_file *config; /**< Configuration data read from the global LTFS config file */
 	char *devname;              /**< Device to format */
@@ -248,7 +239,7 @@ int main(int argc, char **argv)
 	}
 
 	/* Register messages with libltfs */
-	ret = ltfsprintf_load_plugin("bin_mkltfs", bin_mkltfs_dat, &message_handle);
+	ret = ltfsprintf_load_plugin(GetModuleHandleW(NULL), &message_handle);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "10012E", ret);
 		return MKLTFS_OPERATIONAL_ERROR;

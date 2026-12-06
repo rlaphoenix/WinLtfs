@@ -1,0 +1,1066 @@
+//
+//  %Z% %I% %W% %G% %U%
+//
+//  ZZ_Copyright_BEGIN
+//
+//
+//  Licensed Materials - Property of IBM
+//
+//  IBM Linear Tape File System Single Drive Edition Version 1.3.0.0 for Linux and Mac OS X
+//
+//  Copyright IBM Corp. 2010, 2012
+//
+//  This file is part of the IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X
+//  (formally known as IBM Linear Tape File System)
+//
+//  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is free software;
+//  you can redistribute it and/or modify it under the terms of the GNU Lesser
+//  General Public License as published by the Free Software Foundation,
+//  version 2.1 of the License.
+//
+//  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is distributed in the
+//  hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+//  implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+//  See the GNU Lesser General Public License for more details.
+//
+//  You should have received a copy of the GNU Lesser General Public
+//  License along with this library; if not, write to the Free Software
+//  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+//  or download the license from <http://www.gnu.org/licenses/>.
+//
+//  ZZ_Copyright_END
+//
+//  (C) Copyright 2015-2017 Hewlett Packard Enterprise Development LP
+//
+//  10/13/2017 Added extra messages to support SNIA 2.4
+//
+
+STRINGTABLE
+BEGIN
+	// Messages with IDs less than 10000. These are here for legacy reasons only.
+	// DO NOT add new messages with IDs less than 10000.
+	9001,	"Failed to parse command line options"	// 9001E
+	// Reserved 9006E
+	// Reserved 9008E
+	9010,	"Invalid option '%s'"	// 9010E
+	9011,	"Logging initialization failed"	// 9011E
+	9012,	"Cannot specify ""--quiet"" with ""--trace"" or ""--fulltrace"""	// 9012E
+	9013,	"Cannot specify ""--quiet"" with ""--trace"" or ""--fulltrace"""	// 9013E
+	9014,	"Cannot create work directory '%s': %s"	// 9014E
+	9015,	"Setting the locale to 'en_US.UTF-8'. If this setting is wrong, set the LANG environment variable before starting %s."	// 9015W
+	9016,	"Cannot set the LANG environment variable"	// 9016E
+
+	// Generic messages (IDs 10000 through 10099).
+	// These may be used in multiple components.
+	10000,	"Failed to initialize libltfs (%d)"	// 10000E
+	10001,	"Memory allocation failed (%s)"	// 10001E
+	10002,	"Cannot initialize mutex (%d)"	// 10002E
+	10003,	"Cannot initialize condition variable (%d)"	// 10003E
+	10004,	"Cannot open device '%s'"	// 10004E
+	10005,	"Null argument (%s) to %s"	// 10005E
+	10006,	"Null argument (%s) to %s"	// 10006W
+	10007,	"Not yet implemented (%s)"	// 10007E
+	10008,	"Failed to load the configuration file (%d)"	// 10008E
+	10009,	"No driver plug-in specified and no default found"	// 10009E
+	//unused 10010E:string { "Cannot initialize plugin: failed to load messages (%d)" }
+	//unused 10011E:string { "Failed to load message data for %s" }
+	10012,	"Failed to register messages with libltfs (%d)"	// 10012E
+	10013,	"Failed to set up signal handler"	// 10013E
+	10014,	"Failed to clean up signal handler"	// 10014E
+	//unused 10015E:string { "Failed to get shared memory (%d)" }
+	//unused 10016E:string { "Failed to attach shared memory (%d)" }
+	//unused 10017E:string { "Failed to set mutex attribute as shared (%d)" }
+	10018,	"No key manager interface plug-in specified and no default found (%s, %d, %d)"	// 10018E
+
+	11000,	"Cannot instantiate LTFS volume: failed to allocate device data"	// 11000E
+	11001,	"Cannot instantiate LTFS volume: failed to allocate label data"	// 11001E
+	11002,	"Cannot instantiate LTFS volume: failed to allocate index data"	// 11002E
+	11003,	"Cannot retrieve device capacity data (%d)"	// 11003E
+	11004,	"Cannot take the device lock (%s)"	// 11004E
+	11005,	"Mounting the volume"	// 11005I
+	11006,	"Cannot read volume: failed to load the tape"	// 11006E
+	11007,	"Tape is loaded"	// 11007D
+	11008,	"Reading partition labels"	// 11008D
+	11009,	"Cannot read volume: failed to read partition labels."	// 11009E
+	11010,	"Cannot read volume: failed to set medium compression."	// 11010E
+	11011,	"Cannot read volume: block size is %lu, but the device only supports a block size of %u"	// 11011E
+	11012,	"Loading the tape"	// 11012D
+	11013,	"Partition labels are valid"	// 11013D
+	11014,	"Reading MAM parameters"	// 11014D
+	11015,	"VCR MAM parameter is not usable. Mounting will take longer."	// 11015W
+	11016,	"The index partition MAM parameter is not usable. Mounting will take longer."	// 11016W
+	11017,	"The data partition MAM parameter is not usable. Mounting will take longer."	// 11017W
+	11018,	"Done reading MAM parameters"	// 11018D
+	11019,	"Checking volume consistency"	// 11019D
+	11020,	"Cannot mount volume: seek to index failed on the data partition"	// 11020E
+	11021,	"Cannot mount volume: read index failed on the data partition"	// 11021E
+	11022,	"Restoring volume consistency by writing an index to the index partition"	// 11022I
+	11023,	"Cannot mount volume: seek to index failed on the index partition"	// 11023E
+	11024,	"Cannot mount volume: read index failed on the index partition"	// 11024E
+	11025,	"Volume is consistent"	// 11025D
+	11026,	"Performing a full medium consistency check"	// 11026I
+	11027,	"Cannot mount volume: medium consistency check failed"	// 11027E
+	11028,	"Consistency check finished"	// 11028D
+	11029,	"Cannot mount volume: failed to save the append position for the index partition."	// 11029E
+	//unused 11030E:string { "Cannot release the device lock (%s)" }
+	//unused 11031D:string { "Volume mounted successfully" }
+	11032,	"Unmounting the volume"	// 11032D
+	11033,	"Cannot unmount: failed to write an index"	// 11033E
+	11034,	"Volume unmounted successfully"	// 11034I
+	//unused 11035D:string { "Medium is write protected" }
+	//unused 11036D:string { "Medium is writeable" }
+	//unused 11037E:string { "Cannot get attributes: failed to format the path (%d)" }
+	//unused 11038E:string { "Cannot get attributes: path lookup failed (%d)" }
+	11039,	"Cannot open file: failed to format the path (%d)"	// 11039E
+	11040,	"Cannot open file: path lookup failed (%d)"	// 11040E
+	//unused 11041E:string { "Cannot set times: failed to format the path (%d)" }
+	//unused 11042E:string { "Cannot set times: path lookup failed (%d)" }
+	//unused 11043E:string { "Cannot set read-only flag: failed to format the path (%d)" }
+	//unused 11044E:string { "Cannot set read-only flag: path lookup failed (%d)" }
+	11045,	"Cannot set times: device is not ready"	// 11045E
+	11046,	"Cannot set read-only flag: device is not ready"	// 11046E
+	11047,	"Cannot create: device is not ready"	// 11047E
+	11048,	"Cannot create: failed to format the path (%d)"	// 11048E
+	11049,	"Cannot create: path lookup failed (%d)"	// 11049E
+	11050,	"Cannot unlink: device is not ready"	// 11050E
+	11051,	"Cannot unlink: failed to format the path (%d)"	// 11051E
+	11052,	"Cannot unlink: path lookup failed (%d)"	// 11052E
+	11053,	"Cannot rename: device is not ready"	// 11053E
+	11054,	"Cannot rename: failed to format the source path (%d)"	// 11054E
+	11055,	"Cannot rename: failed to format the destination path (%d)"	// 11055E
+	11056,	"Cannot rename: path lookup failed for source (%d)"	// 11056E
+	11057,	"Cannot rename: path lookup failed for destination (%d)"	// 11057E
+	//unused 11058E:string { "Cannot rename: unable to overwrite destination (%d)" }
+	11059,	"Cannot truncate: length must not be negative"	// 11059E
+	//unused 11060E:string { "Cannot truncate: failed to format the path (%d)" }
+	//unused 11061E:string { "Cannot truncate: path lookup failed (%d)" }
+	11062,	"Cannot truncate: device is not ready"	// 11062E
+	//unused 11063E:string { "Cannot truncate: failed to write an index while switching partitions (%d)" }
+	//unused 11064E:string { "Cannot truncate: failed to write zero bytes to the medium (%d)" }
+	//unused 11065E:string { "Cannot truncate: failed to update the extent list (%d)" }
+	//unused 11066E:string { "Cannot save extent: offset is greater than the file size" }
+	11067,	"Cannot write blocks: invalid partition identifier"	// 11067E
+	11068,	"Cannot write blocks: multiple repetitions specified with an irregular buffer size"	// 11068E
+	11069,	"Cannot write blocks: failed to write an index while switching partitions (%d)"	// 11069E
+	11070,	"Cannot write blocks: locate append position failed on partition %c"	// 11070E
+	11071,	"Cannot write blocks: failed to determine medium position (%d)"	// 11071E
+	11072,	"Cannot write blocks: failed to write to the medium (%d)"	// 11072E
+	//unused 11073E:string { "Cannot write blocks: write to medium returned %zd, expected %u" }
+	//unused 11074E:string { "Cannot write: invalid partition identifier" }
+	//unused 11075E:string { "Cannot write: failed to write an index while switching partitions (%d)" }
+	//unused 11076E:string { "Cannot write: failed to extend the file with zeros (%d)" }
+	11077,	"Cannot write: failed to write blocks to the medium (%d)"	// 11077E
+	//unused 11078E:string { "Cannot write: failed to update extent list (%d)" }
+	//unused 11079E:string { "Cannot write index to index partition: failed to write index to data partition" }
+	11080,	"Cannot write index: failed to locate append position on partition %c (%d)"	// 11080E
+	11081,	"Cannot write index: failed to determine medium position (%d)"	// 11081E
+	11082,	"Cannot write index: failed to write file mark (%d)"	// 11082E
+	11083,	"Cannot write index: failed to generate and write XML data (%d). The medium might be in an inconsistent state; unmount and run ltfsck."	// 11083E
+	11084,	"Cannot write index: failed to write a trailing file mark (%d). The medium is in an inconsistent state; unmount and run ltfsck."	// 11084E
+	11085,	"Cannot read: failed to determine medium position (%d)"	// 11085E
+	11086,	"Cannot read: failed to locate (%d) to partition %c, record %llu"	// 11086E
+	11088,	"Cannot read: failed to get a block from the medium (%d)"	// 11088E
+	11089,	"Cannot read: expected %u bytes from the medium, but received %zd bytes"	// 11089E
+	11090,	"Data partition identifier requested on an uninitialized volume"	// 11090W
+	11091,	"Index partition identifier requested on an uninitialized volume"	// 11091W
+	//unused 11092I:string { "Loading the medium" }
+	11093,	"Cannot format: failed to load the medium (%d)"	// 11093E
+	//unused 11094I:string { "Medium is loaded" }
+	11095,	"Cannot format: the medium is write protected"	// 11095E
+	11096,	"Cannot format: requested block size is %lu bytes, but the device only supports %u"	// 11096E
+	11097,	"Partitioning the medium"	// 11097I
+	11098,	"Cannot format: failed to partition the medium (%d)"	// 11098E
+	11099,	"Cannot format: failed to set the medium compression (%d)"	// 11099E
+
+	11100,	"Writing label to partition %c"	// 11100I
+	11101,	"Cannot format: failed to locate (%d) to partition %u, block 0"	// 11101E
+	11102,	"Cannot format: failed to write ANSI label (%d) on partition %u"	// 11102E
+	//unused 11103E:string { "Cannot format: failed to write ANSI label on partition %u (expected %u, received %zd)" }
+	11104,	"Cannot format: failed to write file mark after ANSI label (%d) on partition %u"	// 11104E
+	11105,	"Cannot format: failed to generate LTFS label"	// 11105E
+	11106,	"Cannot format: failed to write XML label (%d) on partition %u"	// 11106E
+	//unused 11107E:string { "Cannot format: failed to write XML label on partition %u (expected %u, received %zd)" }
+	11108,	"Cannot format: failed to write file mark after XML label (%d) on partition %u"	// 11108E
+	//unused 11109E:string { "Cannot format: failed to generate empty Index data structure (%d)" }
+	11110,	"Cannot get current time (%d)"	// 11110E
+	11111,	"Base64 decoder: empty input"	// 11111E
+	11112,	"Base64 decoder: invalid character in the input"	// 11112E
+	11113,	"Base64 decoder: input length is not a multiple of 4"	// 11113E
+	11114,	"Cache manager: failed to initialize the pool"	// 11114E
+	11115,	"Cache manager: failed to fully expand the pool"	// 11115W
+	11116,	"Cache manager: failed to grow the pool"	// 11116E
+	11117,	"Cannot set extended attribute: device is not ready"	// 11117E
+	11118,	"Cannot set extended attribute: failed to format the path (%d)"	// 11118E
+	11119,	"Cannot set extended attribute: failed to format the name (%d)"	// 11119E
+	11120,	"Cannot set extended attribute: failed to validate the name (%d)"	// 11120E
+	11121,	"Cannot set extended attribute: failed to look up the path (%d)"	// 11121E
+	11122,	"Cannot set extended attribute: failed to look up the xattr (%d)"	// 11122E
+	11123,	"Cannot get extended attribute: NULL value with non-zero size"	// 11123E
+	11124,	"Cannot get extended attribute: failed to format the path (%d)"	// 11124E
+	11125,	"Cannot get extended attribute: failed to format the name (%d)"	// 11125E
+	11126,	"Cannot get extended attribute: failed to validate the name (%d)"	// 11126E
+	11127,	"Cannot get extended attribute: failed to look up the path (%d)"	// 11127E
+	11128,	"Cannot get extended attribute: failed to look for virtual xattrs (%d)"	// 11128E
+	11129,	"Cannot get extended attribute: failed to look up the xattr (%d)"	// 11129E
+	11130,	"Cannot list extended attributes: NULL output buffer with a non-zero size"	// 11130E
+	11131,	"Cannot list extended attributes: failed to format the path (%d)"	// 11131E
+	11132,	"Cannot list extended attributes: failed to look up the path (%d)"	// 11132E
+	11133,	"Cannot list extended attributes: failed to list real xattrs (%d)"	// 11133E
+	//unused 11134E
+	11135,	"Cannot remove extended attribute: device is not ready"	// 11135E
+	11136,	"Cannot remove extended attribute: failed to format the path (%d)"	// 11136E
+	11137,	"Cannot remove extended attribute: failed to format the name (%d)"	// 11137E
+	11138,	"Cannot remove extended attribute: failed to validate the name (%d)"	// 11138E
+	11139,	"Cannot remove extended attribute: failed to look up the path (%d)"	// 11139E
+	11140,	"Cannot remove extended attribute: failed to look up the xattr (%d)"	// 11140E
+	11141,	"Cannot list physical xattrs: failed to generate namespace prefix (%d)"	// 11141E
+	//unused 11143E
+	//unused 11144E:string { "Cannot list physical xattrs: failed to convert key to system locale (%d)" }
+	11145,	"Cannot get attribute %s: failed to generate the time string"	// 11145E
+	11146,	"Invalid index criteria option '%s'"	// 11146E
+	11147,	"Duplicate index criteria option '%s'"	// 11147E
+	11148,	"More than one non-numeric character follows the size criterion"	// 11148E
+	11149,	"Invalid size criterion multiplier '%c'"	// 11149E
+	11150,	"Size= rule must contain a valid size"	// 11150E
+	11151,	"Size= rule must contain a digit"	// 11151E
+	11152,	"Cannot parse index criteria: rules are invalid"	// 11152E
+	11153,	"Cannot parse index criteria: failed to parse name rule (%d)"	// 11153E
+	11154,	"Cannot parse index criteria: error while seeking name rule"	// 11154E
+	11155,	"Cannot parse index criteria: failed to parse size rule (%d)"	// 11155E
+	11156,	"Cannot parse index criteria: error while seeking size rule"	// 11156E
+	11157,	"Cannot specify a name rule without a size rule"	// 11157E
+	11158,	"Cannot match name: failed to initialize glob cache (%d)"	// 11158E
+	11159,	"Cannot match name: failed to prepare for caseless matching (%d)"	// 11159E
+	11160,	"Cannot prepare glob cache: failed to prepare name for caseless matching (%d)"	// 11160E
+	11161,	"Cannot match name: match function failed (%d)"	// 11161E
+	11162,	"Cannot perform matching: failed to open text boundary iterator for criteria (%d)"	// 11162E
+	11163,	"Cannot perform matching: failed to open text boundary iterator for filename (%d)"	// 11163E
+	11164,	"Failed to push file name onto a null stack pointer"	// 11164E
+	11165,	"Failed to pop a file name from a null stack pointer"	// 11165E
+	11166,	"Cannot allocate index data: failed to initialize mutex (%d)"	// 11166E
+	11167,	"Cannot create file or directory: failed to allocate dentry"	// 11167E
+	11168,	"Cannot allocate index data: failed to allocate root dentry"	// 11168E
+	11169,	"Cannot read labels: failed to allocate label data (%d)"	// 11169E
+	11170,	"Failed to read label (%d) from partition 0"	// 11170E
+	11171,	"Failed to read label (%d) from partition 1"	// 11171E
+	11172,	"Cannot verify labels: comparison failed (%d)"	// 11172E
+	11173,	"Cannot read label (%d): failed to seek to block 0 (partition %lu)"	// 11173E
+	11174,	"Cannot read ANSI label: read failed (%d)"	// 11174E
+	11175,	"Cannot read ANSI label: expected 80 bytes, but received %d"	// 11175E
+	11176,	"ANSI label indicates this is not an LTFS volume"	// 11176E
+	//unused 11177E:string { "Cannot read LTFS label: failed to space forward 1 file mark (%d)" }
+	11178,	"Cannot read LTFS label: read failed (%d)"	// 11178E
+	11179,	"Cannot read LTFS label: parsing failed (%d)"	// 11179E
+	11180,	"Cannot read partition label: failed to space forward over the trailing file mark (%d)"	// 11180E
+	11181,	"Cannot read partition label: failed to find the trailing file mark"	// 11181E
+	11182,	"Comparing labels: tape bar code number mismatch"	// 11182E
+	11183,	"Comparing labels: volume UUID mismatch"	// 11183E
+	11184,	"Comparing labels: format time mismatch"	// 11184E
+	11185,	"Comparing labels: block size mismatch"	// 11185E
+	11186,	"Comparing labels: compression mismatch"	// 11186E
+	11187,	"Comparing labels: partition IDs must be lowercase ASCII characters"	// 11187E
+	11188,	"Comparing labels: partition IDs must be distinct"	// 11188E
+	11189,	"Comparing labels: partition map mismatch"	// 11189E
+	11190,	"Comparing labels: unknown partition ID"	// 11190E
+	11191,	"Comparing labels: partitions have the same ID '%c'"	// 11191E
+	11192,	"Comparing labels: invalid bar code number"	// 11192E
+	11193,	"Cannot read index: failed to determined medium position (%d)"	// 11193E
+	11194,	"Cannot read index: failed to read and parse XML data (%d)"	// 11194W
+	11195,	"This index belongs to a different volume"	// 11195W
+	11196,	"Cannot read index: self-pointer mismatch"	// 11196W
+	11197,	"Cannot read index: back pointer is corrupt"	// 11197E
+	11198,	"Cannot read index: failed to space forward 1 file mark (%d)"	// 11198E
+	11199,	"Cannot locate index: failed to locate to EOD (%d)"	// 11199E
+	11200,	"Cannot locate index: failed to determined medium position (%d)"	// 11200E
+	11201,	"Cannot locate index: failed to space back 1 file mark (%d)"	// 11201E
+	11202,	"Cannot locate index: failed to space forward 1 file mark (%d)"	// 11202E
+	11203,	"Cannot locate index: failed to space back 2 file marks (%d)"	// 11203E
+	11204,	"No index found. Space back and try again"	// 11204D
+	11205,	"Index partition contains a back pointer, but no index found on the data partition"	// 11205E
+	11206,	"Index partition back pointer is invalid"	// 11206E
+	11207,	"Missing required index partition back pointer"	// 11207E
+	11208,	"Back pointer chain is broken"	// 11208E
+	11209,	"Cannot create lost and found directory: failed to allocate directory data"	// 11209E
+	11210,	"Ignoring unexpected file mark in partition %lu"	// 11210W
+	11211,	"Cannot populate lost and found directory: failed to allocate file data"	// 11211E
+	11212,	"Cannot create lost and found directory: seek failed (%d)"	// 11212E
+	11213,	"Cannot check medium: seek index failed on the data partition (%d)"	// 11213E
+	11214,	"Cannot check medium: seek index failed on the index partition (%d)"	// 11214E
+	11215,	"Cannot check medium: failed to locate to EOD on the data partition (%d)"	// 11215E
+	11216,	"Cannot check medium: failed to locate to EOD on the index partition (%d)"	// 11216E
+	11217,	"Cannot check medium: failed to write a file mark to the data partition (%d)"	// 11217E
+	11218,	"Cannot check medium: failed to write a file mark to the index partition (%d)"	// 11218E
+	11219,	"Cannot check medium: pointer verification failed (%d)"	// 11219E
+	11220,	"Medium check failed: extra blocks detected. Run ltfsck."	// 11220E
+	11221,	"Medium check failed: detected invalid extents"	// 11221E
+	11222,	"Cannot check medium: failed to save index partition append position (%d)"	// 11222E
+	11223,	"Generating lost and found directory"	// 11223I
+	11224,	"Cannot restore medium consistency: failed to generate lost and found (%d)"	// 11224E
+	11225,	"Cannot check medium: failed to allocate index data (%d)"	// 11225E
+	11226,	"Erasing bad blocks from the index partition"	// 11226I
+	11227,	"Erasing bad blocks from the data partition"	// 11227I
+	11228,	"Cannot restore medium consistency: failed to save data partition append position (%d)"	// 11228E
+	11229,	"Cannot restore medium consistency: failed to save index partition append position (%d)"	// 11229E
+	11230,	"Writing index(es) to restore consistency"	// 11230I
+	11231,	"A simple fix is possible to restore the consistency of the tape."	// 11231E
+	11232,	"Rerun the consistency check with simple fixes enabled."	// 11232E
+	11233,	"Updating MAM coherency data"	// 11233I
+	11234,	"Cannot validate extended attribute value: code point iteration failed"	// 11234E
+	11235,	"Cannot validate name: failed to iterate code point"	// 11235E
+	11236,	"Cannot fold string case: failed to get output buffer size (%d)"	// 11236E
+	11237,	"Cannot fold string case: failed to fill output buffer (%d)"	// 11237E
+	11238,	"Cannot apply NFC: failed to get output buffer size (%d)"	// 11238E
+	11239,	"Cannot apply NFC: failed to fill output buffer (%d)"	// 11239E
+	11240,	"Cannot apply NFD: failed to get output buffer size (%d)"	// 11240E
+	11241,	"Cannot apply NFD: failed to fill output buffer (%d)"	// 11241E
+	11242,	"Cannot convert UTF-8 to UTF-16: failed to get output buffer size (%d)"	// 11242E
+	11243,	"Cannot convert UTF-8 to UTF-16: failed to fill output buffer (%d)"	// 11243E
+	11244,	"Cannot convert UTF-16 to UTF-8: failed to get output buffer size (%d)"	// 11244E
+	11245,	"Cannot convert UTF-16 to UTF-8: failed to fill output buffer (%d)"	// 11245E
+	11246,	"Cannot convert system locale to UTF-16: failed to open converter (%d)"	// 11246E
+	11247,	"Cannot convert system locale to UTF-16: failed to set up converter (%d)"	// 11247E
+	11248,	"Cannot convert system locale to UTF-16: failed to get output buffer size (%d)"	// 11248E
+	11249,	"Cannot convert system locale to UTF-16: failed to fill output buffer (%d)"	// 11249E
+	11252,	"libltfs write to '%s': offset = %lld, count = %u"	// 11252D
+	//unused 11253D:string { "libltfs write to \'%s\': offset = %lld, count = %u (no extent update)" }
+	11254,	"libltfs read from '%s': offset = %lld, count = %u"	// 11254D
+	11255,	"Appending a file mark to the data partition"	// 11255I
+	11256,	"Appending a file mark to the index partition"	// 11256I
+	11257,	"No index found in the index partition"	// 11257I
+	11258,	"No index found in the data partition"	// 11258I
+	11260,	"Plug-in '%s' was not found in the configuration file"	// 11260E
+	11261,	"Cannot load plug-in: %s"	// 11261E
+	11262,	"Cannot unload plug-in: %s"	// 11262E
+	11263,	"Cannot resolve plug-in operation interface: %s"	// 11263E
+	11264,	"Cannot get plug-in operations"	// 11264E
+	11265,	"Cannot parse configuration file: 'default' directive must be followed by a plug-in type and name"	// 11265E
+	//unused 11266E:string { "Cannot parse configuration file: unknown plugin type \'%s\' in \'default\' directive" }
+	11267,	"Cannot get library path: unknown plug-in type '%s' or plug-in name '%s'"	// 11267E
+	11268,	"Cannot open configuration file '%s' (%d)"	// 11268E
+	11269,	"Cannot parse configuration file: line too long"	// 11269E
+	11270,	"Cannot parse configuration file: '-default' directive must be followed by a plug-in type"	// 11270E
+	11271,	"Cannot parse configuration file: unknown plug-in type '%s' in '-default' directive"	// 11271E
+	11272,	"Cannot parse configuration file: 'option' directive must be followed by an option type and LTFS mount option"	// 11272E
+	11273,	"Cannot parse configuration file: '%s' directive must be followed by a valid %s name"	// 11273E
+	//unused 11274E:string { "Cannot define a scheduler plug-in using the reserved name \'none\'" }
+	11275,	"Cannot parse configuration file: 'plug-in' directive must be followed by a plug-in type, name, and library path"	// 11275E
+	11276,	"Ignoring unknown configuration directive '%s'"	// 11276W
+	11277,	"Cannot find the %s plug-in '%s' at '%s'"	// 11277W
+	11278,	"Writing index to partition %c"	// 11278I
+	11279,	"Cannot write index to partition %c (%d)"	// 11279E
+	11280,	"Unknown default %s '%s'"	// 11280E
+	// Reserved 11281E
+	// Reserved 11282E
+	// Reserved 11283E
+	// Reserved 11284E
+	11285,	"Cannot load %s plug-in '%s': failed to load the message bundle (%d)"	// 11285E
+	// Reserved 11286E
+	// Reserved 11287E
+	// Reserved 11288W
+	11289,	"Ejecting cartridge"	// 11289I
+	11290,	"Failed to eject the cartridge (%s)"	// 11290E
+	11291,	"Eject successful"	// 11291I
+	//unused 11292E
+	11293,	"Cannot load messages for libltfs (%d)"	// 11293E
+	//unused 11294E
+	11295,	"Cannot read partition label: check for file mark after the ANSI label failed (%d)"	// 11295E
+	11296,	"Cannot read partition label: failed to find a file mark after the ANSI label"	// 11296E
+	11297,	"Cannot read index: failed to allocate index structure (%d)"	// 11297E
+	11298,	"Cannot read volume: unsupported medium"	// 11298E
+	11299,	"Cannot format: unsupported medium"	// 11299E
+	//unused 11300E:string { "Cannot rename: failed check of target file existence (%d)" }
+	11301,	"Unable to read index: cannot duplicate index partition criteria"	// 11301E
+	11302,	"Data placement rule contains invalid character(s): '%s'"	// 11302E
+	11303,	"Data placement rule is too long: '%s'"	// 11303E
+	11304,	"Failed to validate data placement rule (%d)"	// 11304E
+	11305,	"Empty data placement rule in '%s'"	// 11305E
+	11306,	"Cannot get read-only state of partition: invalid partition identifier"	// 11306E
+	11307,	"All unique IDs for volume %s are used. No new files or directories can be created for the volume."	// 11307W
+	11308,	"Commit message must be 65536 bytes or less"	// 11308E
+	11309,	"Cannot parse configuration file: '-plugin' directive must be followed by a plug-in type and name"	// 11309E
+	11310,	"Cannot set the traversal mode: failed to get a valid selection %d"	// 11310W
+	11311,	"Cannot format: failed to reset capacity proportion (%d)"	// 11311E
+	11312,	"Revalidating the medium"	// 11312D
+	11313,	"Medium revalidation failed (%d). Unmount the tape before continuing."	// 11313E
+	11314,	"Cannot format: failed to get data key (%d)"	// 11314E
+	11315,	"Cannot format: failed to set data key (%d)"	// 11315E
+	11316,	"Failed to print help message of key manager interface backend"	// 11316E
+	11317,	"Cannot print help message: unknown type: '%s'"	// 11317E
+	11318,	"Unknown log level (%d), forced the level to (%d)"	// 11318W
+	11319,	"Cannot add the key to hash table at %s (%d)"	// 11319E
+	11320,	"Cannot search the key from hash table at %s (%d)"	// 11320E
+	11321,	"Symbolic link might be replaced by data file. Use ltfsck for recovery"	// 11321E
+	11322,	"Makeing a symlink '%s' target '%s'"	// 11322D
+	11323,	"Symlink EA prefix valuse is (%s)"	// 11323D
+	11324,	"Path changed from '%s' to '%s'"	// 11324D
+	11325,	"Cannot set extended attribute: failed to flush (%d)"	// 11325E
+
+	// Message IDs 11400 through 11700 are allocated to the libchanger.
+	// DO NOT add messages with those IDs to this file.
+
+	//unused 11997E:string { "Comparing labels: failed to match versions" }
+	11998,	"Unable to delete dentry '%s': it still has outstanding references"	// 11998W
+	11999,	"Cannot load the medium: failed to get capacity data (%d)"	// 11999E
+	//unused 12000E:string { "Cannot open device backend library directory" }
+	//unused 12001E:string { "Failed to open device backend library: %s" }
+	//unused 12002E:string { "Failed to get device operations: %s" }
+	//unused 12003E:string { "Device backend returned an empty set of operations" }
+	12004,	"Device backend does not implement all required methods"	// 12004E
+	//unused 12005E:string { "Failed to inquiry tape page: backend call failed (%d)" }
+	//unused 12006E:string { "Cannot allocate device data: failed to set mutex attributes (%d)" }
+	//unused 12007E:string { "Cannot allocate device data: failed to set mutex type (%d)" }
+	12008,	"Cannot allocate device data: failed to initialize mutex (%d)"	// 12008E
+	//unused 12009E:string { "Cannot allocate device data: failed to free mutex attributes (%d)" }
+	12010,	"Failed to grab the device lock (%s)"	// 12010E
+	12011,	"Failed to release the device lock (%s)"	// 12011E
+	12012,	"Cannot open device: failed backend open call"	// 12012E
+	12013,	"Cannot inquire the tape device: backend call failed (%d)"	// 12013E
+	12014,	"Cannot open device: failed to reserve the device (%d)"	// 12014E
+	//unused 12015D:string { "Attempting to load the medium" }
+	12016,	"No medium present"	// 12016E
+	12017,	"Cannot load the medium (%d)"	// 12017E
+	12018,	"Cannot load the medium: failed to lock the medium in the drive (%d)"	// 12018E
+	12019,	"Cannot load the medium: failed to determine medium position (%d)"	// 12019E
+	12020,	"Cannot load the medium: failed to set device defaults (%d)"	// 12020E
+	12021,	"Cannot load the medium: failed to get device parameters (%d)"	// 12021E
+	12022,	"Unloading medium"	// 12022I
+	12023,	"Reserving device"	// 12023D
+	12024,	"Cannot reserve device: backend call failed (%d)"	// 12024E
+	12025,	"Releasing device"	// 12025D
+	12026,	"Locking medium in the drive"	// 12026D
+	12027,	"Cannot lock medium in the drive: backend call failed (%d)"	// 12027E
+	12028,	"Unlocking medium"	// 12028D
+	12029,	"Device is not ready (%d)"	// 12029E
+	12030,	"Cannot get capacity data: backend call failed (%d)"	// 12030E
+	12031,	"Cannot set compression: backend call failed (%d)"	// 12031E
+	12032,	"Cannot set append position: invalid partition %lu"	// 12032E
+	12033,	"Cannot seek to append position: seek failed (%d)"	// 12033E
+	12034,	"Cannot get maximum device blocksize: backend call failed (%d)"	// 12034E
+	12035,	"Cannot rewind medium: backend call failed (%d)"	// 12035E
+	12036,	"Seek failed: final position is not what was requested"	// 12036E
+	12037,	"Cannot seek: backend call failed (%d)"	// 12037E
+	12038,	"Cannot seek EOD: invalid partition %lu"	// 12038E
+	12039,	"Cannot seek EOD: backend locate call failed (%d)"	// 12039E
+	12040,	"Cannot parse backend options: backend call failed (%d)"	// 12040E
+	12041,	"Cannot space file marks: backend call failed (%d)"	// 12041E
+	12042,	"Cannot write block: must open the device first"	// 12042E
+	12043,	"Cannot write block: device is read-only"	// 12043E
+	12044,	"Cannot write a %u-byte block: maximum block size is %lu"	// 12044E
+	12045,	"Cannot write block: backend call failed (%d). Dropping to read-only mode."	// 12045E
+	12046,	"Cannot write file marks: must open the device first"	// 12046E
+	12047,	"Cannot write file marks: backend call failed (%d). Dropping to read-only mode."	// 12047E
+	12048,	"Cannot read: must open the device first"	// 12048E
+	12049,	"Cannot read: backend call failed (%d)"	// 12049E
+	12050,	"Cannot format medium: locate to partition 0, block 0 failed (%d)"	// 12050E
+	12051,	"Cannot format medium: Mode Sense for Medium Partition failed (%d)"	// 12051E
+	//unused 12052E:string { "Cannot format medium: Mode Select for Medium Partition failed (%d)" }
+	12053,	"Cannot format medium: backend call failed (%d)"	// 12053E
+	12054,	"Cannot unformat medium: locate to partition 0, block 0 failed (%d)"	// 12054E
+	12055,	"Cannot unformat medium: backend call failed (%d)"	// 12055E
+	12056,	"Cannot get Volume Change Reference parameter: read attribute failed (%d)"	// 12056W
+	12057,	"Cannot get VCI data: read attribute failed (%d)"	// 12057W
+	12058,	"Cannot get VCI data: unexpected ID 0x%04x"	// 12058W
+	12059,	"Cannot get VCI data: unexpected length 0x%04x"	// 12059W
+	12060,	"Cannot get VCI data: unexpected VCR length 0x%04x"	// 12060W
+	12061,	"Cannot get VCI data: unexpected Application Specific Info length %d"	// 12061W
+	12062,	"Cannot get VCI data: unexpected Application Specific Info signature"	// 12062W
+	12063,	"Cannot set VCI data: backend call failed (%d)"	// 12063W
+	12064,	"Cannot write block: no space left on device"	// 12064E
+	// unused 12065E:string { "Cannot write file marks: error during retry on out of space condition (%d). Dropping to read-only mode." }
+	// unused 12066E:string { "Cannot write block: error during retry on out of space condition (%d). Dropping to read-only mode." }
+
+	// Message IDs 12067 through 12499 are allocated to IBM tape device plugins.
+	// DO NOT add messages with those IDs to this file.
+
+	//unused 13000E:string { "Failed to open I/O scheduler backend: %s" }
+	//unused 13001E:string { "Failed to get scheduler operations: %s" }
+	//unused 13002E:string { "Scheduler backend returned an empty set of operations" }
+	13003,	"Scheduler backend does not implement all required methods"	// 13003E
+	13004,	"Dentry cache backend does not implement all required methods"	// 13004E
+
+	// Message IDs 13005 through 13499 are allocated to IBM I/O scheduler plugins.
+	// DO NOT add messages with those IDs to this file.
+
+	// Message IDs 13500-13999 are allocated to dentry cache plugins.
+	// DO NOT add messages with those IDs to this file.
+
+	// Message IDs 14000-14499 are reserved for the ltfs executable.
+	// DO NOT add messages with those IDs to this file.
+
+	// Message IDs 14500-14999 are reserved for the admin_channel interface.
+	// DO NOT add messages with those IDs to this file.
+
+	// Message IDs 15000-15499 are reserved for the mkltfs executable.
+	// DO NOT add messages with those IDs to this file.
+
+	// Message IDs 15500-15999 are reserved for the cropto plugins.
+	// DO NOT add messages with those IDs to this file.
+
+	// Message IDs 16000-16499 are reserved for the ltfsck executable.
+	// DO NOT add messages with those IDs to this file.
+
+	17000,	"XML parser: not all required tags found in '%s'"	// 17000E
+	17001,	"XML parser: duplicate required tag '%s'"	// 17001E
+	17002,	"XML parser: duplicate optional tag '%s'"	// 17002E
+	17003,	"XML parser: cannot determine whether tag is empty"	// 17003E
+	17004,	"XML parser: tag '%s' must not be empty"	// 17004E
+	17005,	"XML parser: extra content in tag '%s'"	// 17005E
+	17006,	"XML parser: ignoring unrecognized tag '%s' inside '%s'"	// 17006W
+	17007,	"Cannot instantiate an LTFS label parser for file '%s'"	// 17007E
+	17008,	"Cannot parse XML label from file '%s'"	// 17008E
+	17009,	"Cannot instantiate an LTFS label parser for a memory buffer"	// 17009E
+	17010,	"Cannot parse XML label from memory"	// 17010E
+	17011,	"Cannot instantiate an index parser for file '%s'"	// 17011E
+	17012,	"Cannot parse index from file '%s'"	// 17012E
+	17013,	"Cannot parse index: failed to determine medium position (%d)"	// 17013E
+	17014,	"Cannot parse index: failed to create XML parser input buffer"	// 17014E
+	17015,	"Cannot parse index: failed to create XML reader"	// 17015E
+	17016,	"Cannot parse index direct from medium"	// 17016E
+	17017,	"XML parser: unexpected top-level tag '%s'"	// 17017E
+	17018,	"XML parser: unsupported encoding '%s'"	// 17018E
+	17019,	"XML parser: no schema version found"	// 17019E
+	17020,	"XML parser: invalid schema version '%s'"	// 17020E
+	17021,	"XML parser: unsupported %s version %s"	// 17021E
+	17022,	"XML parser: invalid block size %s"	// 17022E
+	17023,	"XML parser: invalid generation number %s"	// 17023E
+	17024,	"XML parser: invalid size criterion %s"	// 17024E
+	17025,	"XML parser: failed to normalize value (%d)"	// 17025E
+	17026,	"XML parser: file size is shorter than extent list"	// 17026E
+	17027,	"XML parser: unsupported extended attribute type '%s'"	// 17027E
+	17028,	"XML parser: base64 decoding failed"	// 17028E
+	17029,	"XML parser: invalid UUID %s"	// 17029E
+	17030,	"XML parser: failed to normalize name '%s'"	// 17030E
+	17031,	"XML parser: invalid %s name '%s'"	// 17031E
+	17032,	"XML parser: compression must be 'true' (1) or 'false' (0)"	// 17032E
+	17033,	"XML parser: invalid partition '%s'"	// 17033E
+	17034,	"XML parser: invalid time '%s'"	// 17034E
+	17035,	"XML parser: expected a text node"	// 17035E
+	17036,	"XML parser: expected a text node (received type %d)"	// 17036E
+	17037,	"XML parser: failed to read from XML stream"	// 17037E
+	17038,	"XML parser: unexpected end of XML stream"	// 17038E
+	17039,	"XML parser: failed to read a block from the medium (%d)"	// 17039E
+	17040,	"XML parser: failed to space back 1 file mark"	// 17040E
+	17041,	"XML parser: read failed while looking for a file mark (%d)"	// 17041E
+	17042,	"XML writer: error creating tag (%s)"	// 17042E
+	17043,	"Cannot instantiate an LTFS label writer to memory"	// 17043E
+	17044,	"Label writer: failed to start the document (%d)"	// 17044E
+	17045,	"Label writer: failed to format time"	// 17045E
+	17046,	"Label writer: failed to close the document (%d)"	// 17046E
+	17047,	"Cannot generate LTFS label: failed to allocate buffer"	// 17047E
+	17048,	"Cannot generate index data in memory: failed to allocate buffer"	// 17048E
+	17049,	"Cannot instantiate index writer to memory"	// 17049E
+	17050,	"Cannot generate index data in memory"	// 17050E
+	17051,	"Cannot instantiate an index writer to file '%s'"	// 17051E
+	17052,	"Cannot generate index data (%d) in file '%s'"	// 17052E
+	17053,	"Cannot generate index data direct to tape: failed to create output buffer"	// 17053E
+	17054,	"Cannot instantiate an index writer direct to tape"	// 17054E
+	17055,	"Cannot generate index data direct to tape (%d)"	// 17055E
+	17056,	"XML writer: cannot format time (gmtime failed)"	// 17056E
+	17057,	"Index writer: failed to start the document (%d)"	// 17057E
+	17058,	"Index writer: failed to close the document (%d)"	// 17058E
+	17059,	"Index writer: cannot validate extended attribute value (%d)"	// 17059E
+	17060,	"XML writer: failed to write a block to the medium (%d)"	// 17060E
+	17061,	"XML writer: failed to flush cached data to the medium (%d)"	// 17061E
+	17062,	"XML writer: tried to write a directory as a file"	// 17062E
+	17063,	"Periodic sync thread failed to flush file data to the medium. Data might be lost (%s)."	// 17063W
+	17064,	"Sync is done. (%s)"	// 17064D
+	17065,	"Periodic sync thread initialized"	// 17065D
+	17066,	"Periodic sync thread uninitialized"	// 17066D
+	17067,	"Sync is kicked. (%s)"	// 17067D
+	17068,	"Sync index"	// 17068D
+	17069,	"Failed to sync index"	// 17069E
+	//unused 17070I:string { "Tape is not loaded" }
+	17071,	"Unpartitioning the medium"	// 17071I
+	17072,	"Cannot unformat: failed to unpartition the medium (%d)"	// 17072E
+	17073,	"Device list:"	// 17073I
+	17074,	"Device Name = %s, Vender ID = %s, Product ID = %s, Serial Number = %s, Product Name = %s"	// 17074I
+	17075,	"Traverse(%c): cannot read index from %d (%c)"	// 17075E
+	17076,	"Traverse(%c): cannot locate to the next index position (%c)"	// 17076E
+	17077,	"Traverse(%c): find target generation %d (%c)"	// 17077I
+	17078,	"Traverse(%c): cannot find target generation %d (%c)"	// 17078D
+	17079,	"Traverse: cannot find target generation %d"	// 17079E
+	17080,	"Traverse(%c): find generation %d (%c)"	// 17080D
+	17081,	"Traverse(%c): callback function failed %d (%c)"	// 17081E
+	17082,	"Traverse(%c): cannot locate to the first index position (%c)"	// 17082E
+	17083,	"Traverse(%c): cannot locate to the last index position (%c)"	// 17083E
+	17084,	"XML parser: failed to read extent list from file (%d)"	// 17084E
+	17085,	"Plugin: Loading ""%s"" %s"	// 17085I
+	17086,	"Cannot get kernel version"	// 17086W
+	17087,	"Kernel version: %s"	// 17087I
+	17088,	"Cannot get distribution information"	// 17088W
+	17089,	"Distribution: %s"	// 17089I
+	17090,	"sysctl system call failed (%s)"	// 17090W
+	17091,	"Cannot save tag: libxml2 could not return text for this node"	// 17091E
+	17092,	"Index writer: failed to write opaque tags (%s)"	// 17092E
+	17093,	"XML parser: failed to skip tag"	// 17093E
+	17094,	"XML parser: comment field is longer than 64 KiB"	// 17094E
+	17095,	"The index read from the tape uses an old version of the LTFS format. If this tape is modified, the index upgrades to format version %s."	// 17095W
+	17096,	"The index read from the tape uses a newer version of the LTFS format than the one supported by this software. Some functionality might be available. If this tape is modified, the index downgrades to format version %s."	// 17096W
+	17097,	"XML parser: two extents overlap"	// 17097E
+	17098,	"XML parser: invalid name pattern '%s'"	// 17098E
+	17099,	"Failed to spawn the periodic sync thread (%d)"	// 17099E
+
+	17100,	"XML parser: UID on the root directory must be 1"	// 17100E
+	17101,	"XML parser: UID 1 is reserved for the root directory"	// 17101E
+	17102,	"Cannot set PEWS: Mode Sense for Device Configuration Extension failed (%d)"	// 17102E
+	17103,	"Cannot set PEWS: Mode Select for Device Configuration Extension failed (%d)"	// 17103E
+	17104,	"Cannot get PEWS: Mode Sense for Device Configuration Extension failed (%d)"	// 17104E
+	17105,	"Cannot load the medium: failed to get programmable early warning size (%d)"	// 17105E
+	17106,	"XML parser: UID 0 is reserved"	// 17106E
+	17107,	"Version mismatch of MAM, IP=%d, DP=%d"	// 17107E
+	17108,	"Cannot find partition id '%c'(0x%x)"	// 17108E
+	17109,	"Failed to detect the final index or the final record"	// 17109E
+	17110,	"The MAM was written by PGA1 or earlier"	// 17110I
+	17111,	"The MAM was written by PGA2 or later"	// 17111I
+	17112,	"Starting EOD recovery (GA/PGA1)"	// 17112I
+	17113,	"Starting EOD recovery: reading an index from (%llu, %llu)"	// 17113I
+	17114,	"Seaching the final index in IP"	// 17114I
+	17115,	"Failed to search the final index in IP"	// 17115E
+	17116,	"Detecting the final record in DP"	// 17116I
+	17117,	"Failed to search the final index in DP"	// 17117E
+	17118,	"Seeking to the final index in %s (%llu, %llu)"	// 17118I
+	17119,	"Failed to seek to the final index in %s (%d)"	// 17119E
+	17120,	"Reading the final index in %s (%llu, %llu)"	// 17120I
+	17121,	"Failed to read the final index in %s (%d)"	// 17121E
+	//unused 17122I:string { "Search one more index after current index (%llu, %llu)" }
+	17123,	"Unexpected genaration value (Gen = %d, MAM IP = %d, MAM DP = %d)"	// 17123E
+	17124,	"Seeking to the final record in %s (%llu, %llu)"	// 17124I
+	17125,	"Failed to seek to the final record in %s (%d)"	// 17125E
+	17126,	"Unexpected EOD status (%d, %d)"	// 17126E
+	17127,	"Detecting the final record to read by hitting read error takes about 20 minutes"	// 17127I
+	//unused 17128W:string { "Unexpected EOD detection on the missing EOD cartridge occurred. No action required." }
+	17129,	"Unexpected read error occurred"	// 17129W
+	17130,	"Expected read error occurred"	// 17130I
+	17131,	"Recovering EOD at (%llu, %llu) takes about 20 minutes"	// 17131I
+	17132,	"Failed to get current position"	// 17132E
+	17133,	"Failed to unload the cartridge"	// 17133E
+	17134,	"Failed to reload the cartridge"	// 17134E
+	17135,	"Failed to seek to EOD recovery point"	// 17135E
+	17136,	"Failed to erase at EOD recovery point"	// 17136E
+	17137,	"Failed to recover EOD status (%d)"	// 17137E
+	17138,	"Recovered EOD status successfully (%d)"	// 17138I
+	17139,	"Starting a deep recovery operation: missing EOD"	// 17139I
+	17140,	"Tape backend does not support missing EOD detection"	// 17140E
+	17141,	"Both EODs are detected. A deep recovery operation is unnecessary."	// 17141I
+	17142,	"Both EODs are missing."	// 17142E
+	17143,	"EOD of %s(%d) is missing"	// 17143I
+	17144,	"The MAM of %s is not usable"	// 17144E
+	17145,	"Tape backend does not support missing EOD detection"	// 17145W
+	17146,	"EOD of %s(%d) is missing. A deep recovery operation is required."	// 17146E
+	17147,	"Attempting to mount a cartridge without EOD status check"	// 17147I
+	17148,	"Use ltfsck with the --deep-recovery option"	// 17148E
+	17149,	"Cannot erase: backend call failed (%d)"	// 17149E
+	//unused 17150I:string { "PEWS field in Device Configuration Extension mode page was changed to disable programmable early warning" }
+	17151,	"Cannot set WRITE MODE: Failed to unload medium (%d)"	// 17151E
+	17152,	"Cannot set WRITE MODE: Failed to load medium (%s, %d)"	// 17152E
+	// unused 17153E:string { "Cannot set WRITE MODE: Invalid mode is specified (%x)" }
+	17154,	"Cannot set WRITE MODE: Mode Sense for Device Configuration Extension failed (%d)"	// 17154E
+	17155,	"Cannot set WRITE MODE: Mode Select for Device Configuration Extension failed (%d)"	// 17155E
+	17156,	"Cannot get WRITE MODE: Mode Sense for Device Configuration Extension failed (%d)"	// 17156E
+	17157,	"Changing the drive setting %s"	// 17157I
+	//unused 17158E:string { "Cannot set up tape drive" }
+	17159,	"Process was interruped by user"	// 17159I
+	17160,	"Maximum device block size is %d"	// 17160I
+	17161,	"EOD information (%s) is corrupted"	// 17161I
+	17162,	"Trying a simple recovery that requires several minutes to complete"	// 17162I
+	17163,	"Cannot reset the capacity proportion: failed to locate partition 0, block 0 (%d)"	// 17163E
+	17164,	"Cannot reset the capacity proportion: backend call failed (%d)"	// 17164E
+	17165,	"Resetting the medium's capacity proportion"	// 17165I
+	17166,	"Coherency Data: %s (%lld, %lld, %lld, %u, %s, %c)"	// 17166D
+	17167,	"Cannot read volume: failed to get capacity data (%d)"	// 17167E
+	17168,	"Cannot read volume: medium is not partitioned"	// 17168E
+	17169,	"Detected EOD on the missing EOD cartridge"	// 17169I
+	17170,	"Failed to parse LTFS dcache configuration rules: invalid option '%s'"	// 17170E
+	17171,	"Failed to parse LTFS dcache configuration rules: invalid value '%d' for option '%s'"	// 17171E
+	17172,	"Time conversion is overflowed. (%04d-%02d-%02dT%02d:%02d:%02dZ)"	// 17172W
+	17173,	"Time conversion is underflowed. (%04d-%02d-%02dT%02d:%02d:%02dZ)"	// 17173W
+	17174,	"Key manager interface backend does not implement all required methods"	// 17174E
+	17175,	"Cannot read: failed to get data key identifier (%d)"	// 17175E
+	17176,	"Cannot read: failed to get data key (%d)"	// 17176E
+	17177,	"Cannot read: no correct key"	// 17177E
+	17178,	"Cannot read: failed to set data key (%d)"	// 17178E
+	17179,	"Cleaning cartridge was loaded. (TA=%016llx)"	// 17179I
+	17180,	"File %s has both of symbolic link and extents"	// 17180E
+	17181,	"Cannot reopen device: failed backend reopen call"	// 17181E
+	17182,	"Writing schema to disk: UUID='%s', barcode='%s'"	// 17182D
+	17183,	"Error writing XML schema to file '%s' on the disk"	// 17183E
+	17184,	"Error changing index cache file's permission (%d)"	// 17184E
+	17185,	"Cannot read LTFS label: max transfer length is shorter than max LTFS label length (%d)"	// 17185E
+	17186,	"Called releaseread_mrsw with zero or less count"	// 17186E
+	17187,	"Unexpected not ready state (%d)"	// 17187E
+	17188,	"Device is not ready (%d)"	// 17188I
+	17189,	"Device is becoming ready (%d)"	// 17189I
+	17190,	"Data key is set to enable encryption feature"	// 17190I
+	17191,	"Data key is cleared to disable encryption feature"	// 17191I
+	17192,	"Cannot read: medium is encrypted"	// 17192W
+
+	17200,	"XML parser: cannot save tag, libxml2 workaround failed (%s)"	// 17200E
+
+	// 17250 - 17299 are reserved for LE+T
+
+	// DO NOT place messages with IDs 20000 or higher here!
+	// If you are writing a plugin for libltfs, give it its own string table with
+	// IDs 20000-20999 (for driver plugins) or 21000-21999 (for scheduler plugins).
+
+	//17300 - 17350 are reserved for MAM attributes and Advisory locking
+	17300,	"Done reading MAM attributes"	// 17300D
+	17301,	"Failed to retrieve MAM attributes"	// 17301W
+	17302,	"Cannot retrieve attribute (%s=0x%x)"	// 17302W
+	17303,	"Barcode must be atleast 6 and atmost 32 alphanumeric ascii characters"	// 17303E
+	17304,	"Barcode can contain only digits and upper case characters"	// 17304E
+	17305,	"The ltfs volume is locked and needs to be unlocked for Read-Write operations"	// 17305I
+	17306,	"Mounting as read-only because the volume is locked due to a hard write error"	// 17306I
+	17307,	"The ltfs volume is permanently locked and so is mounted read-only. Reformat required for write operations"	// 17307I
+	17308,	"The ltfs volume is locked due to write error. Run check utility to fix or reformat the cartridge"	// 17308I
+	17309,	"The ltfs volume is permanently locked. Run format utility to re-use the cartridge"	// 17309I
+	17310,	"Setting the LTFS Volume to be unlocked"	// 17310I
+	17311,	"The LTFS Volume cannot be unlocked (%u)"	// 17311E
+	17312,	"Setting the LTFS Volume to be locked"	// 17312I
+	17313,	"The LTFS Volume cannot be locked (%u)"	// 17313E
+	17314,	"Setting the LTFS Volume to be permanently locked"	// 17314I
+	17315,	"The LTFS Volume cannot be permanently locked (%u)"	// 17315E
+	17316,	"Setting the LTFS Volume to be locked due to write error"	// 17316I
+	17317,	"The LTFS Volume cannot be locked due to write error (%u)"	// 17317E
+	17318,	"Only 0->Unlocking, 1->Locking and 2->Permanent Locking are allowed"	// 17318E
+	17319,	"%s"	// 17319I
+	17320,	"Mounting as read-only with the latest index (%d) as permanent write error is set in MAM"	// 17320I
+
+	// HPE MD 22.09.2017 Added for SNIA 2.4 to allow for checking percent encoding and openforwrite
+	17321,	"Original name from platform? %s"	// 17321D
+	17322,	"percent encoded name? %s"	// 17322D
+	17323,	"Original name from tape? %s"	// 17323D
+	17324,	"percent decoded filename? %s"	// 17324D
+	17325,	"Generic string tracepoint %d, %s"	// 17325D
+	17326,	"Generic number tracepoint %d, %d"	// 17326D
+	17327,	"The ltfs volume is locked due to data partition write error. Run check utility to fix or reformat the cartridge"	// 17327I
+	17328,	"The ltfs volume is locked due to index partition write error. Run check utility to fix or reformat the cartridge"	// 17328I
+	17329,	"Setting the LTFS Volume to be locked due to data partition write error"	// 17329I
+	17330,	"Setting the LTFS Volume to be locked due to index partition write error"	// 17330I
+	17331,	"The LTFS Volume cannot be locked due to data partition write error (%u)"	// 17331E
+	17332,	"The LTFS Volume cannot be locked due to index partition write error (%u)"	// 17332E
+	17333,	"Mounting as read-only because the volume is locked due to a data partition hard write error"	// 17333I
+	17334,	"Mounting as read-only because the volume is locked due to a index partition hard write error"	// 17334I
+	17335,	"Mounting as read-only because the volume is locked due to both partition hard write error"	// 17335I
+	17336,	"Percent encoded name has been truncated"	// 17336I
+
+	//17351 - 17360 are reserved for Archive Manager
+	17351,	"Volume belongs to Archive Manager spanned set, mounting as read only"	// 17351I
+END
+
+//
+//  %Z% %I% %W% %G% %U%
+//
+//  ZZ_Copyright_BEGIN
+//
+//
+//  Licensed Materials - Property of IBM
+//
+//  IBM Linear Tape File System Single Drive Edition Version 2.2.0.2 for Linux and Mac OS X
+//
+//  Copyright IBM Corp. 2010, 2014
+//
+//  This file is part of the IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X
+//  (formally known as IBM Linear Tape File System)
+//
+//  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is free software;
+//  you can redistribute it and/or modify it under the terms of the GNU Lesser
+//  General Public License as published by the Free Software Foundation,
+//  version 2.1 of the License.
+//
+//  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is distributed in the
+//  hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+//  implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+//  See the GNU Lesser General Public License for more details.
+//
+//  You should have received a copy of the GNU Lesser General Public
+//  License along with this library; if not, write to the Free Software
+//  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+//  or download the license from <http://www.gnu.org/licenses/>.
+//
+//
+//  ZZ_Copyright_END
+//
+
+// Internal error messages: string ID 40000+n is message In, 50000+n is Dn.
+
+STRINGTABLE
+BEGIN
+	// I1000 - I1999 (LTFS internal error codes)
+	41000,	"Unexpected NULL function argument"	// I1000E
+	41001,	"Memory allocation failed"	// I1001E
+	41002,	"Attempted to lock or unlock an uninitialized mutex"	// I1002E
+	41003,	"Attempted to unlock an already unlocked mutex"	// I1003E
+	41004,	"Invalid device data structure"	// I1004E
+	41005,	"Invalid partition number requested"	// I1005E
+	41006,	"A libxml2 call failed"	// I1006E
+	41007,	"Device is not ready"	// I1007E
+	41008,	"No medium is present in the device"	// I1008E
+	41009,	"Device does not support the formatted block size"	// I1009E
+	41010,	"Locate operation resulted in an unexpected position"	// I1010E
+	41011,	"Medium contains only one partition"	// I1011E
+	41012,	"Invalid partition label"	// I1012E
+	41013,	"Partition labels do not match"	// I1013E
+	41014,	"Invalid XML index or index back chain pointer. Recovery might be possible."	// I1014E
+	41015,	"Volume is inconsistent, but recoverable"	// I1015E
+	41016,	"Medium cannot be partitioned or made compatible"	// I1016E
+	41017,	"Index generation mismatch between the cached copy and the tape"	// I1017E
+	41018,	"MAM cache is invalid"	// I1018E
+	41019,	"Index cache is invalid"	// I1019E
+	41020,	"Empty name rule encountered during policy parsing"	// I1020E
+	41021,	"Mutex initialization failed"	// I1021E
+	41022,	"Generic error for an invalid function argument"	// I1022E
+	41023,	"A path name component is too long"	// I1023E
+	41024,	"No such file or directory exists"	// I1024E
+	41025,	"Path cannot be UTF-8 encoded or contains invalid characters"	// I1025E
+	41026,	"Like LTFS_INVALID_PATH, but for paths the caller expects to exist"	// I1026E
+	41027,	"Cannot remove the existing target path"	// I1027E
+	41028,	"Cannot remove the non-empty directory"	// I1028E
+	41029,	"Cannot remove the root directory"	// I1029E
+	41031,	"Cannot rename files or directories in the directory"	// I1031E
+	41032,	"Block read from tape is smaller than expected"	// I1032E
+	41033,	"Operation is only valid on files"	// I1033E
+	41034,	"Medium has no EOD in one partition"	// I1034E
+	41035,	"Medium has no EOD in both partitions"	// I1035E
+	41036,	"Unexpected value detected in LTFS"	// I1036E
+	41037,	"Unsupported method call"	// I1037E
+	41040,	"Failed to find an extended attribute"	// I1040E
+	41041,	"Failed to set signal handler"	// I1041E
+	41042,	"Catch signals to terminate process"	// I1042E
+	41043,	"Unsupported format version is detected in the index"	// I1043E
+	41044,	"Received an unexpected error from ICU"	// I1044E
+	41045,	"Error while loading a plug-in"	// I1045E
+	41046,	"Error while unloading a plug-in"	// I1046E
+	41047,	"Cannot modify read-only extended attribute"	// I1047E
+	41048,	"User should not overwrite the existing extended attribute"	// I1048E
+	41049,	"User-provided buffer is too small"	// I1049E
+	41050,	"Volume is in read-only mode"	// I1050E
+	41051,	"Volume is full"	// I1051E
+	41052,	"Extended attribute value is too large"	// I1052E
+	41053,	"Index search failed"	// I1053E
+	41054,	"Requested extended attribute namespace is not supported"	// I1054E
+	41055,	"Configuration file parsing failed"	// I1055E
+	41056,	"Plug-in does not implement a required function"	// I1056E
+	41057,	"Requested plug-in is not known"	// I1057E
+	41058,	"Cannot parse policy string"	// I1058E
+	41059,	"Operation is valid only on directories"	// I1059E
+	41060,	"Failed to find the target tape volume"	// I1060E
+	41061,	"Cannot change the data placement policy"	// I1061E
+	41062,	"Block size is too small"	// I1062E
+	41063,	"Bar code has the wrong length"	// I1063E
+	41064,	"Bar code contains invalid characters"	// I1064E
+	41065,	"Insufficient number of drives available to move between tapes"	// I1065E
+	41066,	"Device lock request denied"	// I1066E
+	41067,	"Medium revalidation in progress"	// I1067E
+	41068,	"Medium revalidation failed"	// I1068E
+	41069,	"Library is in the full slot condition"	// I1069E
+	41070,	"Library is in the slot shortage condition"	// I1070E
+	41071,	"Library is in an error condition"	// I1071E
+	41072,	"Unexpected tape medium found"	// I1072E
+	41073,	"No home slot is assigned"	// I1073E
+	41074,	"Attempt to move active cartridge to IE slot"	// I1074E
+	41075,	"There are no IE slots available"	// I1075E
+	41076,	"Cannot move the tape to the requested location: failed to specify a valid target"	// I1076E
+	41077,	"Unsupported cartridge in LTFS"	// I1077E
+	41078,	"Cartridge is stuck in the drive"	// I1078E
+	41079,	"The operation is not allowed"	// I1079E
+	41080,	"This operation is not allowed on a duplicate cartridge"	// I1080E
+	41081,	"This operation is not allowed on an unsupported cartridge"	// I1081E
+	41082,	"This operation is not allowed on an inaccessible cartridge"	// I1082E
+	41083,	"This operation is not allowed on an unformatted cartridge"	// I1083E
+	41084,	"This operation is not allowed on an invalid cartridge"	// I1084E
+	41085,	"This operation is not allowed on a cartridge with an error"	// I1085E
+	41086,	"This operation is not allowed on a cartridge with a critical error"	// I1086E
+	41087,	"This operation is not allowed on a cleaning cartridge"	// I1087E
+	41088,	"This operation is not allowed on a read-only cartridge"	// I1088E
+	41089,	"This cartridge is already included in the file system"	// I1089E
+	41090,	"This cartridge is not included in the file system"	// I1090E
+	41091,	"Cannot move the cartridge to the IE slot: the cartridge must be removed from the file system"	// I1091E
+	41092,	"This operation is not allowed on a cartridge without a bar code"	// I1092E
+	41093,	"Cannot remove the drive: 'Critical' cartridge is loaded"	// I1093E
+	41094,	"Cannot add the drive: the drive is already added"	// I1094E
+	41095,	"Unexpected inventory rebuild error (have to manage within LTFS itself)"	// I1095E
+	41096,	"Library failes to get inventory. Try to unmount LTFS and re-mount LTFS again"	// I1096E
+	41097,	"Operation needs to be restarted"	// I1097E
+	41098,	"No target drive is found"	// I1098E
+	41099,	"No supported filesystem type for dcache is in this system"	// I1099E
+	41100,	"The disk image already exists"	// I1100E
+	41101,	"The disk image is already mounted"	// I1101E
+	41102,	"The disk image is not mounted"	// I1102E
+	41114,	"Failed to create a directory tree for the disk image"	// I1114E
+	41115,	"Failed to cache dentry due to limitation of host filesystem"	// I1115E
+	41116,	"The disk image reached the maximum size"	// I1116E
+	41117,	"Cannot find data key"	// I1117E
+	41118,	"A function is called in invalid sequence"	// I1118E
+	41119,	"Cannot update the root directory"	// I1119E
+	41120,	"Conflicting symlink tag and extent tag in XML"	// I1120E
+	41121,	"Failed to initialize the network connection for ltfsadmintool"	// I1121E
+	41122,	"Insufficient number of drives available for the operation"	// I1122E
+	41123,	"Invalid volume serial number"	// I1123E
+	41124,	"Volume has no space to write a file"	// I1124E
+	41125,	"Volume is in physical and/or logical write protect mode"	// I1125E
+	41126,	"Write error has previously occurred on the current mount"	// I1126E
+	41127,	"Unexpected length of barcode label is set on the cartridge"	// I1127E
+	41128,	"Conversion from string to value is failed, may be invalid string"	// I1128E
+	41129,	"Failed to initialize admin session"	// I1129E
+	41130,	"Invalid message on admin_channel"	// I1130E
+	41131,	"Invalid password to log in via admin_channel"	// I1131E
+	41132,	"Login credentials are not yet valid"	// I1132E
+	41133,	"Deep recovery cannot be performed to a WORM cartridge"	// I1133E
+	41134,	"WORM cartridge cannot be rollbacked"	// I1134E
+	41135,	"Salvage list is valid only for WORM cartridge"	// I1135E
+	41136,	"Cartridge is already formatted"	// I1136E
+	41137,	"Placement policy cannot be set to WORM cartridge"	// I1137E
+	41138,	"Specified block size is not correct"	// I1138E
+	41139,	"Specified volume name is not correct"	// I1139E
+	41140,	"Specified placement policy is not correct"	// I1140E
+	41141,	"Need to specify a genaration to be rollbacked"	// I1141E
+	41142,	"Specified generation is not correct"	// I1142E
+	41143,	"Rollback target generation is not specified"	// I1143E
+	41144,	"Multiple target indexes were found on the cartridge"	// I1144E
+	41145,	"Salvage list is not required for this cartridge"	// I1145E
+
+	// I1150 - I1199 are reserved for LE+
+	41150,	"Cannot find cartridge"	// I1150E
+	41151,	"Cannot lock cache files"	// I1151E
+	41152,	"Cannot unlock cache files"	// I1152E
+	41153,	"Error in file operation(open,stat,truncate,etc)"	// I1153E
+	41154,	"Read error (cartridge repository)"	// I1154E
+	41155,	"Write error (cartridge repository)"	// I1155E
+	41156,	"Invalid operation(invalid arg, op, etc)"	// I1156E
+	41157,	"Error in file operation (mkdir,stat,rename, etc)"	// I1157E
+	41158,	"Cannot use the cartridge"	// I1158E
+	41159,	"Cannot find lock entry"	// I1159E
+	41160,	"Cannot mount/unmount"	// I1160E
+	41161,	"Cannot find device"	// I1161E
+	41162,	"Failed to set/get Extended Attribute"	// I1162E
+	41163,	"Failed to perform file tree walk"	// I1163E
+	41164,	"Failed to update time stamp"	// I1164E
+	41167,	"Too many open files in system"	// I1167E
+	41168,	"Link dir exists"	// I1168E
+	41169,	"No dmap entry"	// I1169E
+	41170,	"Host filesystem returns recoverable error"	// I1170E
+	41171,	"No additional cache space"	// I1171E
+	41172,	"Repository 'Unavailable' (cart's state read error)"	// I1172E
+	41173,	"Repository 'Out of sync' (isolated from cluster)"	// I1173E
+	41174,	"Failed to get status of node"	// I1174E
+	41175,	"Cannot execute this operation: Node is in 'Out of sync' state"	// I1175E
+	41176,	"Failed to sync index cache files"	// I1176E
+	41177,	"Failed to sync dentry cache"	// I1177E
+	41178,	"Failed to sync cartridge repository"	// I1178E
+	41179,	"Multi-node config file is not found"	// I1179E
+	41180,	"Failed to handle multi node config file"	// I1180E
+	41181,	"Cache files are corrupted and discarded"	// I1181E
+	41182,	"Long write lock is acquired"	// I1182E
+	41183,	"Incompatible cache file is detected"	// I1183E
+	41184,	"Dcache is not initialized yet"	// I1184E
+	41185,	"The multi-node config file is locked"	// I1185E
+	41187,	"Failed to fork process"	// I1187E
+	41188,	"No ACK message is received from child process"	// I1188E
+	41189,	"Node type detection is failed"	// I1189E
+	41190,	"Invalid message is detected in node detection"	// I1190E
+	41191,	"Failed to degate other nodes"	// I1191E
+	41192,	"Failed to operate against a cluster-wide lock"	// I1192E
+
+	// Special error codes
+	49997,	"Child process error (ltfsck/mkltfs): %s (%d)"	// I9997E
+	49998,	"System error: %s (%d)"	// I9998E
+	49999,	"Message for %s is not found (%d)"	// I9999E
+
+	// D0000 - D9999 (Device error codes)
+	50000,	"No sense data exists"	// D0000E
+	50002,	"Read overrun condition when sili bit is off"	// D0002E
+	50003,	"Read underrun condition when sili bit is off"	// D0003E
+	50004,	"File mark is detected"	// D0004E
+	50005,	"Early warning condition is detected."	// D0005E
+	50006,	"Beginning of partition is detected"	// D0006E
+	50007,	"Programable early warning condition is detected"	// D0007E
+	50008,	"ITD_RES Media is cleaning the cartridge"	// D0008E
+	50009,	"ITD_RES Voltag is not readable"	// D0009E
+	50010,	"ITD_RES Media presence is not detected"	// D0010E
+	50011,	"ITD_RES Media presence is not detected"	// D0011E
+	50012,	"(TS3500/TS4500) Slot state is unknown"	// D0012E
+	50013,	"(TS3500/TS4500) Drive is not available"	// D0013E
+	50014,	"Record not found"	// D0014E
+	50015,	"Insufficient time for operation (string search)"	// D0015E
+	50098,	"(IBM LTO 00/8282) Drive requests cleaning"	// D0098E
+	50100,	"Recovered error (should be ignored)"	// D0100E
+	50101,	"Mode select parameter is rounded by the drive (should be ignored)"	// D0101E
+	50198,	"(IBM LTO 01/8252) Degraded medium is detected"	// D0198E
+	50200,	"Drive is not ready"	// D0200E
+	50201,	"Cannot report an error for this condition"	// D0201E
+	50202,	"Device is becoming ready"	// D0202E
+	50203,	"Initialize command is required"	// D0203E
+	50204,	"Manual intervention is required"	// D0204E
+	50205,	"Operation is in progress"	// D0205E
+	50206,	"Device is offline"	// D0206E
+	50207,	"Door is open"	// D0207E
+	50208,	"Device is too hot."	// D0208E
+	50209,	"Drive has no medium"	// D0209E
+	50210,	"Device has not self-configured yet"	// D0210E
+	50211,	"SA creation parameter value rejected"	// D0211E
+	50297,	"Cleaning is in progress"	// D0297E
+	50298,	"(TS3500/TS4500) I/O slot is opened"	// D0298E
+	50300,	"Other medium errors"	// D0300E
+	50301,	"Read or write permanent error"	// D0301E
+	50302,	"CM RW error"	// D0302E
+	50303,	"Incompatible or unknown format"	// D0303E
+	50304,	"Corrupt format is detected"	// D0304E
+	50305,	"Drive rejects a read operation because of an unexpected overwrite on the WORM medium"	// D0305E
+	50306,	"Load/Unload error"	// D0306E
+	50307,	"Cleaning operation failed"	// D0307E
+	50308,	"Permanent read error"	// D0308E
+	50309,	"Permanent write error"	// D0309E
+	50399,	"Maximum medium error value"	// D0399E
+	50400,	"All H/W errors"	// D0400E
+	50401,	"Logical Block Guard Check Failed"	// D0401E
+	50402,	"Logical Block Protection read error"	// D0402E
+	50499,	"Maximum hardware error value"	// D0499E
+	50500,	"All illegal request errors"	// D0500E
+	50501,	"Invalid field in CDB"	// D0501E
+	50502,	"Medium destination element full"	// D0502E
+	50503,	"Medium source element empty"	// D0503E
+	50504,	"Medium magazine is not accessible"	// D0504E
+	50505,	"Element address is invalid"	// D0505E
+	50506,	"Medium removal prevented. Drive media removal prevented state set."	// D0506E
+	50600,	"Other UA conditions"	// D0600E
+	50601,	"Not ready to transition: medium might have changed"	// D0601E
+	50602,	"IE slot is accessed"	// D0602E
+	50603,	"POR/Bus reset occurred"	// D0603E
+	50604,	"Drive configuration is changed"	// D0604E
+	50605,	"Command is cleared by another initiator"	// D0605E
+	50606,	"Operator medium removal request"	// D0606E
+	50607,	"Cannot remove the medium"	// D0607E
+	50608,	"Medium magazine inserted"	// D0608E
+	50700,	"Other data protect conditions"	// D0700E
+	50701,	"Write-protected"	// D0701E
+	50702,	"WORM cartridge"	// D0702E
+	50703,	"Attempt to overwrite in append-only mode"	// D0703E
+	50800,	"Other blank check conditions"	// D0800E
+	50801,	"EOD detected"	// D0801E
+	50802,	"EOD not found"	// D0802E
+	51100,	"Other aborted command conditions"	// D1100E
+	51101,	"Overlapping commands"	// D1101E
+	51102,	"Initiator response timeout"	// D1102E
+	51300,	"The medium is full"	// D1300E
+	51600,	"Other encryption-related errors"	// D1600E
+	51601,	"Key service timeout or failure"	// D1601E
+	51602,	"Detect key change"	// D1602E
+	51603,	"Detect key change"	// D1603E
+	51700,	"Internal logic error"	// D1700E
+	51701,	"Driver reports an error"	// D1701E
+	51702,	"Host reports an error"	// D1702E
+	51703,	"Target reports an error"	// D1703E
+	51704,	"Memory allocation failure"	// D1704E
+	51705,	"Unsupported function"	// D1705E
+	51706,	"Parameter code of log page not found"	// D1706E
+	51707,	"Cannot get the sense data from a lower level"	// D1707E
+	51708,	"Invalid argument"	// D1708E
+	51709,	"IO error on saving dump"	// D1709E
+	51710,	"Medium is already mounted or in use"	// D1710E
+	51711,	"Cannot open the device"	// D1711E
+	51712,	"Cannot support the device"	// D1712E
+	51713,	"The device is not an IBM product"	// D1713E
+	51714,	"Cannot support the firmware"	// D1714E
+	59998,	"Unknown sense"	// D9998E
+	59999,	"Vendor unique sense. ASC >= 0x80 or ASCQ >= 0x80"	// D9999E
+END

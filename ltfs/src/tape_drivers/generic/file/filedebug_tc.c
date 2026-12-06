@@ -1961,13 +1961,3 @@ struct tape_ops *tape_dev_get_ops(void)
 {
 	return &filedebug_handler;
 }
-
-extern char driver_generic_file_dat[];
-
-const char *tape_dev_get_message_bundle_name(void **message_data)
-{
-	/* The message bundle is built on Windows too now (build.sh filedebug);
-	 * the old mingw_PLATFORM NULL path made plugin load fail outright. */
-	*message_data = driver_generic_file_dat;
-	return "driver_generic_file";
-}

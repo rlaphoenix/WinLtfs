@@ -30,7 +30,6 @@ do_dist() {
        "$SRC/src/kmi/.libs/libkmi-flatfile.dll" \
        "$SRC/src/kmi/.libs/libkmi-simple.dll" \
        "$DIST/"
-    cp "$SRC"/messages/lib*.dll "$DIST/"          # ICU message catalogs
     cp "$ROOT/build/wfsp/bin/winfsp-x64.dll" "$DIST/"
 
     echo "==> Copying MinGW runtime DLLs"

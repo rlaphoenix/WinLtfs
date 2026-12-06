@@ -52,30 +52,27 @@
 ######################################################################################
 
 ##
-## OSR/HP_mingw_BUILD
+## Each program, plugin and libltfs.dll carries its messages as a STRINGTABLE
+## resource compiled from <module>.rc here.
 ##
-## Object file name must be changed from libltfs_dat to bin_libltfs_dat. This is 
-## part of changing the package name from libltfs to bin_libltfs to avoid collision 
-## with libltfs.dll, which is the name of the LTFS library code
-##
-RESOURCES = \
-	bin_mkltfs_dat.o \
-	bin_ltfsck_dat.o \
-	bin_ltfs_dat.o \
-	kmi_simple_dat.o \
-	kmi_flatfile_dat.o \
-	driver_ltotape_dat.o \
-	driver_generic_file_dat.o \
-	iosched_fcfs_dat.o \
-	iosched_unified_dat.o \
-	bin_libltfs_dat.o \
-	internal_error_dat.o
+MESSAGE_OBJECTS = \
+	libltfs.lo \
+	ltfs.lo \
+	mkltfs.lo \
+	ltfsck.lo \
+	driver_file.lo \
+	driver_ltotape.lo \
+	iosched_fcfs.lo \
+	iosched_unified.lo \
+	kmi_flatfile.lo \
+	kmi_simple.lo
 
-.PHONY: all $(RESOURCES) clean-local
-all: $(RESOURCES)
+SUFFIXES = .rc .lo
 
-$(RESOURCES):
-	@./make_message_src.sh $@
+all-local: $(MESSAGE_OBJECTS)
+
+.rc.lo:
+	$(LIBTOOL) --tag=RC --mode=compile $(RC) $< -o $@
 
 clean-local:
-	rm -rf $(RESOURCES) */work
+	rm -rf $(MESSAGE_OBJECTS) $(MESSAGE_OBJECTS:.lo=.o) .libs

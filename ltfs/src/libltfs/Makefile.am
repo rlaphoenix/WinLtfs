@@ -76,13 +76,10 @@ libltfs_la_SOURCES = \
 	arch/errormap.c
 	
 #
-# Note the change in the libltfs package data binary (bin_libltfs).
-# 
-libltfs_la_DEPENDENCIES = ../../messages/libbin_libltfs.a ../../messages/libinternal_error.a
+# libltfs and internal error messages are a string table resource (messages/libltfs.rc).
 #
-# Package data must be linked as a library (-lbin_libltfs)
-#
-libltfs_la_LIBADD = -L../../messages -lbin_libltfs -linternal_error -lole32 -lrpcrt4 -loleaut32 -lws2_32
+libltfs_la_DEPENDENCIES = ../../messages/libltfs.lo
+libltfs_la_LIBADD = ../../messages/libltfs.lo -lole32 -lrpcrt4 -loleaut32 -lws2_32
 libltfs_la_CPPFLAGS = @AM_CPPFLAGS@ -I .. -DU_STATIC_IMPLEMENTATION -DLIBXML_STATIC
 libltfs_la_LDFLAGS = $(FUSE_MODULE_LIBS) $(UUID_MODULE_LIBS) -avoid-version -no-undefined -static-libgcc \
 	-Wl,-Bstatic,-lxml2,-liconv,-lz,-licuuc,$(abs_top_srcdir)/../build/icu/libicudt_ltfs.a,-lstdc++ \

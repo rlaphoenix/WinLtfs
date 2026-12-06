@@ -1,0 +1,243 @@
+//
+//  %Z% %I% %W% %G% %U%
+//
+//  ZZ_Copyright_BEGIN
+//
+//
+//  Licensed Materials - Property of IBM
+//
+//  IBM Linear Tape File System Single Drive Edition Version 2.2.0.2 for Linux and Mac OS X
+//
+//  Copyright IBM Corp. 2010, 2014
+//
+//  This file is part of the IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X
+//  (formally known as IBM Linear Tape File System)
+//
+//  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is free software;
+//  you can redistribute it and/or modify it under the terms of the GNU Lesser
+//  General Public License as published by the Free Software Foundation,
+//  version 2.1 of the License.
+//
+//  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is distributed in the
+//  hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+//  implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+//  See the GNU Lesser General Public License for more details.
+//
+//  You should have received a copy of the GNU Lesser General Public
+//  License along with this library; if not, write to the Free Software
+//  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+//  or download the license from <http://www.gnu.org/licenses/>.
+//
+//
+//  ZZ_Copyright_END
+//
+// Messages for the main ltfs application (src/main.c, src/ltfs_fuse.c).
+
+STRINGTABLE
+BEGIN
+	14000,	"LTFS starting, %s version %s, log level %d"	// 14000I
+	14001,	"Cannot enable FUSE option %s (%d)"	// 14001E
+	14002,	"Cannot set up permissions (%d)"	// 14002E
+	14003,	"min_pool_size (%d) cannot be greater than max_pool_size (%d)"	// 14003E
+	14004,	"Cannot create work directory (%d)"	// 14004E
+	14005,	"Path '%s' exists, but is not a directory"	// 14005E
+	14006,	"Invalid umask '%s' (must be 3 octal digits, such as 022)"	// 14006E
+	14007,	"Invalid fmask '%s' (must be 3 octal digits, such as 022)"	// 14007E
+	14008,	"Invalid dmask '%s' (must be 3 octal digits, such as 022)"	// 14008E
+	14009,	"The backend '%s' does not have a default device. Specify one using the ""-o devname="" option."	// 14009E
+	//unused 14010E:string { "Cannot load I/O scheduler \'%s\'" }
+	14011,	"Cannot allocate LTFS volume structure"	// 14011E
+	14012,	"Tape backend option parsing failed"	// 14012E
+	14013,	"Cannot mount the volume"	// 14013E
+	//unused 14014E:string { "Cannot duplicate index criteria" }
+	14015,	"Volume does not allow index criteria override. Ignoring user-specified criteria."	// 14015W
+	14016,	"Cannot format data placement rules (%d)"	// 14016E
+	14017,	"Cannot parse data placement rules (%d)"	// 14017E
+	14018,	"Cannot get read-only status of the medium"	// 14018E
+	14019,	"Medium is write protected. Mounting read-only."	// 14019I
+	//unused 14020E:string { "The data placement rules must be 255 characters or less." }
+	//unused 14021E:string { "The data placement rules contain invalid characters" }
+	14022,	"Cannot flush file data to the medium. Data might be lost (%s)."	// 14022E
+	14023,	"Cannot set extended attribute: position option must be zero"	// 14023E
+	14024,	"Cannot get extended attribute: position option must be zero"	// 14024E
+	//unused 14025D:string { "Cannot read directory: no file handle provided" }
+	14026,	"Cannot read directory: no buffer space"	// 14026D
+	14028,	"Cannot initialize I/O scheduler. The scheduler is disabled. Performance might decrease and memory usage might increase."	// 14028W
+	14029,	"Ready to receive file system requests"	// 14029I
+	14030,	"FUSE fgetattr for '%s'"	// 14030D
+	14031,	"FUSE getattr for '%s'"	// 14031D
+	14032,	"FUSE open file '%s' (%s)"	// 14032D
+	14033,	"FUSE open directory '%s'"	// 14033D
+	14034,	"FUSE release directory '%s'"	// 14034D
+	14035,	"FUSE release file '%s'"	// 14035D
+	14036,	"FUSE fsync '%s'"	// 14036D
+	14037,	"FUSE flush '%s'"	// 14037D
+	14038,	"FUSE set times '%s'"	// 14038D
+	14039,	"FUSE chmod '%s'"	// 14039D
+	14040,	"FUSE create file '%s'"	// 14040D
+	14041,	"FUSE mkdir '%s'"	// 14041D
+	14042,	"FUSE truncate '%s' (length=%lld)"	// 14042D
+	14043,	"FUSE ftruncate '%s' (length=%lld)"	// 14043D
+	14044,	"FUSE unlink '%s'"	// 14044D
+	14045,	"FUSE rmdir '%s'"	// 14045D
+	14046,	"FUSE rename '%s' to '%s'"	// 14046D
+	14047,	"FUSE readdir '%s'"	// 14047D
+	14048,	"FUSE write '%s' (offset=%lld, count=%zu)"	// 14048D
+	14049,	"FUSE read '%s' (offset=%lld, count=%zu)"	// 14049D
+	14050,	"FUSE setxattr '%s' (name='%s', size=%zu)"	// 14050D
+	14051,	"FUSE getxattr '%s' (name='%s')"	// 14051D
+	14052,	"FUSE listxattr '%s'"	// 14052D
+	14053,	"FUSE removexattr '%s' (name='%s')"	// 14053D
+	14054,	"Failed to load tape drive plug-in (%d)"	// 14054E
+	14055,	"Failed to load I/O scheduler plug-in (%d)"	// 14055E
+	14056,	"No driver plug-in configured and no default found"	// 14056E
+	14057,	"Failed to load kmi plug-in (%d)"	// 14057E
+	14058,	"%s version %s"	// 14058I
+	//unused 14059E:string { "No changer plug-in configured and no default found" }
+	14060,	"Failed to convert the sync time (%s)"	// 14060E
+	14061,	"Unknown type of sync (%s)"	// 14061E
+	14062,	"Cannot mount. Sync time must be a non-zero positive number."	// 14062E
+	14063,	"Sync type is ""%s"", Sync time is %ld sec"	// 14063I
+	14064,	"Sync type is ""%s"""	// 14064I
+	14065,	"Unexpected sync type (%d)"	// 14065E
+	//unused 14066E:string { "Sync time should be a positive value" }
+	14067,	"Failed to convert the sync time because it is too big or too small (%s)"	// 14067E
+	14068,	"Specified sync time is too big or too small (%ld)"	// 14068E
+	//unused 14069E:string { "Failed to load changer plug-in (%d)" }
+	//unused 14070E:string { "The backend \'%s\' does not have a default device. Specify one using the \"-o changer_devname=\" option." }
+	14071,	"Medium has no space to write data. Mounting as read-only."	// 14071I
+	14072,	"Rollback mount is specified. Mounting as read-only at generation %d."	// 14072I
+	14073,	"Index partition has no space to write index. Mounting as read-only."	// 14073I
+	14074,	"Data partition has no space to write index. Mounting as read-only."	// 14074I
+	14075,	"Cannot set up tape drive"	// 14075E
+	14076,	"Attempting to mount the cartridge without EOD existence check"	// 14076I
+	14077,	"The cartridge will be mounted as read-only"	// 14077I
+	// unused 14078E:string { "CM in the cartridge might be corrupted. Try to run ltfs with the \"-o force_mount_no_eod\" option." }
+	//unused 14081E:string { "Failed to create a dentry cache view for cartridge \"%s\"" }
+	//unused 14082E:string { "Failed to enable dentry cache for cartridge \"%s\"" }
+	//unused 14083E:string { "Failed to remove existing dentry cache for cartridge \"%s\" (%d)" }
+	//unused 14084E:string { "Failed to load the dentry cache module (%d)" }
+	//unused 14085E:string { "Could not initialize the dentry cache manager (%d)" }
+	//unused 14086E:string { "Could not configure the dentry cache manager (%d)" }
+	//unused 14087E:string { "Failed to unload the dentry cache module (%d)" }
+	//unused 14088E:string { "Failed to destroy the dentry cache manager (%d)" }
+	14089,	"Could not initialize the kmi plug-in."	// 14089E
+	14090,	"KMI backend option parsing failed"	// 14090E
+	14091,	"Invalid generation for rollback mount is specified. %s."	// 14091E
+	14092,	"Symbolic link type is (%s)"	// 14092I
+	14093,	"Unknown type of symbolic link (%s)"	// 14093E
+	14094,	"Cannot get mount point (%d)"	// 14094E
+	14095,	"Set the tape device write-anywhere mode to avoid cartridge ejection"	// 14095I
+
+	//unused 14100W:string { "The device name specified with \'-o devname\' is ignored in library mode" }
+	//unused 14101W:string { "The eject option is not available in library mode" }
+	//unused 14102E:string { "Time-based sync is not available in library mode" }
+	//unused 14103E:string { "Cannot specify both a single drive name and a changer device name" }
+	14104,	"Launched by ""%s"""	// 14104I
+	14105,	"%s"	// 14105I
+	14106,	"GCC version is %s"	// 14106I
+	//unused 14107W:string { "d->dentry_proxy is NULL unexpectedly: %s" }
+	//unused 14108E:string { "The single drive feature is not supported in this binary." }
+	14109,	"Minimum pool size must be a positive number"	// 14109E
+	14110,	"Maximum pool size must be a positive number"	// 14110E
+	14111,	"Initial setup completed successfully"	// 14111I
+	14112,	"Invoke 'mount' command to check the result of final setup"	// 14112I
+	14113,	"Specified mount point is listed if succeeded"	// 14113I
+	14114,	"Cannot initialize the open file table"	// 14114E
+	14115,	"Invalid scsi_append_only_mode option: %s"	// 14115E
+	14116,	"This medium is not supported (%d)"	// 14116E
+	// 2.2.0.2
+	14117,	"Ignored setting modify and access time to 0"	// 14117W
+	14118,	"Incompatible medium. Mounting read-only."	// 14118I
+
+	// 14150 - 14199 are reserved for LE+
+
+	14200,	"Missing mountpoint parameter"	// 14200E
+	14201,	"Mountpoint ""%s"" specified but not accessible"	// 14201E
+
+	// Help messages
+	14400,	"usage: %s <drive letter or directory> [options]"	// 14400I
+	14401,	"LTFS options:"	// 14401I
+	14402,	"    -o devname=<dev>          Tape device (default: %s)"	// 14402I
+	14403,	"    -o devname=<dev>          Tape device"	// 14403I
+	14404,	"    -o work_directory=<dir>   LTFS work directory (default: %s)"	// 14404I
+	14405,	"    -o trace                  Enable diagnostic output (same as verbose=3)"	// 14405I
+	14406,	"    -a                        Advanced help, including standard FUSE options"	// 14406I
+	14407,	"    -V, --version             Output version information and exit"	// 14407I
+	14408,	"    -h, --help                Display this help and exit"	// 14408I
+	14409,	"FUSE options:"	// 14409I
+	14410,	"    -o umask=M                Set file permissions (octal)"	// 14410I
+	14411,	"    -o uid=N                  Set file owner"	// 14411I
+	14412,	"    -o gid=N                  Set file group"	// 14412I
+	14413,	"    -o config_file=<file>     Configuration file (default: %s)"	// 14413I
+	14414,	"    -o atime                  Update index if only access times have changed"	// 14414I
+	14415,	"    -o tape_backend=<name>    tape backend to use (default: %s)"	// 14415I
+	14416,	"    -o iosched_backend=<name> I/O scheduler implementation to use (default: %s, use ""none"" to disable)"	// 14416I
+	14417,	"    -o umask=<mode>           Override default permission mask (3 octal digits, default: 000)"	// 14417I
+	14418,	"    -o fmask=<mode>           Override file permission mask (3 octal digits, default: 000)"	// 14418I
+	14419,	"    -o dmask=<mode>           Override directory permission mask (3 octal digits, default: 000)"	// 14419I
+	14420,	"    -o min_pool_size=<num>    Minimum write cache pool size. Cache objects are 1 MB each (default: %d)"	// 14420I
+	14421,	"    -o max_pool_size=<num>    Maximum write cache pool size. Cache objects are 1 MB each (default: %d)"	// 14421I
+	14422,	"    -o rules=<rules>          Rules for choosing files to write to the index partition.\n                              The syntax of the rule argument is:\n                              size=1M\n                              size=1M/name=pattern\n                              size=1M/name=pattern1:pattern2:pattern3\n                              A file is written to the index partition if it is no larger\n                              than the given size AND matches at least one of the name\n                              patterns (if specified). The size argument accepts K, M, and G\n                              suffixes. Name patterns might contain the special characters\n                              '?' (match any single character) and '*' (match zero or more\n                              characters)."	// 14422I
+	14423,	"    -o quiet                  Disable informational messages (same as verbose=1)"	// 14423I
+	14424,	"    -o fulltrace              Enable full call tracing (same as verbose=4)"	// 14424I
+	14425,	"    -o eject                  Eject the cartridge after unmount"	// 14425I
+	// Reserved 14426I
+	14427,	"    -o sync_type=<type>       Specify sync type (default: time@5)\n                              <type> should be specified as follows:\n                              time@min:  LTFS attempts to write an index each 'min' minutes.\n                                         min should be a decimal number from 1 to %ld\n                                         (default: min=5)\n                              close:     LTFS attempts to write an index when a file is closed (not recommended for normal use)\n                              unmount:   LTFS attempts to write an index when the medium is unmounted"	// 14427I
+
+	// Reserved 14428I
+	// Reserved 14429I
+	// Reserved 14430I
+	// Reserved 14431E
+	// Reserved 14432I
+	// Reserved 14433E
+	// Reserved 14434E
+	// Reserved 14435I
+	14436,	"    -o device_list            Show available tape devices"	// 14436I
+	14437,	"    -o rollback_mount=<gen>   Attempt to mount on previous index generation (read-only mount)"	// 14437I
+	// Reserved 14438I
+	14439,	"    -o noeject                Do not eject the cartridge after unmount (default)"	// 14439I
+	14440,	"    -o noatime                Do not update index if only access times have changed (default)"	// 14440I
+	14441,	"    -o verbose=<num>          Override output verbosity directly (default: %d)"	// 14441I
+	// Reserved 14442I
+	14443,	"    -o force_mount_no_eod     Skip EOD existence check when mounting (read-only mount)\n                              Only use for a CM corrupted medium"	// 14443I
+	// Reserved 14444I
+	// Reserved 14445I
+	// Reserved 14446I
+	// Reserved 14447I
+	14448,	"    -o release_device         Unload the cartridge and clear device reservation, then exit (use with -o devname)"	// 14448I
+	// Reserved 14449I
+	// Reserved 14450I
+	// Reserved 14451I
+	// Reserved 14454I
+	14455,	"    -o kmi_backend=<name>     Key manager interface implementation to use (default: %s, use ""none"" to disable)"	// 14455I
+	14456,	"    -o capture_index          Capture latest index to work directory at unmount"	// 14456I
+	// Reserved 14457I
+	// Reserved 14458I
+	// Reserved 14459I
+	// Reserved 14460I
+	14461,	"    -o symlink_type=<type>    Specify symbolic link type (default: posix)\n                              <type> should be specified with one of the following values:\n                              posix:  LTFS behavior is same as standard symbolic link\n                              live:   LTFS replaces mount point path by current mount point"	// 14461I
+	// Reserved 14462I
+	14463,	"    -o scsi_append_only_mode=<on|off>  Set the tape device append-only mode (default=on)"	// 14463I
+	14464,	"%s version %s"	// 14464I
+	// Reserved 14465I
+	// Reserved 14466I
+	14467,	"    -o syslogtrace            Enable diagnostic output to stderr and the Windows Event Log (errors only, same as verbose=303)"	// 14467I
+	// Reserved 14468I // 2.2.0.2
+
+	14481,	"The Permanent write error bit is set in MAM "	// 14481I
+	14482,	"Failed to find a valid index from either partition to do a read-only mount as PWE is set in MAM"	// 14482E
+	14483,	"The Data Partition Permanent write error bit is set in MAM "	// 14483I
+	14484,	"Failed to find a valid index from either partition to do a read-only mount as DPPWE is set in MAM"	// 14484E
+	14485,	"The Index Partition Permanent write error bit is set in MAM "	// 14485I
+	14486,	"Failed to find a valid index from either partition to do a read-only mount as IPPWE is set in MAM"	// 14486E
+	14487,	"The Data and Index Partition Permanent write error bit is set in MAM "	// 14487I
+	14488,	"Failed to find a valid index from either partition to do a read-only mount as DP_IP_PWE is set in MAM"	// 14488E
+	14489,	"Unable to mount, out of memory or mutexes"	// 14489E
+	14490,	"    -o request_trace          Record recent requests in memory and dump them to work directory at unmount"	// 14490I
+	14491,	"    -o request_profiler       Stream request, I/O scheduler and tape driver profiles to work directory (implies request_trace)"	// 14491I
+	14492,	"Request trace written to %s/%s"	// 14492I
+	14493,	"Failed to write request trace to %s/%s (%d)"	// 14493W
+	14494,	"Failed to start request profiler in %s (%d)"	// 14494W
+	14495,	"Released device %s"	// 14495I
+END

@@ -50,25 +50,6 @@
 #include <string.h>
 #include <errno.h>
 
-
-/* 
- * OSR
- * 
- * Some ICU header files are ill formed and do not include the
- * right files for the MinGW environment if __MINGW32__ is 
- * defined. Strange, yes, but true 
- *  
- */
-
-#undef __MINGW32__
-#include <unicode/ucnv.h>
-#include <unicode/ures.h>
-#include <unicode/utypes.h>
-#define __MINGW32__
-#include <unicode/udata.h>
-#include <unicode/putil.h>
-#include <unicode/uclean.h>
-
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -82,19 +63,22 @@
 #include "queue.h"
 
 /* Some hard-coded message bits. */
-#define MSG_PREFIX_POSIX_TID   "%016llx LTFS%s "
 #define MSG_PREFIX_TID         "%lx LTFS%s "
 #define MSG_PREFIX             "LTFS%s "
 #define MSG_FALLBACK           "(could not generate message)"
+#define MSG_NOT_FOUND          L"(no message found)"
+#define MSG_OVERFLOW           L"(message too long)"
 
 #define OUTPUT_BUF_SIZE 4096  /* Output buffer size, should be big enough to hold any message. */
 
+/*
+ * Message catalogs are STRINGTABLE resources (messages/<module>.rc) compiled into libltfs.dll,
+ * each program and each plugin. Message 11261E is string 11261; internal error messages I<n>
+ * and D<n> are strings 40000+n and 50000+n.
+ */
 struct plugin_bundle {
 	TAILQ_ENTRY(plugin_bundle) list;
-	int32_t start_id;                  /**< First message ID allocated to this plugin */
-	int32_t end_id;                    /**< Last message ID allocated to this plugin */
-	UResourceBundle *bundle_root;      /**< Root resource bundle for this plugin */
-	UResourceBundle *bundle_messages;  /**< Resource bundle containing this plugin's messages */
+	HMODULE module;                    /**< Module whose string table holds the messages */
 };
 
 /* Syslog levels corresponding to the LTFS logging levels defined in libltfs/ltfslogging.h. */
@@ -109,91 +93,37 @@ static int syslog_levels[] = {
 	LOG_DEBUG,    /* LTFS_TRACE  */
 };
 
-/* 
- * OSR
- * 
- * In our MinGW environment, we dynamically link to the package 
- * data. We also change the name of the libltfs package data to 
- * be bin_libltfs to avoid collision 
- *  
- */
-extern char bin_libltfs_dat[];
-extern char internal_error_dat[];
-#define libltfs_dat bin_libltfs_dat
-#define LIBLTFS_BUNDLE_NAME "bin_libltfs"
-#define INTERNALERRROR_BUNDLE_NAME "internal_error"
+extern IMAGE_DOS_HEADER __ImageBase;  /* libltfs.dll itself */
 
-static bool libltfs_dat_init = false;
 int ltfs_log_level = LTFS_INFO;
 int ltfs_syslog_level = LTFS_INFO;
 bool ltfs_print_thread_id = false;
 static bool ltfs_use_syslog = false;
 
-/* Resource bundles, used for quick indexing into message arrays. */
-static UResourceBundle *bundle_fallback;
+/* Loaded message catalogs, most recently loaded first. */
 static TAILQ_HEAD(message_struct, plugin_bundle) plugin_bundles;
 
 /* Static output buffer: needed to avoid allocating memory on error. */
 static ltfs_mutex_t output_lock;
 static char output_buf[OUTPUT_BUF_SIZE];
 static char msg_buf[OUTPUT_BUF_SIZE * 2];
-static UConverter *output_conv = NULL;
-
-/* This function does not exist in our code base */
 
 int ltfsprintf_init(int log_level, bool use_syslog, bool print_thread_id)
 {
 	int ret;
-	UErrorCode err = U_ZERO_ERROR;
-	struct plugin_bundle *pl;
+	void *messages;
 
-	/* Open converter for generating output in the system locale. */
 	ret = ltfs_mutex_init(&output_lock);
 	if (ret > 0) {
 		fprintf(stderr, "LTFS10002E Could not initialize mutex (%d)\n", ret);
 		return -ret;
 	}
-	/* We always use the UTF-8 converter */
-	output_conv = ucnv_open("UTF-8", &err);
-	if (U_FAILURE(err)) {
-		fprintf(stderr, "LTFS9008E Could not open output converter (ucnv_open: %d)\n", err);
-		output_conv = NULL;
-		ltfsprintf_finish();
-		return -1;
-	}
-
-	/* Initialize output lock and plugin list */
 	TAILQ_INIT(&plugin_bundles);
 
-/* 
- * OSR
- * 
- * In our MinGW environment, we dynamically link to the package 
- * data, thus we do not use this call
- *  
- */
-
-	/* Load the libltfs message bundle and the primary message set */
-	ret = ltfsprintf_load_plugin(LIBLTFS_BUNDLE_NAME, libltfs_dat, (void **)&pl);
+	/* libltfs and internal error messages */
+	ret = ltfsprintf_load_plugin(&__ImageBase, &messages);
 	if (ret < 0) {
 		fprintf(stderr, "LTFS11293E Cannot load messages for libltfs (%d)\n", ret);
-		ltfsprintf_finish();
-		return ret;
-	}
-
-	/* Load fallback message set */
-	bundle_fallback = ures_getByKey(pl->bundle_root, "fallback_messages", NULL, &err);
-	if (U_FAILURE(err)) {
-		fprintf(stderr, "LTFS9006E Could not load resource \"fallback_messages\" (ures_getByKey: %d)\n", err);
-		bundle_fallback = NULL;
-		ltfsprintf_finish();
-		return -1;
-	}
-
-	/* Load the libltfs message bundle and the primary message set */
-	ret = ltfsprintf_load_plugin(INTERNALERRROR_BUNDLE_NAME, internal_error_dat, (void **)&pl);
-	if (ret < 0) {
-		fprintf(stderr, "LTFS11293E Cannot load messages for internal error (%d)\n", ret);
 		ltfsprintf_finish();
 		return ret;
 	}
@@ -201,7 +131,6 @@ int ltfsprintf_init(int log_level, bool use_syslog, bool print_thread_id)
 	ltfs_log_level = log_level;
 	ltfs_use_syslog = use_syslog;
 	ltfs_print_thread_id = print_thread_id;
-	libltfs_dat_init = true;
 
 	return 0;
 }
@@ -209,34 +138,9 @@ int ltfsprintf_init(int log_level, bool use_syslog, bool print_thread_id)
 /* Shut down the logging and error reporting framework. */
 void ltfsprintf_finish()
 {
-
-	libltfs_dat_init = false;
-
-	if (bundle_fallback) {
-		ures_close(bundle_fallback);
-		bundle_fallback = NULL;
-	}
-	while (1) {
-		if (! TAILQ_EMPTY(&plugin_bundles))
-			ltfsprintf_unload_plugin(TAILQ_LAST(&plugin_bundles, message_struct));
-		else
-			break;
-	}
-	if (output_conv) {
-		ucnv_close(output_conv);
-		output_conv = NULL;
-	}
-
-/* 
- * OSR
- * 
- * In our MinGW environment, we dynamically link to the package 
- * data, thus nothing to free here
- *  
- */
-
+	while (! TAILQ_EMPTY(&plugin_bundles))
+		ltfsprintf_unload_plugin(TAILQ_LAST(&plugin_bundles, message_struct));
 	ltfs_mutex_destroy(&output_lock);
-	u_cleanup();
 }
 
 /* Update ltfs_log_level */
@@ -256,103 +160,22 @@ int ltfsprintf_set_log_level(int log_level)
 	return 0;
 }
 
-
-int ltfsprintf_load_plugin(const char *bundle_name, void *bundle_data, void **messages)
+int ltfsprintf_load_plugin(void *module, void **messages)
 {
-	UErrorCode err = U_ZERO_ERROR;
-	UResourceBundle *bundle;
 	struct plugin_bundle *pl;
 
-	CHECK_ARG_NULL(bundle_name, -LTFS_NULL_ARG);
+	CHECK_ARG_NULL(module, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(messages, -LTFS_NULL_ARG);
-
-/* 
- * OSR
- * 
- * In our MinGW environment, we dynamically link to the package 
- * data, thus we need this call
- *  
- */
-	udata_setAppData(bundle_name, bundle_data, &err);
-	if (U_FAILURE(err)) {
-		if (libltfs_dat_init)
-			ltfsmsg(LTFS_ERR, "11287E", err);
-		else
-			fprintf(stderr, "LTFS11287E Cannot load messages: failed to register message data (%d)\n", err);
-		return -1;
-	}
 
 	pl = calloc(1, sizeof(struct plugin_bundle));
 	if (! pl) {
-		if (libltfs_dat_init)
-			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-		else
+		if (TAILQ_EMPTY(&plugin_bundles))
 			fprintf(stderr, "LTFS10001E Memory allocation failed (%s)\n", __FUNCTION__);
+		else
+			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
-
-	/* Load messages table */
-	pl->bundle_root = ures_open(bundle_name, NULL, &err);
-	if (U_FAILURE(err)) {
-		if (libltfs_dat_init)
-			ltfsmsg(LTFS_ERR, "11286E", err);
-		else
-			fprintf(stderr, "LTFS11286E Cannot load messages: failed to open resource bundle (%d)\n", err);
-		free(pl);
-		return -1;
-	}
-	pl->bundle_messages = ures_getByKey(pl->bundle_root, "messages", NULL, &err);
-	if (U_FAILURE(err)) {
-		if (libltfs_dat_init)
-			ltfsmsg(LTFS_ERR, "11281E", err);
-		else
-			fprintf(stderr, "LTFS11281E Cannot load messages: failed to get message table (%d)\n", err);
-		ures_close(pl->bundle_root);
-		free(pl);
-		return -1;
-	}
-
-	/* Figure out the start ID for this component. */
-	bundle = ures_getByKey(pl->bundle_messages, "start_id", NULL, &err);
-	if (U_FAILURE(err)) {
-		if (libltfs_dat_init)
-			ltfsmsg(LTFS_ERR, "11282E", err);
-		else
-			fprintf(stderr, "LTFS11282E Cannot load messages: failed to determine first message ID (ures_getByKey: %d)\n", err);
-		ures_close(pl->bundle_messages);
-		ures_close(pl->bundle_root);
-		free(pl);
-		return -1;
-	}
-
-	pl->start_id = ures_getInt(bundle, &err);
-	if (U_FAILURE(err)) {
-		if (libltfs_dat_init)
-			ltfsmsg(LTFS_ERR, "11283E", err);
-		else
-			fprintf(stderr, "LTFS11283E Cannot load messages: failed to determine first message ID (ures_getInt: %d)\n", err);
-		ures_close(bundle);
-		ures_close(pl->bundle_messages);
-		ures_close(pl->bundle_root);
-		free(pl);
-		return -1;
-	}
-	ures_close(bundle);
-
-	/* Check for an end ID for this component, or default it to start_id + 999 if not present */
-	bundle = ures_getByKey(pl->bundle_messages, "end_id", NULL, &err);
-	if (U_SUCCESS(err)) {
-		pl->end_id = ures_getInt(bundle, &err);
-		if (U_FAILURE(err)) {
-			if (libltfs_dat_init)
-				ltfsmsg(LTFS_WARN, "11288W");
-			else
-				fprintf(stderr, "LTFS11288W No end ID found for this message bundle, assigning 1000 message IDs\n");
-			pl->end_id = pl->start_id + 999;
-		}
-		ures_close(bundle);
-	} else
-		pl->end_id = pl->start_id + 999;
+	pl->module = module;
 
 	*messages = pl;
 	ltfs_mutex_lock(&output_lock);
@@ -369,82 +192,59 @@ void ltfsprintf_unload_plugin(void *handle)
 		ltfs_mutex_lock(&output_lock);
 		TAILQ_REMOVE(&plugin_bundles, pl, list);
 		ltfs_mutex_unlock(&output_lock);
-		ures_close(pl->bundle_messages);
-		ures_close(pl->bundle_root);
 		free(pl);
+	}
+}
+
+static UINT message_string_id(const char *id)
+{
+	switch (id[0]) {
+	case 'I':
+		return 40000 + atoi(id + 1);
+	case 'D':
+		return 50000 + atoi(id + 1);
+	default:
+		return atoi(id);
 	}
 }
 
 /* Print a formatted message in the current system locale. */
 int ltfsmsg_internal(bool print_id, int level, char **msg_out, const char *id, ...)
 {
-	const UChar *format_uc = NULL;
-	int32_t prefix_len, format_len;
-	int32_t id_val;
-	UErrorCode err = U_ZERO_ERROR;
+	const WCHAR *format = NULL;
+	int prefix_len, format_len = 0, out_len;
+	UINT string_id = message_string_id(id);
 	va_list argp;
 	struct plugin_bundle *entry;
 
-	id_val = atol(id);
+	ltfs_mutex_lock(&output_lock);
 
-	/* Check loaded plugins for the message, most recently loaded first */
-	if (! TAILQ_EMPTY(&plugin_bundles)) {
-		ltfs_mutex_lock(&output_lock);
-		TAILQ_FOREACH(entry, &plugin_bundles, list) {
-			if (entry->start_id <= id_val && id_val <= entry->end_id) {
-				err = U_ZERO_ERROR;
-				format_uc = ures_getStringByKey(entry->bundle_messages, id, &format_len, &err);
-				if (U_FAILURE(err) && err != U_MISSING_RESOURCE_ERROR) {
-					ltfs_mutex_unlock(&output_lock);
-					goto internal_error;
-				} else if (U_SUCCESS(err))
-					break;
-				format_uc = NULL;
-			} else if (id[0] == 'I' || id[0] == 'D') {
-				err = U_ZERO_ERROR;
-				format_uc = ures_getStringByKey(entry->bundle_messages, id, &format_len, &err);
-				if (U_SUCCESS(err))
-					break;
-				format_uc = NULL;
-			}
-		}
-		ltfs_mutex_unlock(&output_lock);
-		err = U_ZERO_ERROR;
+	/* A plugin's catalog is searched before the catalogs loaded ahead of it */
+	TAILQ_FOREACH(entry, &plugin_bundles, list) {
+		format_len = LoadStringW(entry->module, string_id, (LPWSTR)&format, 0);
+		if (format_len > 0)
+			break;
 	}
-
-	/* Try to get a fallback message if we didn't find the real message */
-	if (! format_uc) {
-		format_uc = ures_getStringByKey(bundle_fallback, "notfound", &format_len, &err);
-		if (U_FAILURE(err))
-			goto internal_error;
+	if (format_len <= 0) {
+		format = MSG_NOT_FOUND;
+		format_len = (int)wcslen(format);
 	}
 
 	/* Format and print the message string. */
-	ltfs_mutex_lock(&output_lock);
 	if (ltfs_print_thread_id)
 		prefix_len = print_id ? sprintf(output_buf, MSG_PREFIX_TID, (unsigned long)ltfs_get_thread_id(), id) : 0;
 	else
 		prefix_len = print_id ? sprintf(output_buf, MSG_PREFIX, id) : 0;
-	ucnv_fromUChars(output_conv, output_buf + prefix_len, OUTPUT_BUF_SIZE - prefix_len - 1,
-		format_uc, format_len, &err);
-	if (err == U_BUFFER_OVERFLOW_ERROR) {
-		err = U_ZERO_ERROR;
-		format_uc = ures_getStringByKey(bundle_fallback, "overflow", &format_len, &err);
-		if (U_FAILURE(err)) {
-			ltfs_mutex_unlock(&output_lock);
-			goto internal_error;
-		}
-
-		ucnv_fromUChars(output_conv, output_buf + prefix_len, OUTPUT_BUF_SIZE - prefix_len - 1,
-			format_uc, format_len, &err);
-		if (U_FAILURE(err)) {
-			ltfs_mutex_unlock(&output_lock);
-			goto internal_error;
-		}
-	} else if (U_FAILURE(err)) {
+	out_len = WideCharToMultiByte(CP_UTF8, 0, format, format_len, output_buf + prefix_len,
+		OUTPUT_BUF_SIZE - prefix_len - 1, NULL, NULL);
+	if (out_len == 0)
+		out_len = WideCharToMultiByte(CP_UTF8, 0, MSG_OVERFLOW, (int)wcslen(MSG_OVERFLOW),
+			output_buf + prefix_len, OUTPUT_BUF_SIZE - prefix_len - 1, NULL, NULL);
+	if (out_len == 0) {
 		ltfs_mutex_unlock(&output_lock);
 		goto internal_error;
 	}
+	output_buf[prefix_len + out_len] = '\0';
 
 	va_start(argp, id);
 	vsyslog(level, output_buf, argp);
@@ -456,7 +256,6 @@ int ltfsmsg_internal(bool print_id, int level, char **msg_out, const char *id, .
 		va_end(argp);
 		*msg_out = strdup(msg_buf);
 	}
-
 
 	ltfs_mutex_unlock(&output_lock);
 

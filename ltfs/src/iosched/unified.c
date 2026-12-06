@@ -2293,25 +2293,3 @@ struct iosched_ops *iosched_get_ops(void)
 	}
 	return &unified_ops;
 }
-
-/* 
- * OSR
- * 
- * In our MinGW environment, we dynamically link to the package 
- * data. 
- *  
- */
-extern char iosched_unified_dat[];
-
-const char *iosched_get_message_bundle_name(void **message_data)
-{
-    /* 
-     * OSR
-     * 
-     * In our MinGW environment, we dynamically link to the package 
-     * data. 
-     *  
-     */
-	*message_data = iosched_unified_dat;
-	return "iosched_unified";
-}

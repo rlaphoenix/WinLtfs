@@ -258,11 +258,3 @@ struct kmi_ops *kmi_get_ops(void)
 {
 	return &flatfile_ops;
 }
-
-extern char kmi_flatfile_dat[];
-
-const char *kmi_get_message_bundle_name(void ** const message_data)
-{
-	*message_data = kmi_flatfile_dat;
-	return "kmi_flatfile";
-}

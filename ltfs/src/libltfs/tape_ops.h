@@ -59,7 +59,7 @@
  * This file defines the interface which must be implemented by tape device backend plugins
  * for libltfs. The primary interface is the set of functions specified in struct tape_ops below.
  * To be used with libltfs, the backend library must implement all functions in that structure,
- * as well as the tape_dev_get_ops() and tape_dev_get_message_bundle_name() function.
+ * as well as the tape_dev_get_ops() function. Its messages go in a STRINGTABLE resource in the DLL.
  */
 
 #ifndef __tape_ops_h
@@ -894,20 +894,6 @@ struct tape_ops {
  * @return Pointer to a tape_ops structure containing the backend's operations.
  */
 struct tape_ops *tape_dev_get_ops(void);
-
-/**
- * Get the message bundle name for a backend.
- * A backend may provide its own statically compiled ICU message bundle
- * whose messages will be used by libltfs.
- * See the LTFS build system and the IBM backends for examples of creating and
- * using an ICU message bundle.
- * Every backend must implement this function.
- * @param message_data If the backend contains a statically compiled message bundle, it must
- *                     return a pointer to the message bundle data in this parameter.
- * @return The name of the ICU message bundle for this backend, or NULL if the backend does not
- *         contain a message bundle.
- */
-const char *tape_dev_get_message_bundle_name(void **message_data);
 
 /***********************************************************************************
 * NOTE:                                                                            *

@@ -31,40 +31,25 @@
 //
 //  ZZ_Copyright_END
 //
-
 // Messages for the key manager interface simple plugin.
 // This backend shares IDs 15500-15999 with other key manager interface plugins and the plugin
-// interface functions, so be sure to make a note in messages/libltfs/root.txt whenever an
+// interface functions, so be sure to make a note in messages/libltfs.rc whenever an
 // ID is allocated here.
-root:table {
-	messages:table {
-		start_id:int { 15500 }
-		end_id:int { 15999 }
 
-		15500D:string { "Simple plug-in initialized" }
-		15501D:string { "Simple plug-in uninitialized" }
+STRINGTABLE
+BEGIN
+	15500,	"Simple plug-in initialized"	// 15500D
+	15501,	"Simple plug-in uninitialized"	// 15501D
 
-		// Message IDs 15510-15529 are reserved for the cropto flatfile plugins.
-		// DO NOT add messages with those IDs to this file.
+	// Message IDs 15510-15529 are reserved for the cropto flatfile plugins.
+	// DO NOT add messages with those IDs to this file.
 
-		// for LTFS specific format
-		15600E:string { "Encryption key format violation (%s): %s" }
-		15603E:string { "Cannot find data key" }
-		15604E:string { "Option parsing for the key manager interface backend failed (%d)" }
-		15605E:string { "Invalid sequence error (%d,%d): %s" }
-		15606E:string { "Failed to parse data key and/or data key identifier" }
-		15607E:string { "Cannot find data key of the data key identifier" }
-		15608I:string { "Key manager interface simple plug-in options:\n"
-			"    -o kmi_dk=<DK>\n"
-			"                              Data key\n"
-			"    -o kmi_dki=<DKi>\n"
-			"                              Data key identifier\n"
-			"    -o kmi_dk_for_format=<DK>\n"
-			"                              Data key to format a cartridge\n"
-			"    -o kmi_dki_for_format=<DKi>\n"
-			"                              Data key identifier to format a cartridge\n"
-			"    -o kmi_dk_list=<DK>:<DKi>/<DK>:<DKi>/.../<DK>:<DKi>\n"
-			"                              Data key and data key identifier pairs' list\n\n" }
-	}
-}
-
+	// for LTFS specific format
+	15600,	"Encryption key format violation (%s): %s"	// 15600E
+	15603,	"Cannot find data key"	// 15603E
+	15604,	"Option parsing for the key manager interface backend failed (%d)"	// 15604E
+	15605,	"Invalid sequence error (%d,%d): %s"	// 15605E
+	15606,	"Failed to parse data key and/or data key identifier"	// 15606E
+	15607,	"Cannot find data key of the data key identifier"	// 15607E
+	15608,	"Key manager interface simple plug-in options:\n    -o kmi_dk=<DK>\n                              Data key\n    -o kmi_dki=<DKi>\n                              Data key identifier\n    -o kmi_dk_for_format=<DK>\n                              Data key to format a cartridge\n    -o kmi_dki_for_format=<DKi>\n                              Data key identifier to format a cartridge\n    -o kmi_dk_list=<DK>:<DKi>/<DK>:<DKi>/.../<DK>:<DKi>\n                              Data key and data key identifier pairs' list\n\n"	// 15608I
+END
