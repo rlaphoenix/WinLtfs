@@ -87,11 +87,6 @@ const char *filedebug_default_device = "c:\\tmp\\ltfs\\tape";
 #define GB   (MB * 1024)
 #define FILE_DEBUG_MAX_BLOCK_SIZE (4 * MB)
 
-/* O_BINARY is defined only in MinGW */
-#ifndef O_BINARY
-#define O_BINARY 0
-#endif
-
 #define MISSING_EOD (0xFFFFFFFFFFFFFFFFLL)
 
 /* For drive link feature */

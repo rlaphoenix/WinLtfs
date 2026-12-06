@@ -81,11 +81,6 @@
 #include <errno.h>
 #include <unistd.h>
 
-/* Modern ICU on MinGW needs these too (the old HPE_mingw_BUILD exclusion
- * predates MSYS2's ICU packages) */
-#include <unicode/utf8.h>
-#include <unicode/ustring.h>
-
 #include "ltfs_error.h"
 #include "tape.h"
 #include "tape_ops.h"

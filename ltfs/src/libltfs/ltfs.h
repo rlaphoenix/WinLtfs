@@ -87,17 +87,7 @@ extern "C" {
 #include <sys/stat.h>
 
 
-/* 
- * OSR
- * 
- * Some ICU header files are ill formed and do not include the
- * right files for the MinGW environment if __MINGW32__ is 
- * defined. Strange, yes, but true 
- *  
- */
-#undef __MINGW32__
 #include <unicode/utypes.h>
-#define __MINGW32__
 
 
 #include <signal.h>
