@@ -542,7 +542,7 @@ bool index_criteria_match(struct dentry *d, struct ltfs_volume *vol)
 		ret = _prepare_glob_cache(ic);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "11158E", ret);
-			return ret;
+			return false;
 		}
 	}
 	glob_cache = ic->glob_cache;
@@ -551,7 +551,7 @@ bool index_criteria_match(struct dentry *d, struct ltfs_volume *vol)
 	ret = pathname_prepare_caseless(d->name, &dname, false);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "11159E", ret);
-		return ret;
+		return false;
 	}
 	dname_len = u_strlen(dname);
 
