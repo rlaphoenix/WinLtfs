@@ -63,7 +63,6 @@
 #include <string.h>
 #include <stddef.h>
 #include <libgen.h>
-#include <dirent.h>
 
 #include "libltfs/ltfs_fuse_version.h"
 #include <fuse.h>
@@ -1177,26 +1176,30 @@ static int filedebug_read_mam(void *vstate, const tape_partition_t part, uint8_t
         return -LTFS_BAD_ARG;
     memset(buf, 0, size);
     if (action == 1) {
-        DIR *dir = opendir(state->dirname);
-        struct dirent *entry;
+        char *pattern = NULL;
+        WIN32_FIND_DATAA fd;
+        HANDLE find;
         unsigned char present[65536] = {0};
         unsigned int p, a, i;
         char extra;
-        if (!dir)
+        asprintf(&pattern, "%s/*", state->dirname);
+        if (!pattern)
+            return -LTFS_NO_MEMORY;
+        find = FindFirstFileA(pattern, &fd);
+        free(pattern);
+        if (find == INVALID_HANDLE_VALUE && GetLastError() != ERROR_FILE_NOT_FOUND)
             return -EDEV_CM_PERM;
-        while ((entry = readdir(dir))) {
-            char *fname;
-            struct stat st;
-            if (sscanf(entry->d_name, "attr_%u_%x%c", &p, &a, &extra) != 2 ||
-                p != part || a > 65535)
-                continue;
-            /* A zero-length write deletes the attribute, as on a real drive. */
-            fname = _filedebug_make_attrname(state, p, a);
-            if (fname && !stat(fname, &st) && st.st_size > 5)
-                present[a] = 1;
-            free(fname);
+        if (find != INVALID_HANDLE_VALUE) {
+            do {
+                if (sscanf(fd.cFileName, "attr_%u_%x%c", &p, &a, &extra) != 2 ||
+                    p != part || a > 65535)
+                    continue;
+                /* A zero-length write deletes the attribute, as on a real drive. */
+                if (fd.nFileSizeHigh || fd.nFileSizeLow > 5)
+                    present[a] = 1;
+            } while (FindNextFileA(find, &fd));
+            FindClose(find);
         }
-        closedir(dir);
         /* Like the drive: truncate at the allocation length, report full length. */
         for (i = 0; i <= 65535; ++i) {
             if (!present[i])
@@ -1772,8 +1775,8 @@ int filedebug_get_device_list(struct tc_drive_info *buf, int count)
 {
 	char *filename, *devdir, line[1024];
 	FILE *infile;
-	DIR *dp;
-	struct dirent *entry;
+	WIN32_FIND_DATAA fd;
+	HANDLE find;
 	int deventries = 0;
 
 	/* Create a file to indicate current directory of drive link (for tape file backend) */
@@ -1796,29 +1799,36 @@ int filedebug_get_device_list(struct tc_drive_info *buf, int count)
 	}
 
 	ltfsmsg(LTFS_INFO, "12269I", devdir);
-	dp = opendir(devdir);
-	if (! dp) {
-		ltfsmsg(LTFS_ERR, "12270E", devdir);
+	asprintf(&filename, "%s/*", devdir);
+	if (!filename) {
+		ltfsmsg(LTFS_ERR, "10001E", "filechanger_data drive file name");
+		return -LTFS_NO_MEMORY;
+	}
+	find = FindFirstFileA(filename, &fd);
+	free(filename);
+	if (find == INVALID_HANDLE_VALUE) {
+		if (GetLastError() != ERROR_FILE_NOT_FOUND)
+			ltfsmsg(LTFS_ERR, "12270E", devdir);
 		return 0;
 	}
 
-	while ((entry = readdir(dp))) {
-		if (strncmp(entry->d_name, DRIVE_FILE_PREFIX, strlen(DRIVE_FILE_PREFIX)))
+	do {
+		if (strncmp(fd.cFileName, DRIVE_FILE_PREFIX, strlen(DRIVE_FILE_PREFIX)))
 			continue;
 
 		if (buf && deventries < count) {
-			snprintf(buf[deventries].name, TAPE_DEVNAME_LEN_MAX, "%s/%s", devdir, entry->d_name);
+			snprintf(buf[deventries].name, TAPE_DEVNAME_LEN_MAX, "%s/%s", devdir, fd.cFileName);
 			snprintf(buf[deventries].vendor, TAPE_VENDOR_NAME_LEN_MAX, "DUMMY");
 			snprintf(buf[deventries].model, TAPE_MODEL_NAME_LEN_MAX, "DUMMYDEV");
-			snprintf(buf[deventries].serial_number, TAPE_SERIAL_LEN_MAX, "%s", &(entry->d_name[strlen(DRIVE_FILE_PREFIX)]));
+			snprintf(buf[deventries].serial_number, TAPE_SERIAL_LEN_MAX, "%s", &(fd.cFileName[strlen(DRIVE_FILE_PREFIX)]));
 			ltfsmsg(LTFS_DEBUG, "12271D", buf[deventries].name, buf[deventries].vendor,
 					buf[deventries].model, buf[deventries].serial_number);
 		}
 
 		deventries++;
-	}
+	} while (FindNextFileA(find, &fd));
 
-	closedir(dp);
+	FindClose(find);
 
 	return deventries;
 }
