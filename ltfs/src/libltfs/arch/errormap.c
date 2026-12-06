@@ -388,18 +388,3 @@ int errormap_fuse_error(int val)
 	ltfsprintf("no error found (%d)", val);
 	return -EIO;
 }
-
-char* errormap_msg_id(int val)
-{
-	struct error_map *out;
-
-	val = -val;
-	if (val < LTFS_ERR_MIN)
-		return NULL;
-
-	HASH_FIND_INT(fuse_errormap, &val, out);
-	if (out)
-		return out->msd_id;
-	ltfsprintf("no error found (%d)", val);
-	return NULL;
-}

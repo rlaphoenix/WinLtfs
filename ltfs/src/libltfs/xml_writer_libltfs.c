@@ -153,40 +153,6 @@ xmlBufferPtr xml_make_label(const char *creator, tape_partition_t partition,
 }
 
 /**
- * Create an XML schema in memory.
- * @param priv LTFS data
- * @return buffer containing the index, which the caller should free using xmlBufferFree
- */
-xmlBufferPtr xml_make_schema(const char *creator, const struct ltfs_index *idx)
-{
-	xmlBufferPtr buf = NULL;
-	xmlTextWriterPtr writer;
-
-	CHECK_ARG_NULL(creator, NULL);
-	CHECK_ARG_NULL(idx, NULL);
-
-	buf = xmlBufferCreate();
-	if (!buf) {
-		ltfsmsg(LTFS_ERR, "17048E");
-		return NULL;
-	}
-
-	writer = xmlNewTextWriterMemory(buf, 0);
-	if (!writer) {
-		ltfsmsg(LTFS_ERR, "17049E");
-		return NULL;
-	}
-
-	if (_xml_write_schema(writer, creator, idx) < 0) {
-		ltfsmsg(LTFS_ERR, "17050E");
-		xmlBufferFree(buf);
-		buf = NULL;
-	}
-	xmlFreeTextWriter(writer);
-	return buf;
-}
-
-/**
  * Generate an XML schema file based on the priv->root directory tree.
  * @param filename output XML file
  * @param priv ltfs private data

@@ -84,8 +84,6 @@ int pathname_validate_file(const char *name, int percentencoded);
 int pathname_validate_xattr_name(const char *name, int percentencoded);
 int pathname_validate_xattr_value(const char *name, size_t size);
 int pathname_strlen(const char *name);
-int pathname_truncate(char *name, size_t size);
-int pathname_nfd_normaize(const char *name, char **new_name);
 int _pathname_utf16_to_utf8_icu(const UChar *src, char **dest);
 #ifdef __cplusplus
 }

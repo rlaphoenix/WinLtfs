@@ -78,8 +78,6 @@ struct timer_info {
 
 ltfs_time_t ltfs_timegm(struct tm *t);
 struct tm *ltfs_gmtime(const ltfs_time_t *timep, struct tm *result);
-struct timespec timespec_from_ltfs_timespec(const struct ltfs_timespec *pSrc);
-struct ltfs_timespec ltfs_timespec_from_timespec(const struct timespec *pSrc);
 
 
 #define _get_current_timespec(timespec) get_win32_current_timespec(timespec)

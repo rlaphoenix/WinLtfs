@@ -103,28 +103,6 @@ int _xml_parse_partition(const char *val);
 /* Save symlink/extent conflicted dentries */
 int _xml_save_symlink_conflict(struct ltfs_index *idx, struct dentry *d);
 
-int xml_label_from_file(const char *filename, struct ltfs_label *label)
-{
-	int ret;
-	xmlTextReaderPtr reader;
-
-	CHECK_ARG_NULL(filename, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(label, -LTFS_NULL_ARG);
-
-	reader = xmlReaderForFile(filename, NULL, XML_PARSE_NOERROR | XML_PARSE_NOWARNING);
-	if (! reader) {
-		ltfsmsg(LTFS_ERR, "17007E", filename);
-		return -1;
-	}
-
-	ret = _xml_parse_label(reader, label);
-	if (ret < 0)
-		ltfsmsg(LTFS_ERR, "17008E", filename);
-	xmlFreeTextReader(reader);
-
-	return ret;
-}
-
 int xml_label_from_mem(const char *buf, int buf_size, struct ltfs_label *label)
 {
 	int ret;
@@ -145,42 +123,6 @@ int xml_label_from_mem(const char *buf, int buf_size, struct ltfs_label *label)
 		ret = -LTFS_LABEL_INVALID;
 	}
 	xmlFreeTextReader(reader);
-
-	return ret;
-}
-
-/**
- * Parse an XML schema file and populate the priv->root virtual dentry tree
- * with the nodes found during the scanning.
- * @param filename XML input file.
- * @param idx LTFS index.
- * @param vol LTFS volume to which the index belongs. May be NULL.
- * @return 0 on success or a negative value on error.
- */
-int xml_schema_from_file(const char *filename, struct ltfs_index *idx, struct ltfs_volume *vol)
-{
-	int ret;
-	xmlTextReaderPtr reader;
-
-	CHECK_ARG_NULL(filename, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(idx, -LTFS_NULL_ARG);
-
-	reader = xmlReaderForFile(filename, NULL, XML_PARSE_NOERROR | XML_PARSE_NOWARNING);
-	if (! reader) {
-		ltfsmsg(LTFS_ERR, "17011E", filename);
-		return -1;
-	}
-
-	ret = _xml_parse_schema(reader, idx, vol);
-	if (ret < 0)
-		ltfsmsg(LTFS_ERR, "17012E", filename);
-	xmlFreeTextReader(reader);
-
-#ifdef DEBUG
-	/* dump the tree if it isn't too large */
-	if (ret == 0 && idx->file_count < 1000)
-		fs_dump_tree(idx->root);
-#endif
 
 	return ret;
 }
@@ -274,113 +216,6 @@ int xml_schema_from_tape(uint64_t eod_pos, struct ltfs_volume *vol)
 	if (ret >= 0 && vol->index->file_count < 1000)
 		fs_dump_tree(vol->index->root);
 #endif
-
-	return ret;
-}
-
-static int _xml_parse_symlink_target(xmlTextReaderPtr reader, int idx_version, struct dentry *d)
-{
-	declare_parser_vars_symlinknode("symlink");
-	declare_tracking_arrays(1, 0);
-
-	while (true) {
-		get_next_tag();
-
-		if (! strcmp(name, "target")) {
-			get_tag_text();
-			d->isslink = true;
-			d->target = strdup(value);
-		} else
-			ignore_unrecognized_tag();
-	}
-
-	return 0;
-}
-
-static int xml_symlinkinfo_from_file(const char *filename, struct dentry *d)
-{
-	declare_parser_vars_symlink("symlink");
-	xmlTextReaderPtr reader;
-	int ret = 0;
-
-	CHECK_ARG_NULL(filename, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-
-	reader = xmlReaderForFile(filename, NULL, XML_PARSE_NOERROR | XML_PARSE_NOWARNING);
-	if (! reader) {
-		ltfsmsg(LTFS_ERR, "17011E", filename);
-		return -1;
-	}
-
-	while (true) {
-		get_next_tag();
-		if (! strcmp(name, "symlink")) {
-			ret = _xml_parse_symlink_target(reader, IDX_VERSION_SPARSE, d);
-			if (ret < 0) {
-				/* XML parser: failed to read extent list from file (%d) */
-				ltfsmsg(LTFS_ERR, "17084E", ret);
-			}
-		}
-		break;
-	}
-
-	xmlFreeTextReader(reader);
-
-	return ret;
-}
-
-/**
- * Parse an extent list from a file and populate provided dentry with the extents read during
- * the scanning.
- *
- * @param filename File name from where to read the extent list from.
- * @param d Dentry where the extents are to be appended to.
- * @return 0 on success or a negative value on error.
- */
-static int xml_extentlist_from_file(const char *filename, struct dentry *d)
-{
-	declare_extent_parser_vars("extentinfo");
-	xmlTextReaderPtr reader;
-	int ret = 0;
-
-	CHECK_ARG_NULL(filename, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-
-	reader = xmlReaderForFile(filename, NULL, XML_PARSE_NOERROR | XML_PARSE_NOWARNING);
-	if (! reader) {
-		ltfsmsg(LTFS_ERR, "17011E", filename);
-		return -1;
-	}
-
-	while (true) { /* BEAM: loop doesn't iterate - Because get_next_tag() macro uses "break", at most once loop is needed here. */
-		get_next_tag();
-		if (! strcmp(name, "extentinfo")) {
-			ret = _xml_parse_extents(reader, IDX_VERSION_SPARSE, d);
-			if (ret < 0) {
-				/* XML parser: failed to read extent list from file (%d) */
-				ltfsmsg(LTFS_ERR, "17084E", ret);
-			}
-		}
-		break;
-	}
-
-	xmlFreeTextReader(reader);
-
-	return ret;
-}
-
-int xml_extent_symlink_info_from_file(const char *filename, struct dentry *d)
-{
-	int ret;
-
-	CHECK_ARG_NULL(filename, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-
-	ret = xml_extentlist_from_file(filename, d);
-
-	if (d->realsize==0) {
-		ret = xml_symlinkinfo_from_file(filename, d);
-	}
 
 	return ret;
 }

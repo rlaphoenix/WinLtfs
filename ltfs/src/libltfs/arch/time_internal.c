@@ -234,30 +234,4 @@ struct tm *ltfs_gmtime(const ltfs_time_t *timep, struct tm *result)
 	return result;
 }
 
-struct timespec timespec_from_ltfs_timespec(const struct ltfs_timespec *pSrc)
-{
-	struct timespec ts;
-
-	if (sizeof(time_t) == 4) {
-		if (pSrc->tv_sec > LONG_MAX)
-			ts.tv_sec = LONG_MAX;
-		else if (pSrc->tv_sec < LONG_MIN)
-			ts.tv_sec = LONG_MIN;
-		else
-			ts.tv_sec = pSrc->tv_sec;
-	} else
-		ts.tv_sec = pSrc->tv_sec;
-
-	ts.tv_nsec = pSrc->tv_nsec;
-	return ts;
-}
-
-struct ltfs_timespec ltfs_timespec_from_timespec(const struct timespec *pSrc)
-{
-	struct ltfs_timespec ts;
-	ts.tv_sec = pSrc->tv_sec;
-	ts.tv_nsec = pSrc->tv_nsec;
-	return ts;
-}
-
 #endif /* time_internal_h_ */

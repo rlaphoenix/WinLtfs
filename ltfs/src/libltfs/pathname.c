@@ -336,31 +336,6 @@ int pathname_strlen(const char *name)
 }
 
 /**
- * Truncate a string to the given size.
- * @param name string to truncate
- * @param size new string size
- * @return 0 on success or a negative value on error
- */
-int pathname_truncate(char *name, size_t size)
-{
-	char *tmp = name;
-	size_t len = 0;
-
-	CHECK_ARG_NULL(name, -LTFS_NULL_ARG);
-
-	while (*tmp) {
-		if (! (*tmp & 0x80) || (*tmp & 0xC0) == 0xC0) {
-			if (len++ == size) {
-				*tmp = '\0';
-				break;
-			}
-		}
-		++tmp;
-	}
-	return 0;
-}
-
-/**
  * Check whether a given buffer contains a valid UTF-8 string. Used to decide whether
  * to base64-encode xattr values, which is why it takes an explicit size parameter.
  * @param name buffer to check
@@ -495,16 +470,6 @@ int _pathname_format_icu(const char *src, char **dest, bool validate, bool allow
 	}
 
 	return 0;
-}
-
-int pathname_nfd_normaize(const char *name, char **new_name)
-{
-	int ret;
-	CHECK_ARG_NULL(name, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(new_name, -LTFS_NULL_ARG);
-
-	ret = _pathname_normalize_utf8_nfd_icu(name, new_name);
-	return ret;
 }
 
 int _pathname_normalize_utf8_nfd_icu(const char *src, char **dest)
