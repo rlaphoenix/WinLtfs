@@ -172,7 +172,7 @@ BEGIN
 	//unused 16418I:string { "  -t, --time=<time>               Specify the time to roll back" }
 	//unused 16419I:string { "                                  Time value should be \"yyyy-mm-dd HH:MM:SS.nanosec\"" }
 	16420,	"  -v, --traverse=<strategy>       Set traverse mode for listing roll back points. Strategy should be forward or backward. (default: backward)"	// 16420I
-	16421,	"  -z, --deep-recovery             Recover EOD missing cartridge.\n                                  Some blocks might be erased, but recover to final unmount point\n                                  with an index version of at least  2.0.0  or earlier.\n                                  (Must be used for a cartridge that cannot be recovered by a normal option.)"	// 16421I
+	16421,	"  -z, --deep-recovery             Recover EOD missing cartridge.\n                                  Some blocks might be erased, but recover to final unmount point\n                                  with an index version of at least 2.0.0 or earlier.\n                                  (Must be used for a cartridge that cannot be recovered by a normal option.)"	// 16421I
 	16422,	"  -m, --full-index-info           Display full index information (Effective only for -l option)"	// 16422I
 	16423,	"      --kmi-backend=<name>        Override the default key manager interface backend"	// 16423I
 	16424,	"      --capture-index             Capture index information to the current directory (-g is effective for this option)"	// 16424I
