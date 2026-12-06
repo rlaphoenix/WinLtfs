@@ -195,39 +195,40 @@ void ltfs_set_syslog_level(int syslog_level)
 }
 
 /**
- * libltfs signal handler. Only set condition variable
- * Actual termination should be processed by each command
+ * Console control handler: Ctrl+C, Ctrl+Break and closing the console only raise a flag.
+ * Long operations poll it (ltfs_is_interrupted) and stop at a point where the tape is consistent.
  */
-bool interrupted = false;
-void _ltfs_terminate(int signal)
+static volatile LONG interrupted;
+
+static BOOL WINAPI _ltfs_console_ctrl(DWORD type)
 {
-	interrupted = true;
+	(void)type;
+	InterlockedExchange(&interrupted, 1);
+	return TRUE;
 }
 
 /**
- * Check function to detect terminate condition which is set b signal handler.
+ * Check function to detect the terminate condition set by the console control handler.
  */
 bool ltfs_is_interrupted(void)
 {
-	return interrupted;
+	return interrupted != 0;
 }
 
 /**
- * This function can be used to enable libltfs signal handler
- * to kill ltfs, mkltfs, ltfsck cleanly
+ * Let Ctrl+C stop mkltfs and ltfsck cleanly instead of killing the process.
  */
 int ltfs_set_signal_handlers(void)
 {
-  return 0;
+	return SetConsoleCtrlHandler(_ltfs_console_ctrl, TRUE) ? 0 : -EIO;
 }
 
 /**
- * This function can be used to disable libltfs signal handler.
- * This function will be called before calling fuse_main
+ * Restore the default console control behaviour.
  */
 int ltfs_unset_signal_handlers(void)
 {
-  return 0;
+	return SetConsoleCtrlHandler(_ltfs_console_ctrl, FALSE) ? 0 : -EIO;
 }
 
 /**
