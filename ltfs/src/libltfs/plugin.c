@@ -188,8 +188,8 @@ void plugin_usage(const char* progname, const char *type, struct config_file *co
 	}
 
 	for (i = 0; backends[i] != NULL; ++i) {
-		/* Print the usage information of only the 'ltotape' driver. */
-		if (! strcmp(backends[i], "ltotape")) {
+		/* Every key manager; of the drivers only 'ltotape', as the file backend is for testing */
+		if (! strcmp(type, "kmi") || ! strcmp(backends[i], "ltotape")) {
 			ret = plugin_load(&pl, type, backends[i], config);
 			if (ret < 0)
 				continue;
