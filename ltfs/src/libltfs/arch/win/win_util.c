@@ -78,6 +78,7 @@
 #include <rpc.h>
 
 #include <time.h>
+#include "libltfs/arch/time_internal.h"
 #include "ltfs_fuse_version.h"
 #include <fuse.h>
 
@@ -166,48 +167,24 @@ int get_win32_current_timespec(struct ltfs_timespec* now)
 	return 0;
 }
 
-struct tm buffer_localtime;
-
+/* Not thread-safe: the result lives in a static buffer, like localtime() */
 struct tm *get_win32_localtime(const ltfs_time_t *timep)
 {
-	struct tm *t;
-	time_t tTmp = *timep;
+	static struct tm result;
+	__time64_t t = *timep;
 
-	t = localtime(&tTmp);
-
-	buffer_localtime.tm_sec   = t->tm_sec;
-	buffer_localtime.tm_min   = t->tm_min;
-	buffer_localtime.tm_hour  = t->tm_hour;
-	buffer_localtime.tm_mday  = t->tm_mday;
-	buffer_localtime.tm_mon   = t->tm_mon;
-	buffer_localtime.tm_year  = t->tm_year;
-	buffer_localtime.tm_wday  = t->tm_wday;
-	buffer_localtime.tm_yday  = t->tm_yday;
-	buffer_localtime.tm_isdst = t->tm_isdst;
-
-	return &buffer_localtime;
+	/* The CRT only converts 1970-3000; show a time outside that in UTC rather than failing */
+	if (_localtime64_s(&result, &t) != 0)
+		ltfs_gmtime(timep, &result);
+	return &result;
 }
 
-struct tm buffer_gmtime;
-
+/* Not thread-safe: the result lives in a static buffer, like gmtime() */
 struct tm *get_win32_gmtime(const ltfs_time_t *timep)
 {
-	struct tm *t;
-	time_t tTmp = *timep;
+	static struct tm result;
 
-	t = gmtime(&tTmp);
-
-	buffer_gmtime.tm_sec   = t->tm_sec;
-	buffer_gmtime.tm_min   = t->tm_min;
-	buffer_gmtime.tm_hour  = t->tm_hour;
-	buffer_gmtime.tm_mday  = t->tm_mday;
-	buffer_gmtime.tm_mon   = t->tm_mon;
-	buffer_gmtime.tm_year  = t->tm_year;
-	buffer_gmtime.tm_wday  = t->tm_wday;
-	buffer_gmtime.tm_yday  = t->tm_yday;
-	buffer_gmtime.tm_isdst = t->tm_isdst;
-
-	return &buffer_gmtime;
+	return ltfs_gmtime(timep, &result);
 }
 
 char* get_local_timezone(void)
