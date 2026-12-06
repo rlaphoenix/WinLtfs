@@ -67,7 +67,6 @@
 /*
  *  Definitions
  */
-# define HPLTFS_COPYRIGHT   "Portions (C) Copyright 2015, 2016 Hewlett Packard Enterprise Development LP"
 
 #define KB   (1024)
 #define MB   (KB * 1024)

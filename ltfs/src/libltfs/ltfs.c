@@ -81,7 +81,6 @@
 #include "ltfs.h"
 #include "ltfs_internal.h"
 #include "libltfs/ltfslogging.h"
-#include "ltfs_copyright.h"
 #include "tape.h"
 #include "tape_ops.h"
 #include "pathname.h"

@@ -42,10 +42,7 @@
 #include <stdlib.h>
 #include <time.h>
 #include <string.h>
-#include "ltfs_copyright.h"
 #include "ltfsprintf.h"
-
-volatile char *copyright = LTFS_COPYRIGHT_0"\n"LTFS_COPYRIGHT_1"\n"LTFS_COPYRIGHT_2"\n"HPLTFS_COPYRIGHT"\n";
 
 /*
  * External function declaration (found in ltotape.c)
