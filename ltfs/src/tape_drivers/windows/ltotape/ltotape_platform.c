@@ -177,7 +177,28 @@ int ltotape_scsiexec (ltotape_scsi_io_type *scsi_io)
   }
 
   sptio.spt.TimeOutValue    = (scsi_io->timeout_ms / 1000);  /* convert ms to s */
-  sptio.spt.DataBuffer      = (PVOID) scsi_io->data;
+/*
+ * The port driver fails a passthrough (ERROR_INVALID_PARAMETER) whose data buffer
+ *  breaks the adapter's AlignmentMask, and callers pass small stack arrays with
+ *  no particular alignment, so give those an aligned copy:
+ */
+  PVOID aligned_buf = NULL;
+  if (scsi_io->data_length > 0 && scsi_io->data != NULL) {
+    if (((uintptr_t)scsi_io->data & scsi_io->align_mask) != 0) {
+      aligned_buf = _aligned_malloc(scsi_io->data_length, scsi_io->align_mask + 1);
+      if (aligned_buf == NULL) {
+        ltfsmsg(LTFS_ERR, "10001E", "ltotape_scsiexec: aligned data buffer");
+        scsi_io->actual_data_length = 0;
+        return (-1);
+      }
+      if (scsi_io->data_direction == HOST_WRITE) {
+        memcpy(aligned_buf, scsi_io->data, scsi_io->data_length);
+      }
+      sptio.spt.DataBuffer = aligned_buf;
+    } else {
+      sptio.spt.DataBuffer = (PVOID) scsi_io->data;
+    }
+  }
   sptio.spt.SenseInfoOffset = offsetof(SPTTfrType, senseBuffer);
 
   for (i = 0; i < scsi_io->cdb_length; i++) {
@@ -220,6 +241,13 @@ int ltotape_scsiexec (ltotape_scsi_io_type *scsi_io)
                              NULL);
   }
     
+  if (aligned_buf != NULL) {
+    if (status != 0 && scsi_io->data_direction == HOST_READ && sptio.spt.DataTransferLength > 0) {
+      memcpy(scsi_io->data, aligned_buf, sptio.spt.DataTransferLength);
+    }
+    _aligned_free(aligned_buf);
+    aligned_buf = NULL;
+  }
   if (status == 0) {    
     syserr = GetLastError();
 
@@ -403,6 +431,14 @@ int ltotape_open(const char *devname, void **handle)
 			*handle = NULL;
 			return -EDEV_DEVICE_BUSY;
 		}
+
+		/* Data buffers must meet the adapter's alignment; if it can't be read,
+		 * assume 16 bytes, which malloc'd buffers already satisfy. */
+		STORAGE_PROPERTY_QUERY query = { StorageAdapterProperty, PropertyStandardQuery };
+		STORAGE_ADAPTER_DESCRIPTOR adapter = { 0 };
+		device->align_mask = DeviceIoControl(tape_handle, IOCTL_STORAGE_QUERY_PROPERTY,
+				&query, sizeof(query), &adapter, sizeof(adapter), &returned, NULL)
+				? adapter.AlignmentMask : 15;
 	}
 
 	/* Default timeout, should be overwritten by each backend function: */

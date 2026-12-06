@@ -112,7 +112,7 @@ typedef struct {
 /*
  * Platform-specific members:
  */
-
+   unsigned long           align_mask; /* host adapter's AlignmentMask for passthrough data buffers */
 } ltotape_scsi_io_type;
 
 

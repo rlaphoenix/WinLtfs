@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Default config file moved from `C:\ProgramData\HPE\LTFS\ltfs.conf` to `C:\ProgramData\WinLtfs\ltfs.conf`,
   so an installed HPE StoreOpen config (pointing at HPE's plugins) is never picked up by accident.
 
+### Fixed
+
+- Opening or formatting a tape failed with `Backend SCSI subsystem error from DeviceIOControl (0x57)` and
+  `Cannot get maximum device blocksize` on host adapters that require aligned SCSI data buffers (common
+  for SAS HBAs and the Microsoft iSCSI Initiator). Data buffers are now aligned to the adapter's requirement.
+
 ### Security
 
 - Bundle WinFsp 2026 (2.2.26323) instead of WinFsp 2025 (2.1.25156), fixing driver vulnerabilities
