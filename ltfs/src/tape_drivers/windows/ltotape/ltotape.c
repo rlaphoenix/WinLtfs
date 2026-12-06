@@ -2334,6 +2334,25 @@ int ltotape_get_device_list (struct tc_drive_info *buf, int count)
   return 0;
 }
 
+/*
+ * The cartridge memory's Application Version holds 8 bytes: a release is stored as
+ * 1.2.0, any other build as 1.2.0+ (keeping the + even if the number must be cut).
+ */
+static void ltotape_mam_app_version(char *field)
+{
+        char ver[LTOATTRIB_APPLICATION_VERSION_LEN + 1];
+        unsigned int major, minor, patch;
+        int n = 0;
+
+        if (sscanf(PACKAGE_VERSION, "%u.%u.%u%n", &major, &minor, &patch, &n) == 3 && PACKAGE_VERSION[n] != '\0') {
+                if (snprintf(ver, sizeof(ver), "%u.%u.%u+", major, minor, patch) >= (int) sizeof(ver))
+                        ver[sizeof(ver) - 2] = '+';
+        } else {
+                snprintf(ver, sizeof(ver), "%.*s", LTOATTRIB_APPLICATION_VERSION_LEN, PACKAGE_VERSION);
+        }
+        memcpy(field, ver, strlen(ver));
+}
+
 /**------------------------------------------------------------------------**
  * Set various MAM attributes to label this as a fresh LTFS tape, or to
  *  undo all attributes (if 'unformatting' a volume)
@@ -2430,9 +2449,7 @@ static int ltotape_set_MAMattributes (void* device, TC_FORMAT_TYPE format, const
 
                 } else {
                         buf[4] = LTOATTRIB_APPLICATION_VERSION_LEN;
-                        srclen = strlen(PACKAGE_VERSION);
-                        len = (srclen > LTOATTRIB_APPLICATION_VERSION_LEN) ? LTOATTRIB_APPLICATION_VERSION_LEN : srclen;
-                        strncpy((char*) buf + 5, PACKAGE_VERSION, len);
+                        ltotape_mam_app_version((char*) buf + 5);
                         len = LTOATTRIB_APPLICATION_VERSION_LEN + ATTRIB_HEADER_LEN;
                 }
 
@@ -2690,9 +2707,7 @@ static int ltotape_set_MAMattributes (void* device, TC_FORMAT_TYPE format, const
 
                 } else {
                         buf[4] = LTOATTRIB_APPLICATION_VERSION_LEN;
-                        srclen = strlen(PACKAGE_VERSION);
-                        len = (srclen > LTOATTRIB_APPLICATION_VERSION_LEN) ? LTOATTRIB_APPLICATION_VERSION_LEN : srclen;
-                        strncpy((char*) buf + 5, PACKAGE_VERSION, len);
+                        ltotape_mam_app_version((char*) buf + 5);
                         len = LTOATTRIB_APPLICATION_VERSION_LEN + ATTRIB_HEADER_LEN;
                 }
 

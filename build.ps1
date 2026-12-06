@@ -2,7 +2,7 @@
 param(
     [switch]$SkipInstaller,
     [switch]$AutoInstallInnoSetup,
-    [ValidatePattern('^\d+\.\d+\.\d+(\.\d+)?$')]
+    [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
     [string]$Msys2Root = $env:MSYS2_ROOT
 )

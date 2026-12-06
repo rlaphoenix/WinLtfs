@@ -2,6 +2,10 @@
 #ifndef MyAppVersion
 #define MyAppVersion    "0.0.0"
 #endif
+; Numeric file version of setup.exe; a preview build (1.2.0.post39+g39cf753) passes its own.
+#ifndef MyAppFileVersion
+#define MyAppFileVersion MyAppVersion
+#endif
 #define MyAppId         "{61DAB44A-A9EF-4F07-BC82-F0D765A2DB8C}"
 #define MyAppPublisher  "rlaphoenix"
 #define MyAppURL        "https://github.com/rlaphoenix/WinLtfs"
@@ -12,7 +16,7 @@ AppId={{#MyAppId}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
-VersionInfoVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppFileVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
