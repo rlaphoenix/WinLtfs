@@ -47,8 +47,9 @@
 #ifndef __LTFS_ENDIAN_H__
 #define __LTFS_ENDIAN_H__
 
-/* TODO: verify that this is correct for mingw */
-#include <winsock2.h>
+/* Windows is always little-endian, so converting to or from big endian is a byte swap */
+#include <stdint.h>
+#include <stdlib.h>  /* _byteswap_ushort, _byteswap_ulong, _byteswap_uint64 */
 
 /**
  * Convert a uint64_t value (src) to big endian and store it in the 8-byte buffer
@@ -56,10 +57,7 @@
  */
 #define ltfs_u64tobe(dest, src) \
 	do { \
-		uint32_t *tmp = (uint32_t *)(dest); \
-		uint64_t stmp = (src); \
-		tmp[0] = htonl((stmp >> 32) & 0xffffffff); \
-		tmp[1] = htonl(stmp & 0xffffffff); \
+		*((uint64_t *)(dest)) = _byteswap_uint64((src)); \
 	} while (0)
 
 /**
@@ -68,7 +66,7 @@
  */
 #define ltfs_u32tobe(dest, src) \
 	do { \
-		*((uint32_t *)(dest)) = htonl((src)); \
+		*((uint32_t *)(dest)) = _byteswap_ulong((src)); \
 	} while (0)
 
 /**
@@ -77,27 +75,25 @@
  */
 #define ltfs_u16tobe(dest, src) \
 	do { \
-		*((uint16_t *)(dest)) = htons((src)); \
+		*((uint16_t *)(dest)) = _byteswap_ushort((src)); \
 	} while (0)
 
 /**
  * Convert a big endian 64-bit unsigned integer (pointed to by buf)
  * to a uint64_t in local byte order.
  */
-#define ltfs_betou64(buf) \
-	(((uint64_t)ntohl(*((uint32_t *)(buf)))) << 32) + (uint64_t)ntohl(*(((uint32_t *)(buf))+1))
+#define ltfs_betou64(buf) _byteswap_uint64(*((uint64_t *)(buf)))
 
 /**
  * Convert a big endian 32-bit unsigned integer (pointed to by buf)
  * to a uint32_t in local byte order.
  */
-#define ltfs_betou32(buf) ntohl(*((uint32_t *)(buf)))
+#define ltfs_betou32(buf) _byteswap_ulong(*((uint32_t *)(buf)))
 
 /**
  * Convert a big endian 16-bit unsigned integer (pointed to by buf)
  * to a uint16_t in local byte order.
  */
-#define ltfs_betou16(buf) ntohs(*((uint16_t *)(buf)))
+#define ltfs_betou16(buf) _byteswap_ushort(*((uint16_t *)(buf)))
 
 #endif /* __LTFS_ENDIAN_H__ */
-

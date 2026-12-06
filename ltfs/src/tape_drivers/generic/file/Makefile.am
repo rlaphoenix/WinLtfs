@@ -39,7 +39,7 @@ AM_LIBTOOLFLAGS = --tag=disable-static
 
 libdriver_file_la_SOURCES = filedebug_tc.c
 libdriver_file_la_DEPENDENCIES = $(top_builddir)/messages/driver_file.lo
-libdriver_file_la_LIBADD = $(top_builddir)/messages/driver_file.lo ../../../libltfs/libltfs.la $(FUSE_MODULE_LIBS) -lws2_32
+libdriver_file_la_LIBADD = $(top_builddir)/messages/driver_file.lo ../../../libltfs/libltfs.la $(FUSE_MODULE_LIBS)
 libdriver_file_la_CPPFLAGS = -I$(top_srcdir)/src @AM_CPPFLAGS@
 libdriver_file_la_LDFLAGS = -avoid-version -no-undefined
 

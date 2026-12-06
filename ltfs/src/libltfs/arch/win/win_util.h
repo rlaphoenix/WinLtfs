@@ -68,9 +68,7 @@ typedef unsigned int uid_t;
 typedef unsigned int gid_t;
 #endif
 #include <basetyps.h>  /* Used for UUID related functions */
-#include <winsock2.h>
 #include <windows.h>
-#include <ws2tcpip.h>
 #include <errno.h>
 #include <direct.h>    /* _mkdir() */
 
