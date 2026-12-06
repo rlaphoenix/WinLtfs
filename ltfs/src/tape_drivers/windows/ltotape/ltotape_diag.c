@@ -42,7 +42,6 @@
 #include <stdlib.h>
 #include <time.h>
 #include <string.h>
-#include <dirent.h>
 #include "ltfs_copyright.h"
 #include "ltfsprintf.h"
 
@@ -64,9 +63,8 @@ static long long ltotape_get_buffer_size(int buff_id, unsigned char *buffer);
 static int ltotape_read_snapshot (void* device, char* fname);
 static int ltotape_trim_logs (char* serialno);
 static int ltotape_readbuffer (void *device, int id, unsigned char *buf, size_t offset, size_t len, int type);
-static int ltotape_sort_oldest (const struct dirent ** pA, const struct dirent ** pB);
+static int ltotape_sort_oldest (const void *pA, const void *pB);
 
-static int ltotape_select_logfiles (const struct dirent *entry);
 
 
 /****************************************************************************
@@ -76,7 +74,12 @@ static int ltotape_select_logfiles (const struct dirent *entry);
  */
 
 static char dirname[MAX_PATH];
-static char drivesn[32];
+
+/* A drive-dump log file found by ltotape_trim_logs */
+struct logfile {
+  char     name[MAX_PATH];
+  FILETIME mtime;
+};
 
 /****************************************************************************
  * Return default directory for storing snapshot logs
@@ -817,105 +820,71 @@ static int ltotape_read_snapshot (void* device, char* fname)
  */
 static int ltotape_trim_logs (char* serialno)
 {
-  struct dirent **logfiles;
-  int             numlogs;
-  int             i;
-  char            finishedfile[1024];
+  struct logfile  *logfiles = NULL, *grown;
+  WIN32_FIND_DATAA fd;
+  HANDLE           find;
+  int              numlogs = 0, maxlogs = 0;
+  int              i;
+  char             finishedfile[1024];
+  char             err[256];
 
 /*
- * Have to make a copy of the serial number, because we can't pass arbitrary
- *  parameters to the select routine...  Would need mutex protection if wanted
- *  to be multi-thread safe..
+ * Collect this drive's LTFS log files with their modification times:
  */
-  strcpy (drivesn, serialno);
-
-/*
- * Find the oldest logfile for this drive:
- */
-  numlogs = scandir (dirname, &logfiles, (void*)ltotape_select_logfiles, (void*)ltotape_sort_oldest);
-
-  if (numlogs < 0) {
-    ltfsmsg(LTFS_INFO, "20091I", "directory", dirname, strerror(errno));
+  snprintf (finishedfile, sizeof (finishedfile), "%s/*", dirname);
+  find = FindFirstFileA (finishedfile, &fd);
+  if (find == INVALID_HANDLE_VALUE) {
+    if (GetLastError () == ERROR_FILE_NOT_FOUND)
+      return 0;
+    ltfsmsg(LTFS_INFO, "20091I", "directory", dirname, win_strerror (GetLastError (), err, sizeof (err)));
     return -1;
+  }
+  do {
+    if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
+        strstr (fd.cFileName, "ltfs_") == NULL || strstr (fd.cFileName, serialno) == NULL)
+      continue;
+    if (numlogs == maxlogs) {
+      maxlogs = maxlogs ? maxlogs * 2 : 16;
+      grown = realloc (logfiles, maxlogs * sizeof (*logfiles));
+      if (grown == NULL) {
+        ltfsmsg(LTFS_ERR, "10001E", "ltotape_trim_logs");
+        FindClose (find);
+        free (logfiles);
+        return -1;
+      }
+      logfiles = grown;
+    }
+    strcpy (logfiles[numlogs].name, fd.cFileName);
+    logfiles[numlogs++].mtime = fd.ftLastWriteTime;
+  } while (FindNextFileA (find, &fd));
+  FindClose (find);
 
-  } else {
-    if (numlogs > 0) {
-      ltfsmsg(LTFS_DEBUG, "20092D", numlogs, logfiles[0]->d_name);
-      for (i = 0; i <= (numlogs - MAX_RETAINED_SNAPSHOTS); i++) {
-        sprintf (finishedfile, "%s/%s", dirname, logfiles[i]->d_name);
-        if (unlink (finishedfile) != 0) {
-	  ltfsmsg(LTFS_ERR, "20093E", finishedfile, strerror(errno));
-        } else {
-	  ltfsmsg(LTFS_DEBUG, "20094D", finishedfile);
-        }
+/*
+ * Delete the oldest until there is room for one more:
+ */
+  if (numlogs > 0) {
+    qsort (logfiles, numlogs, sizeof (*logfiles), ltotape_sort_oldest);
+    ltfsmsg(LTFS_DEBUG, "20092D", numlogs, logfiles[0].name);
+    for (i = 0; i <= (numlogs - MAX_RETAINED_SNAPSHOTS); i++) {
+      snprintf (finishedfile, sizeof (finishedfile), "%s/%s", dirname, logfiles[i].name);
+      if (! DeleteFileA (finishedfile)) {
+        ltfsmsg(LTFS_ERR, "20093E", finishedfile, win_strerror (GetLastError (), err, sizeof (err)));
+      } else {
+        ltfsmsg(LTFS_DEBUG, "20094D", finishedfile);
       }
     }
-/* 
- * Free all the pointers then the struct itself:
- */
-    for (i = 0; i < numlogs; ++i) {
-      free (logfiles[i]);
-    }
-    free (logfiles);
   }
+  free (logfiles);
   return numlogs;
 }
 
 /****************************************************************************
- * A file selector for use with scandir, chooses only files which are 
- *  LTFS log files for the current drive.
- * @param entry - a particular entry in the directory being scanned
- * @return 1 if file should be included, 0 if it should be excluded
- */
-static int ltotape_select_logfiles (const struct dirent *entry)
-{
-  if ((strstr (entry->d_name, "ltfs_") != NULL) &&
-      (strstr (entry->d_name, drivesn) != NULL)) {
-      return 1;
-
-  } else {
-    return 0;
-  }
-}
-
-/****************************************************************************
- * A sorting routine for use with scandir, works out which of the two entries
- *  is the oldest (earliest modification time).
- * @param pA - first entry to be compared
- * @param pB - second entry to be compared
+ * A sorting routine for qsort, oldest (earliest modification time) first.
+ * @param pA - first log file to be compared
+ * @param pB - second log file to be compared
  * @return 1 if A is newer, -1 if B is newer, 0 if happen to be same age
  */
-static int ltotape_sort_oldest (const struct dirent ** pA, const struct dirent ** pB)
+static int ltotape_sort_oldest (const void *pA, const void *pB)
 {
-  time_t tA, tB;
-  struct stat filstat;
-  char path[1024];
-
-  sprintf (path, "%s/%s", dirname, (*pA)->d_name);
-  if (stat (path, &filstat) != 0) {
-    ltfsmsg(LTFS_INFO, "20091I", "file", path, strerror(errno));
-    /* Not a pointer, so a compiler warning trying to assign NULL*/
-    tA = (time_t)0;
-  } else {
-    tA = filstat.st_mtime;
-  }
-
-  sprintf (path, "%s/%s", dirname, (*pB)->d_name);
-  if (stat (path, &filstat) != 0) {
-    ltfsmsg(LTFS_INFO, "20091I", "file", path, strerror(errno));
-    /* Not a pointer, so a compiler warning trying to assign NULL*/
-    tB = (time_t)0;
-  } else {
-    tB = filstat.st_mtime;
-  }
-
-  if (tA > tB) {
-    return 1;
-
-  } else if (tA < tB) {
-    return -1;
-
-  } else {
-    return 0;
-  }
+  return CompareFileTime (&((const struct logfile *)pA)->mtime, &((const struct logfile *)pB)->mtime);
 }

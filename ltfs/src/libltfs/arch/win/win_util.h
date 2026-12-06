@@ -389,6 +389,8 @@ int _asprintf(char **strp, const char *fmt, ...);
 
 int setenv(const char *name, const char *value, int overwrite);
 int unsetenv( const char *name );
+/* Text for a Win32 error code (GetLastError()), written into buf */
+char *win_strerror(DWORD err, char *buf, size_t size);
 void gen_uuid_win(char *uuid_str);
 int get_win32_current_timespec(struct ltfs_timespec* now);
 struct tm *get_win32_localtime(const ltfs_time_t *timep);

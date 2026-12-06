@@ -95,6 +95,19 @@ const char* dlerror()
 	return szMsgBuf;
 }
 
+char *win_strerror(DWORD err, char *buf, size_t size)
+{
+	DWORD n = FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+			NULL, err, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), buf, (DWORD)size, NULL);
+
+	if (n == 0)
+		snprintf(buf, size, "Windows error %lu", (unsigned long)err);
+	else
+		while (n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r' || buf[n - 1] == ' '))
+			buf[--n] = '\0';
+	return buf;
+}
+
 
 int _asprintf(char **strp, const char *fmt, ...)
 {
