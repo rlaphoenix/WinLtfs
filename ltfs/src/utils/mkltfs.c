@@ -821,6 +821,11 @@ int unformat_tape(struct ltfs_volume *vol, struct other_format_opts *opt, void *
 		ret = MKLTFS_OPERATIONAL_ERROR;
 		goto out_unload_backend;
 	}
+	ret = ltfs_parse_tape_backend_opts(args, vol);
+	if (ret < 0) {
+		ltfsmsg(LTFS_ERR, "15054E");
+		goto out_unload_backend;
+	}
 	if (opt->kmi_backend_name) {
 		ret = kmi_init(&kmi, vol);
 		if (ret < 0) {
