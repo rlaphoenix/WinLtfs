@@ -97,40 +97,18 @@ const char* dlerror()
 
 int _asprintf(char **strp, const char *fmt, ...)
 {
-#define BUF_SIZE_ASPRINTF (4098);
-
 	va_list ap;
-	char *buffer = NULL, *aux;
-	size_t alloclen = 0;
-	size_t len;
+	int len;
 
-	while (1) {
-		alloclen += BUF_SIZE_ASPRINTF;
-		aux = realloc(buffer, alloclen);
-		if (buffer) free(buffer);
-		if (! aux) {
-			return -1;
-		}
-		buffer = aux;
-		memset(buffer, '\0', alloclen);
-		va_start(ap, fmt);
-		len = vsnprintf(buffer, alloclen, fmt, ap);
-		va_end(ap);
-		if ((int) len == -1) {
-			free(buffer);
-			return -1;
-		} else if (len < alloclen)
-			break;
-	}
-
-	aux = strdup(buffer);
-	free(buffer);
-
-	if(!aux) {
+	va_start(ap, fmt);
+	len = vsnprintf(NULL, 0, fmt, ap);
+	va_end(ap);
+	if (len < 0 || !(*strp = malloc((size_t)len + 1)))
 		return -1;
-	}
 
-	*strp = aux;
+	va_start(ap, fmt);
+	vsnprintf(*strp, (size_t)len + 1, fmt, ap);
+	va_end(ap);
 	return len;
 }
 
