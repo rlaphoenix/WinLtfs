@@ -10,6 +10,7 @@
 #define MyAppPublisher  "rlaphoenix"
 #define MyAppURL        "https://github.com/rlaphoenix/WinLtfs"
 #define WinFspMsi       "winfsp.msi"
+#define EnvKey          "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
 #define EventSourceKey  "SYSTEM\CurrentControlSet\Services\EventLog\Application\WinLtfs"
 
 [Setup]
@@ -39,6 +40,7 @@ ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0.18362
 PrivilegesRequired=admin
+ChangesEnvironment=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -73,6 +75,8 @@ Root: HKLM; Subkey: "{#EventSourceKey}"; ValueType: expandsz; ValueName: "EventM
     ValueData: "{app}\winltfs.dll"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "{#EventSourceKey}"; ValueType: dword; ValueName: "TypesSupported"; \
     ValueData: "7"
+Root: HKLM; Subkey: "{#EnvKey}"; ValueType: expandsz; ValueName: "Path"; \
+    ValueData: "{olddata};{app}"; Check: NeedsAddPath
 
 [Code]
 var
@@ -179,4 +183,43 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssPostInstall) and WizardSilent then
     EnsureDependencyWork;
+end;
+
+function PathEntry(const Paths, Dir: String): Integer;
+begin
+  Result := Pos(';' + Uppercase(Dir) + ';', ';' + Uppercase(Paths) + ';');
+end;
+
+function RemovePathEntry(Paths: String; const Dir: String): String;
+var
+  P: Integer;
+begin
+  P := PathEntry(Paths, Dir);
+  if P = 0 then
+  begin
+    Result := Paths;
+    Exit;
+  end;
+  Paths := ';' + Paths + ';';
+  Delete(Paths, P, Length(Dir) + 1);
+  Result := Copy(Paths, 2, Length(Paths) - 2);
+end;
+
+function NeedsAddPath: Boolean;
+var
+  Paths: String;
+begin
+  Result := not RegQueryStringValue(HKLM, '{#EnvKey}', 'Path', Paths) or
+    (PathEntry(Paths, ExpandConstant('{app}')) = 0);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Paths, Remaining: String;
+begin
+  if (CurUninstallStep <> usPostUninstall) or not RegQueryStringValue(HKLM, '{#EnvKey}', 'Path', Paths) then
+    Exit;
+  Remaining := RemovePathEntry(Paths, ExpandConstant('{app}'));
+  if Remaining <> Paths then
+    RegWriteExpandStringValue(HKLM, '{#EnvKey}', 'Path', Remaining);
 end;
