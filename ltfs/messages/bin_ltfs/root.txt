@@ -241,7 +241,7 @@ root:table {
 						"                              live:   LTFS replaces mount point path by current mount point" }
 		// Reserved 14462I
 		14463I:string { "    -o scsi_append_only_mode=<on|off>  Set the tape device append-only mode (default=on)" }
-		14464I:string { "%s version %s (build %d)" } // Used by HPE-SOS
+		14464I:string { "%s version %s" }
 		// Reserved 14465I
 		// Reserved 14466I
 		14467I:string { "    -o syslogtrace            Enable diagnostic output to stderr and the Windows Event Log (errors only, same as verbose=303)" }

@@ -122,7 +122,6 @@ struct device_data;
 #define LTFS_DEFAULT_WORK_DIR         "c:/tmp/ltfs"
 #endif /* LTFS_DEFAULT_WORK_DIR */
 
-#define LTFS_BUILD_VERSION            12
 #define LTFS_MIN_CACHE_SIZE_DEFAULT   25 /* Default minimum cache size (MiB) */
 #define LTFS_MAX_CACHE_SIZE_DEFAULT   50 /* Default maximum cache size (MiB) */
 #define LTFS_SYNC_PERIOD_DEFAULT (5 * 60) /* default sync period (5 minutes) */
