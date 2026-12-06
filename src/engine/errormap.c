@@ -1,0 +1,440 @@
+/*
+**  %Z% %I% %W% %G% %U%
+**
+**  ZZ_Copyright_BEGIN
+**
+**
+**  Licensed Materials - Property of IBM
+**
+**  IBM Linear Tape File System Single Drive Edition Version 2.2.0.2 for Linux and Mac OS X
+**
+**  Copyright IBM Corp. 2010, 2014
+**
+**  This file is part of the IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X
+**  (formally known as IBM Linear Tape File System)
+**
+**  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is free software;
+**  you can redistribute it and/or modify it under the terms of the GNU Lesser
+**  General Public License as published by the Free Software Foundation,
+**  version 2.1 of the License.
+**
+**  The IBM Linear Tape File System Single Drive Edition for Linux and Mac OS X is distributed in the
+**  hope that it will be useful, but WITHOUT ANY WARRANTY; without even the
+**  implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+**  See the GNU Lesser General Public License for more details.
+**
+**  You should have received a copy of the GNU Lesser General Public
+**  License along with this library; if not, write to the Free Software
+**  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+**  or download the license from <http://www.gnu.org/licenses/>.
+**
+**
+**  ZZ_Copyright_END
+**
+*************************************************************************************
+**
+** COMPONENT NAME:  IBM Linear Tape File System
+**
+** FILE NAME:       errormap.c
+**
+** DESCRIPTION:     Platform-specific error code mapping implementation.
+**
+** AUTHORS:         Brian Biskeborn
+**                  IBM Almaden Research Center
+**                  bbiskebo@us.ibm.com
+**
+*************************************************************************************
+*/
+
+#include "engine/win_util.h"
+
+#include "engine/ltfs_error.h"
+#include "engine/errormap.h"
+
+#pragma warning(push)
+#pragma warning(disable:4005) /* ntstatus.h redefines the few codes windows.h has */
+#include <ntstatus.h>
+#pragma warning(pop)
+
+/* NTSTATUS for an errno-style error code, as returned by the C runtime or the backends */
+static NTSTATUS ntstatus_from_errno(int err)
+{
+	switch (err) {
+	case EPERM:
+	case EACCES:
+		return STATUS_ACCESS_DENIED;
+	case ENOENT:
+		return STATUS_OBJECT_NAME_NOT_FOUND;
+	case EINTR:
+	case ECANCELED:
+		return STATUS_CANCELLED;
+	case ENXIO:
+	case ENODEV:
+		return STATUS_NO_SUCH_DEVICE;
+	case EBADF:
+		return STATUS_INVALID_HANDLE;
+	case ENOMEM:
+	case E2BIG:
+	case ENOBUFS:
+		return STATUS_INSUFFICIENT_RESOURCES;
+	case EAGAIN:
+		return STATUS_DEVICE_NOT_READY;
+	case EBUSY:
+		return STATUS_DEVICE_BUSY;
+	case EEXIST:
+		return STATUS_OBJECT_NAME_COLLISION;
+	case EXDEV:
+		return STATUS_NOT_SAME_DEVICE;
+	case ENOTDIR:
+		return STATUS_NOT_A_DIRECTORY;
+	case EISDIR:
+		return STATUS_FILE_IS_A_DIRECTORY;
+	case ENFILE:
+	case EMFILE:
+		return STATUS_TOO_MANY_OPENED_FILES;
+	case EFBIG:
+	case ENOSPC:
+		return STATUS_DISK_FULL;
+	case EROFS:
+		return STATUS_MEDIA_WRITE_PROTECTED;
+	case EMLINK:
+		return STATUS_TOO_MANY_LINKS;
+	case ERANGE:
+		return STATUS_BUFFER_TOO_SMALL;
+	case ENAMETOOLONG:
+		return STATUS_NAME_TOO_LONG;
+	case ENOSYS:
+	case ENOTTY:
+		return STATUS_INVALID_DEVICE_REQUEST;
+	case ENOTEMPTY:
+		return STATUS_DIRECTORY_NOT_EMPTY;
+	case ENODATA:
+		return STATUS_NOT_FOUND;
+	case EOPNOTSUPP:
+		return STATUS_NOT_SUPPORTED;
+	case ETIMEDOUT:
+		return STATUS_IO_TIMEOUT;
+	case EINVAL:
+		return STATUS_INVALID_PARAMETER;
+	default:
+		return STATUS_IO_DEVICE_ERROR;
+	}
+}
+
+NTSTATUS errormap_ntstatus(int val)
+{
+	if (val >= 0)
+		return STATUS_SUCCESS;
+	if (-val < LTFS_ERR_MIN)
+		return ntstatus_from_errno(-val);
+
+	switch (-val) {
+	case LTFS_NULL_ARG:
+	case LTFS_MUTEX_INVALID:
+	case LTFS_MUTEX_UNLOCKED:
+	case LTFS_BAD_DEVICE_DATA:
+	case LTFS_BAD_PARTNUM:
+	case LTFS_XML_FAILURE:
+	case LTFS_LARGE_BLOCKSIZE:
+	case LTFS_LABEL_MISMATCH:
+	case LTFS_INCONSISTENT:
+	case LTFS_GENERATION_MISMATCH:
+	case LTFS_MAM_CACHE_INVALID:
+	case LTFS_INDEX_CACHE_INVALID:
+	case LTFS_POLICY_EMPTY_RULE:
+	case LTFS_MUTEX_INIT:
+	case LTFS_BAD_ARG:
+	case LTFS_INVALID_PATH:
+	case LTFS_RENAMELOOP:
+	case LTFS_ISDIRECTORY:
+	case LTFS_EOD_MISSING_MEDIUM:
+	case LTFS_SIG_HANDLER_ERR:
+	case LTFS_UNSUPPORTED_INDEX_VERSION:
+	case LTFS_UNICODE_ERROR:
+	case LTFS_PLUGIN_LOAD:
+	case LTFS_PLUGIN_UNLOAD:
+	case LTFS_CONFIG_INVALID:
+	case LTFS_PLUGIN_INCOMPLETE:
+	case LTFS_POLICY_INVALID:
+	case LTFS_SMALL_BLOCKSIZE:
+	case LTFS_BARCODE_LENGTH:
+	case LTFS_BARCODE_INVALID:
+	case LTFS_UNEXPECTED_TAPE:
+	case LTFS_NO_HOMESLOT:
+	case LTFS_INVALID_SLOT:
+	case LTFS_UNSUPPORTED_CART:
+	case LTFS_OP_NOT_ALLOWED:
+	case LTFS_OP_TO_DUP:
+	case LTFS_OP_TO_NON_SUP:
+	case LTFS_OP_TO_INACC:
+	case LTFS_OP_TO_UNFMT:
+	case LTFS_OP_TO_INV:
+	case LTFS_OP_TO_ERR:
+	case LTFS_OP_TO_CRIT:
+	case LTFS_OP_TO_CLN:
+	case LTFS_OP_TO_RO:
+	case LTFS_ALREADY_FS_INC:
+	case LTFS_NOT_IN_FS:
+	case LTFS_FS_CART_TO_IE:
+	case LTFS_OP_TO_UNKN:
+	case LTFS_DRV_LOCKED:
+	case LTFS_DRV_ALRDY_ADDED:
+	case LTFS_NO_TARGET_DRIVE:
+	case LTFS_NO_DCACHE_FSTYPE:
+	case LTFS_IMAGE_EXISTED:
+	case LTFS_DCACHE_UNSUPPORTED:
+	case LTFS_DCACHE_EXTRA_SPACE:
+	case LTFS_KEY_NOT_FOUND:
+	case LTFS_INVALID_SEQUENCE:
+	case LTFS_NETWORK_INIT_FAIL:
+	case LTFS_INVALID_VOLSER:
+	case LTFS_STRING_CONVERSION:
+	case LTFS_MESSAGE_INVALID:
+	case LTFS_NOT_AUTHENTICATERD:
+	case LTFS_WORM_DEEP_RECOVERY:
+	case LTFS_WORM_ROLLBACK:
+	case LTFS_NONWORM_SALVAGE:
+	case LTFS_RULES_WORM:
+	case LTFS_BAD_BLOCKSIZE:
+	case LTFS_BAD_VOLNAME:
+	case LTFS_BAD_RULES:
+	case LTFS_GEN_NEEDED:
+	case LTFS_BAD_GENERATION:
+	case LTFS_NO_ROLLBACK_TARGET:
+	case LTFS_MANY_INDEXES:
+	case LTFS_SALVAGE_NOT_NEEDED:
+	case LTFS_CARTRIDGE_NOT_FOUND:
+	case LTFS_CREPO_INVALID_OP:
+	case LTFS_INCOMPATIBLE_CACHE:
+	case LTFS_CONFIG_FILE_WLOCKED:
+	case EDEV_CLEANING_CART:
+	case EDEV_VOLTAG_NOT_READABLE:
+	case EDEV_LOCATION_NOT_PRESENT:
+	case EDEV_MEDIA_PRESENSE_UNKNOWN:
+	case EDEV_SLOT_UNKNOWN_STATE:
+	case EDEV_DRIVE_NOT_PRESENT:
+	case EDEV_PARAMETER_VALUE_REJECTED:
+	case EDEV_INVALID_ADDRESS:
+	case EDEV_INVALID_ARG:
+		return STATUS_INVALID_PARAMETER;
+	case LTFS_NO_MEMORY:
+		return STATUS_INSUFFICIENT_RESOURCES;
+	case LTFS_DEVICE_UNREADY:
+	case LTFS_REVAL_RUNNING:
+	case LTFS_RECOVERABLE_FILE_ERR:
+	case LTFS_CREPO_UNAVAILABLE:
+	case LTFS_CREPO_OUT_OF_SYNC:
+	case LTFS_OUT_OF_SYNC:
+	case LTFS_CACHE_SYNC_FAILED:
+	case LTFS_DCACHE_SYNC_FAILED:
+	case LTFS_CREPOS_SYNC_FAILED:
+	case LTFS_LONG_WRITE_LOCK:
+	case EDEV_NOT_READY:
+	case EDEV_NOT_REPORTABLE:
+	case EDEV_BECOMING_READY:
+	case EDEV_MANUAL_INTERVENTION:
+	case EDEV_OPERATION_IN_PROGRESS:
+	case EDEV_OFFLINE:
+	case EDEV_OVER_TEMPERATURE:
+	case EDEV_NOT_SELF_CONFIGURED_YET:
+	case EDEV_CLEANING_IN_PROGRESS:
+	case EDEV_IE_OPEN:
+	case EDEV_DEVICE_BUSY:
+		return STATUS_DEVICE_NOT_READY;
+	case LTFS_NO_MEDIUM:
+	case EDEV_NO_MEDIUM:
+		return STATUS_NO_MEDIA_IN_DEVICE;
+	case LTFS_BAD_LOCATE:
+	case LTFS_SMALL_BLOCK:
+	case LTFS_BOTH_EOD_MISSING:
+	case LTFS_UNEXPECTED_VALUE:
+	case LTFS_UNSUPPORTED:
+	case LTFS_CHANGER_ERROR:
+	case LTFS_CART_STUCKED:
+	case LTFS_FORCE_INVENTORY:
+	case LTFS_RESTART_OPERATION:
+	case LTFS_IMAGE_MOUNTED:
+	case LTFS_IMAGE_NOT_MOUNTED:
+	case LTFS_DCACHE_CREATION_FAIL:
+	case LTFS_SYMLINK_CONFLICT:
+	case LTFS_UNEXPECTED_BARCODE:
+	case LTFS_SESSION_INIT_FAIL:
+	case LTFS_CACHE_LOCK_ERR:
+	case LTFS_CACHE_UNLOCK_ERR:
+	case LTFS_CREPO_FILE_ERR:
+	case LTFS_CREPO_READ_ERR:
+	case LTFS_CREPO_WRITE_ERR:
+	case LTFS_FILE_ERR:
+	case LTFS_MOUNT_ERR:
+	case LTFS_XATTR_ERR:
+	case LTFS_FTW_ERR:
+	case LTFS_TIME_ERR:
+	case LTFS_NODE_STATUS_ERR:
+	case LTFS_MULTINODE_FILE_ERR:
+	case LTFS_DCACHE_NOT_INITIALIZED:
+	case LTFS_FORK_ERROR:
+	case LTFS_NOACK:
+	case LTFS_NODE_DETECT_FAIL:
+	case LTFS_INVALID_MESSAGE:
+	case LTFS_NODE_DEGATE_FAIL:
+	case LTFS_CLUSTER_MRSW_FAIL:
+	case EDEV_NO_SENSE:
+	case EDEV_OVERRUN:
+	case EDEV_FILEMARK_DETECTED:
+	case EDEV_BOP_DETECTED:
+	case EDEV_INSUFFICIENT_TIME:
+	case EDEV_RECOVERED_ERROR:
+	case EDEV_MODE_PARAMETER_ROUNDED:
+	case EDEV_DEGRADED_MEDIA:
+	case EDEV_RW_PERM:
+	case EDEV_LOAD_UNLOAD_ERROR:
+	case EDEV_CLEANING_FALIURE:
+	case EDEV_DEST_FULL:
+	case EDEV_SRC_EMPTY:
+	case EDEV_MAGAZINE_INACCESSIBLE:
+	case EDEV_MEDIUM_LOCKED:
+	case EDEV_UNIT_ATTENTION:
+	case EDEV_IE_ACCESSED:
+	case EDEV_CONFIGURE_CHANGED:
+	case EDEV_COMMAND_CLEARED:
+	case EDEV_MEDIUM_REMOVAL_REQ:
+	case EDEV_MEDIA_REMOVAL_PREV:
+	case EDEV_DOOR_CLOSED:
+	case EDEV_DATA_PROTECT:
+	case EDEV_BLANK_CHECK:
+	case EDEV_ABORTED_COMMAND:
+	case EDEV_OVERLAPPED:
+	case EDEV_OVERFLOW:
+	case EDEV_KEY_SERVICE_ERROR:
+	case EDEV_KEY_CHANGE_DETECTED:
+	case EDEV_INTERNAL_ERROR:
+	case EDEV_DRIVER_ERROR:
+	case EDEV_HOST_ERROR:
+	case EDEV_TARGET_ERROR:
+	case EDEV_NO_MEMORY:
+	case EDEV_UNSUPPORTED_FUNCTION:
+	case EDEV_PARAMETER_NOT_FOUND:
+	case EDEV_CANNOT_GET_SENSE:
+	case EDEV_DUMP_EIO:
+	case EDEV_UNKNOWN:
+	case EDEV_VENDOR_UNIQUE:
+	case EDEV_DEVICE_UNOPENABLE:
+		return STATUS_IO_DEVICE_ERROR;
+	case LTFS_NOT_PARTITIONED:
+	case LTFS_LABEL_INVALID:
+	case LTFS_NO_INDEX:
+		return STATUS_UNRECOGNIZED_VOLUME;
+	case LTFS_INDEX_INVALID:
+		return STATUS_FILE_CORRUPT_ERROR;
+	case LTFS_UNSUPPORTED_MEDIUM:
+	case EDEV_NEED_INITIALIZE:
+	case EDEV_MEDIUM_FORMAT_ERROR:
+	case EDEV_MEDIUM_FORMAT_CORRUPTED:
+		return STATUS_UNRECOGNIZED_MEDIA;
+	case LTFS_NAMETOOLONG:
+		return STATUS_NAME_TOO_LONG;
+	case LTFS_NO_DENTRY:
+	case LTFS_INVALID_SRC_PATH:
+	case LTFS_NO_PLUGIN:
+	case LTFS_NO_LOCK_ENTRY:
+	case LTFS_NO_DMAP_ENTRY:
+	case LTFS_NO_MULTINODE_CONFIG:
+	case LTFS_CACHE_DISCARDED:
+		return STATUS_OBJECT_NAME_NOT_FOUND;
+	case LTFS_DENTRY_EXISTS:
+	case LTFS_XATTR_EXISTS:
+	case LTFS_LINKDIR_EXISTS:
+		return STATUS_OBJECT_NAME_COLLISION;
+	case LTFS_DIRNOTEMPTY:
+		return STATUS_DIRECTORY_NOT_EMPTY;
+	case LTFS_UNLINKROOT:
+	case LTFS_UNRESOLVED_VOLUME:
+	case LTFS_RESOURCE_SHORTAGE:
+	case LTFS_CARTRIDGE_IN_USE:
+		return STATUS_DEVICE_BUSY;
+	case LTFS_NO_XATTR:
+		return STATUS_NONEXISTENT_EA_ENTRY;
+	case LTFS_INTERRUPTED:
+	case LTFS_MOVE_ACTIVE_CART:
+	case LTFS_NO_IE_SLOT:
+		return STATUS_CANCELLED;
+	case LTFS_RDONLY_XATTR:
+	case LTFS_POLICY_IMMUTABLE:
+	case LTFS_RDONLY_ROOT:
+	case LTFS_PASSWORD_INVALID:
+	case LTFS_FORMATTED:
+	case EDEV_KEY_REQUIRED:
+		return STATUS_ACCESS_DENIED;
+	case LTFS_SMALL_BUFFER:
+		return STATUS_BUFFER_TOO_SMALL;
+	case LTFS_RDONLY_VOLUME:
+	case LTFS_WRITE_PROTECT:
+	case LTFS_WRITE_ERROR:
+	case LTFS_VOLUME_LOCKED:
+	case LTFS_VOLUME_WRITEERRLOCKED:
+	case LTFS_VOLUME_PERMLOCKED:
+	case EDEV_WRITE_PROTECTED:
+	case EDEV_WRITE_PROTECTED_WORM:
+	case EDEV_WRITE_PROTECTED_OPERATOR:
+		return STATUS_MEDIA_WRITE_PROTECTED;
+	case LTFS_NO_SPACE:
+	case LTFS_LESS_SPACE:
+	case LTFS_NO_DCACHE_SPC:
+	case EDEV_EARLY_WARNING:
+	case EDEV_PROG_EARLY_WARNING:
+		return STATUS_DISK_FULL;
+	case LTFS_LARGE_XATTR:
+		return STATUS_EA_TOO_LARGE;
+	case LTFS_XATTR_NAMESPACE:
+	case EDEV_DEVICE_UNSUPPORTABLE:
+	case EDEV_INVALID_LICENSE:
+	case EDEV_UNSUPPORTED_FIRMWARE:
+		return STATUS_NOT_SUPPORTED;
+	case LTFS_ISFILE:
+		return STATUS_NOT_A_DIRECTORY;
+	case LTFS_DEVICE_FENCED:
+	case LTFS_REVAL_FAILED:
+	case EDEV_MEDIUM_MAY_BE_CHANGED:
+		return STATUS_MEDIA_CHANGED;
+	case LTFS_SLOT_FULL:
+	case LTFS_SLOT_SHORTAGE:
+	case LTFS_INVENTORY_FAILED:
+		return STATUS_UNSUCCESSFUL;
+	case LTFS_DRIVE_SHORTAGE:
+	case LTFS_NO_DEVICE:
+		return STATUS_NO_SUCH_DEVICE;
+	case LTFS_TOO_MANY_OPEN_FILES:
+		return STATUS_TOO_MANY_OPENED_FILES;
+	case EDEV_UNDERRUN:
+		return STATUS_NOT_FOUND;
+	case EDEV_RECORD_NOT_FOUND:
+	case EDEV_EOD_DETECTED:
+	case EDEV_EOD_NOT_FOUND:
+		return STATUS_END_OF_MEDIA;
+	case EDEV_CLEANING_REQUIRED:
+		return STATUS_DEVICE_REQUIRES_CLEANING;
+	case EDEV_DOOR_OPEN:
+		return STATUS_DEVICE_DOOR_OPEN;
+	case EDEV_MEDIUM_ERROR:
+	case EDEV_CM_PERM:
+	case EDEV_READ_PERM:
+	case EDEV_WRITE_PERM:
+	case EDEV_CRYPTO_ERROR:
+		return STATUS_DEVICE_DATA_ERROR;
+	case EDEV_INTEGRITY_CHECK:
+	case EDEV_ILLEGAL_REQUEST:
+	case EDEV_INVALID_FIELD_CDB:
+		return STATUS_INVALID_DEVICE_REQUEST;
+	case EDEV_HARDWARE_ERROR:
+		return STATUS_DEVICE_HARDWARE_ERROR;
+	case EDEV_LBP_WRITE_ERROR:
+	case EDEV_LBP_READ_ERROR:
+		return STATUS_CRC_ERROR;
+	case EDEV_POR_OR_BUS_RESET:
+		return STATUS_BUS_RESET;
+	case EDEV_TIMEOUT:
+		return STATUS_IO_TIMEOUT;
+	default:
+		return STATUS_IO_DEVICE_ERROR;
+	}
+}

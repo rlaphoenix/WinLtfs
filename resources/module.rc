@@ -1,0 +1,70 @@
+#pragma code_page(65001)
+#include <winver.h>
+#include <winnt.rh>
+
+#if defined(MODULE_ENGINE)
+#define MODULE_DESCRIPTION "WinLtfs LTFS engine"
+#define MODULE_NAME "winltfs"
+#define MODULE_EXT ".dll"
+#define MODULE_TYPE VFT_DLL
+#include "../src/messages/libltfs.rc"
+#include "../src/messages/driver_ltotape.rc"
+#include "../src/messages/driver_file.rc"
+#include "../src/messages/iosched_unified.rc"
+#include "../src/messages/iosched_fcfs.rc"
+#include "../src/messages/kmi_flatfile.rc"
+#include "../src/messages/kmi_simple.rc"
+#elif defined(MODULE_LTFS)
+#define MODULE_DESCRIPTION "Mount an LTFS tape as a drive"
+#define MODULE_NAME "ltfs"
+#include "../src/messages/ltfs.rc"
+#elif defined(MODULE_MKLTFS)
+#define MODULE_DESCRIPTION "Format a tape as LTFS"
+#define MODULE_NAME "mkltfs"
+#include "../src/messages/mkltfs.rc"
+#elif defined(MODULE_LTFSCK)
+#define MODULE_DESCRIPTION "Check and repair an LTFS volume"
+#define MODULE_NAME "ltfsck"
+#include "../src/messages/ltfsck.rc"
+#elif defined(MODULE_UNLTFS)
+#define MODULE_DESCRIPTION "Remove the LTFS format from a tape"
+#define MODULE_NAME "unltfs"
+#include "../src/messages/mkltfs.rc"
+#endif
+
+#ifndef MODULE_TYPE
+#define MODULE_EXT ".exe"
+#define MODULE_TYPE VFT_APP
+1 ICON "drive-icons/icon1.ico"
+#endif
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION WINLTFS_FILE_VERSION_COMMAS
+PRODUCTVERSION WINLTFS_FILE_VERSION_COMMAS
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE MODULE_TYPE
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+	BLOCK "StringFileInfo"
+	BEGIN
+		BLOCK "040904B0"
+		BEGIN
+			VALUE "CompanyName", "rlaphoenix"
+			VALUE "FileDescription", MODULE_DESCRIPTION
+			VALUE "FileVersion", PACKAGE_VERSION
+			VALUE "InternalName", MODULE_NAME
+			VALUE "LegalCopyright", "LGPL-2.1. Copyright IBM Corp., Hewlett Packard Enterprise Development LP, OSR Open Systems Resources, Inc., rlaphoenix"
+			VALUE "OriginalFilename", MODULE_NAME MODULE_EXT
+			VALUE "ProductName", "WinLtfs"
+			VALUE "ProductVersion", PACKAGE_VERSION
+		END
+	END
+	BLOCK "VarFileInfo"
+	BEGIN
+		VALUE "Translation", 0x0409, 1200
+	END
+END

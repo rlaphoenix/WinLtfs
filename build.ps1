@@ -1,10 +1,11 @@
 [CmdletBinding()]
 param(
     [switch]$SkipInstaller,
-    [switch]$AutoInstallInnoSetup,
-    [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
-    [string]$Msys2Root = $env:MSYS2_ROOT
+    [ValidatePattern('^\d+\.\d+\.\d+\.\d+$')]
+    [string]$FileVersion,
+    [ValidateSet('release', 'debug')]
+    [string]$Preset = 'release'
 )
 
 Set-StrictMode -Version Latest
@@ -14,10 +15,9 @@ $ProgressPreference = 'SilentlyContinue'
 $Root      = $PSScriptRoot
 $DistDir   = Join-Path $Root 'dist'
 $RedistDir = Join-Path $Root 'redist'
-$IssFile   = Join-Path $Root 'installer.iss'
+$OutputDir = Join-Path $Root 'Output'
 
 $WinFsp = @{
-    File   = 'winfsp.msi'
     Url    = 'https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi'
     Sha256 = '36CE01F9EEDBBE6842B7FB4BEDC79D7D4F71983E8ACEB6877B46A07B331C7E19'
 }
@@ -25,114 +25,84 @@ $WinFsp = @{
 function Step($m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Info($m) { Write-Host "    $m" }
 
-function Find-Msys2Bash {
-    $roots = @()
-    if ($Msys2Root) { $roots += $Msys2Root }
-    $roots += @('C:\msys64', 'C:\msys2', (Join-Path $env:SystemDrive 'msys64'))
-    foreach ($r in $roots) {
-        $b = Join-Path $r 'usr\bin\bash.exe'
-        if (Test-Path $b) { return $b }
+function Invoke-Tool([string]$Tool, [string[]]$Arguments) {
+    & $Tool @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Tool failed with exit code $LASTEXITCODE." }
+}
+
+function Enter-DevShell {
+    if (Get-Command cl.exe -ErrorAction SilentlyContinue) { return }
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    $vs = if (Test-Path $vswhere) {
+        & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
     }
-    $cmd = Get-Command bash.exe -ErrorAction SilentlyContinue |
-           Where-Object { $_.Source -match 'msys' } | Select-Object -First 1
-    if ($cmd) { return $cmd.Source }
-    return $null
+    if (-not $vs) {
+        throw 'Visual Studio or its Build Tools, with "Desktop development with C++", is required: https://visualstudio.microsoft.com/downloads'
+    }
+    Info "using $vs"
+    Import-Module (Join-Path $vs 'Common7\Tools\Microsoft.VisualStudio.DevShell.dll')
+    Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64' | Out-Null
 }
 
 function Find-Iscc {
-    $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
-    foreach ($p in @(
-        "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-        "${env:ProgramFiles}\Inno Setup 6\ISCC.exe",
-        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")) {
-        if ($p -and (Test-Path $p)) { return $p }
+    $found = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    if ($found) { return $found.Source }
+    foreach ($dir in "${env:ProgramFiles(x86)}", $env:ProgramFiles, "$env:LOCALAPPDATA\Programs") {
+        $iscc = Join-Path $dir 'Inno Setup 6\ISCC.exe'
+        if (Test-Path $iscc) { return $iscc }
     }
-    return $null
+    throw 'Inno Setup 6 is required to build the installer: winget install JRSoftware.InnoSetup'
 }
 
-function Resolve-WinFspMsi {
+function Get-WinFspMsi {
+    $msi = Join-Path $RedistDir 'winfsp.msi'
+    if ((Test-Path $msi) -and (Get-FileHash $msi -Algorithm SHA256).Hash -eq $WinFsp.Sha256) { return }
+    Info 'downloading the WinFsp installer'
     New-Item -ItemType Directory -Force -Path $RedistDir | Out-Null
-    $path = Join-Path $RedistDir $WinFsp.File
-    if (Test-Path $path) {
-        if ((Get-FileHash $path -Algorithm SHA256).Hash -eq $WinFsp.Sha256) {
-            Info "have $($WinFsp.File)"; return
-        }
-        Info "$($WinFsp.File) mismatched - re-downloading"
-        Remove-Item $path -Force
-    }
-    Info "downloading $($WinFsp.File)"
-    Invoke-WebRequest -Uri $WinFsp.Url -OutFile $path -UseBasicParsing
-    $actual = (Get-FileHash $path -Algorithm SHA256).Hash
-    if ($actual -ne $WinFsp.Sha256) {
-        throw "SHA256 mismatch for $($WinFsp.File): got $actual, expected $($WinFsp.Sha256)."
-    }
+    Invoke-WebRequest -Uri $WinFsp.Url -OutFile $msi -UseBasicParsing
+    $actual = (Get-FileHash $msi -Algorithm SHA256).Hash
+    if ($actual -ne $WinFsp.Sha256) { throw "SHA256 mismatch for $msi`: got $actual, expected $($WinFsp.Sha256)." }
 }
 
 if (-not $Version) {
-    $Version = (Select-String -Path (Join-Path $Root 'ltfs\configure.ac') -Pattern '^AC_INIT\(\[LTFS\],\[(.+?)\]').Matches[0].Groups[1].Value
+    $Version = (Select-String -Path (Join-Path $Root 'CMakeLists.txt') -Pattern '^project\(WinLtfs VERSION (\S+)').Matches[0].Groups[1].Value
+}
+if (-not $FileVersion) {
+    if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Give -FileVersion for version '$Version'." }
+    $FileVersion = "$Version.0"
 }
 
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 
-Step 'Building native LTFS engine (MSYS2 MINGW64: setup.sh + build.sh)'
-$bash = Find-Msys2Bash
-if (-not $bash) {
-    throw "MSYS2 bash not found. Install MSYS2 (https://www.msys2.org) or set " +
-          "-Msys2Root / `$env:MSYS2_ROOT."
-}
-Info "using $bash"
-$env:MSYSTEM = 'MINGW64'
-$env:CHERE_INVOKING = '1'
+Step "Building WinLtfs $Version"
+Enter-DevShell
 Push-Location $Root
 try {
-    & $bash -lc './setup.sh && ./build.sh all'
-    if ($LASTEXITCODE -ne 0) { throw "engine build failed (exit $LASTEXITCODE)." }
+    Invoke-Tool cmake @('--preset', $Preset, "-DWINLTFS_VERSION=$Version", "-DWINLTFS_FILE_VERSION=$FileVersion")
+    Invoke-Tool cmake @('--build', '--preset', $Preset)
+
+    Step 'Staging dist\'
+    if (Test-Path $DistDir) { Remove-Item $DistDir -Recurse -Force }
+    Invoke-Tool cmake @('--install', (Join-Path $Root "build\$Preset"), '--prefix', $DistDir)
+
+    if ($SkipInstaller) {
+        Step 'Skipping installer (-SkipInstaller)'
+    } else {
+        Step 'Building installer'
+        $iscc = Find-Iscc
+        Get-WinFspMsi
+        Invoke-Tool $iscc @('/Q', "/DMyAppVersion=$Version", "/DMyAppFileVersion=$FileVersion", (Join-Path $Root 'installer.iss'))
+    }
 } finally {
     Pop-Location
-}
-if (-not (Test-Path (Join-Path $DistDir 'ltfs.exe'))) {
-    throw "engine build did not produce dist\ltfs.exe."
-}
-Info 'engine staged into dist\'
-
-if ($SkipInstaller) {
-    Step 'Skipping installer (-SkipInstaller)'
-} else {
-    Step 'Bundling WinFsp MSI'
-    Resolve-WinFspMsi
-
-    Step 'Building Windows installer'
-    $iscc = Find-Iscc
-    if (-not $iscc) {
-        $doInstall = $AutoInstallInnoSetup
-        if (-not $doInstall) {
-            $doInstall = ((Read-Host "    Install Inno Setup 6 via winget now? [y/N]") -match '^[Yy]')
-        }
-        if ($doInstall) {
-            if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
-                throw "winget not available. Install Inno Setup 6.3+ from https://jrsoftware.org/isdl.php"
-            }
-            winget install --id JRSoftware.InnoSetup --exact --silent `
-                --accept-package-agreements --accept-source-agreements
-            $iscc = Find-Iscc
-        }
-        if (-not $iscc) { throw "Inno Setup compiler not found. Install it from https://jrsoftware.org/isdl.php" }
-    }
-    Info "using $iscc"
-    & $iscc "/DMyAppVersion=$Version" $IssFile
-    if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE." }
 }
 
 $sw.Stop()
 Step ('Build complete in {0:n0}s' -f $sw.Elapsed.TotalSeconds)
-if (Test-Path $DistDir) {
-    $distMB = [math]::Round(((Get-ChildItem $DistDir -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
-    Write-Host ("    dist\        {0} MB (installed footprint)" -f $distMB) -ForegroundColor Green
-}
-$setup = Get-ChildItem (Join-Path $Root 'Output') -Filter '*.exe' -ErrorAction SilentlyContinue |
-         Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if ($setup) {
-    $setupMB = [math]::Round($setup.Length / 1MB, 1)
-    Write-Host ("    installer    {0} ({1} MB)" -f $setup.FullName, $setupMB) -ForegroundColor Green
+$distMB = [math]::Round(((Get-ChildItem $DistDir -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
+Write-Host ("    dist\        {0} MB (installed footprint)" -f $distMB) -ForegroundColor Green
+if (-not $SkipInstaller) {
+    Get-ChildItem $OutputDir -Filter "WinLtfs-$Version*" | ForEach-Object {
+        Write-Host ("    {0,-12} {1} ({2:n1} MB)" -f $_.Extension.TrimStart('.'), $_.FullName, ($_.Length / 1MB)) -ForegroundColor Green
+    }
 }
