@@ -1,6 +1,16 @@
 set(MODULE_RC "${CMAKE_SOURCE_DIR}/resources/module.rc")
 set(MANIFEST "${CMAKE_SOURCE_DIR}/resources/app.manifest")
 
+# Message table for the Event Log source, compiled into winltfs.dll
+get_filename_component(sdk_bin "${CMAKE_RC_COMPILER}" DIRECTORY)
+find_program(MC_COMPILER mc HINTS "${sdk_bin}" REQUIRED)
+set(EVENTLOG_DIR "${CMAKE_CURRENT_BINARY_DIR}/eventlog")
+add_custom_command(
+	OUTPUT "${EVENTLOG_DIR}/eventlog.rc" "${EVENTLOG_DIR}/MSG00409.bin"
+	COMMAND "${MC_COMPILER}" -U -h "${EVENTLOG_DIR}" -r "${EVENTLOG_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/messages/eventlog.mc"
+	DEPENDS messages/eventlog.mc
+	VERBATIM)
+
 add_library(winltfs SHARED
 	engine/args.c
 	engine/base64.c
@@ -44,8 +54,10 @@ add_library(winltfs SHARED
 	engine/tape/ltotape_diag.c
 	engine/tape/ltotape_platform.c
 	engine/tape/reed_solomon_crc.c
-	"${MODULE_RC}")
+	"${MODULE_RC}"
+	"${EVENTLOG_DIR}/eventlog.rc")
 target_compile_definitions(winltfs PRIVATE MODULE_ENGINE)
+target_include_directories(winltfs PRIVATE "${EVENTLOG_DIR}")
 set_target_properties(winltfs PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 target_link_libraries(winltfs PRIVATE xmllite rpcrt4 ntdll)
 

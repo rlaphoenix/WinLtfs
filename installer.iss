@@ -10,6 +10,7 @@
 #define MyAppPublisher  "rlaphoenix"
 #define MyAppURL        "https://github.com/rlaphoenix/WinLtfs"
 #define WinFspMsi       "winfsp.msi"
+#define EventSourceKey  "SYSTEM\CurrentControlSet\Services\EventLog\Application\WinLtfs"
 
 [Setup]
 AppId={{#MyAppId}
@@ -56,6 +57,10 @@ Root: HKLM; Subkey: "SOFTWARE\{#MyAppName}"; ValueType: string; ValueName: "Inst
     ValueData: "{app}"; Flags: uninsdeletevalue
 Root: HKLM; Subkey: "SOFTWARE\{#MyAppName}"; ValueType: string; ValueName: "Version"; \
     ValueData: "{#MyAppVersion}"; Flags: uninsdeletevalue
+Root: HKLM; Subkey: "{#EventSourceKey}"; ValueType: expandsz; ValueName: "EventMessageFile"; \
+    ValueData: "{app}\winltfs.dll"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "{#EventSourceKey}"; ValueType: dword; ValueName: "TypesSupported"; \
+    ValueData: "7"
 
 [Code]
 var
