@@ -90,7 +90,7 @@ echo "==> configure"
 # _FILE_OFFSET_BITS 64" lands after <sys/types.h> and is too late to matter.
 ./configure --host=x86_64-w64-mingw32 --build=x86_64-w64-mingw32 \
     --with-winfsp="$ROOT/build/wfsp" --enable-fast \
-    CFLAGS="-D_FILE_OFFSET_BITS=64 -DWINVER=0x0601 -D_WIN32_WINNT=0x0601" \
+    CFLAGS="-D_FILE_OFFSET_BITS=64 -DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00" \
     LDFLAGS="-Wl,-s"
 
 echo
