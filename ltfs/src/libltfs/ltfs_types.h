@@ -54,6 +54,18 @@
 typedef uint32_t tape_partition_t;
 typedef uint64_t tape_block_t;
 
+/* Volume lock state kept in cartridge memory (SNIA LTFS 2.4) */
+typedef enum {
+	UNLOCKED_MAM    = 0x00,
+	LOCKED_MAM      = 0x01,
+	PWE_MAM         = 0x02,
+	PERMLOCKED_MAM  = 0x03,
+	DPPWE_MAM       = 0x04,
+	IPPWE_MAM       = 0x05,
+	DP_IP_PWE_MAM   = 0x06,
+	NOLOCK_MAM      = 0x80,  /* not a value the format defines */
+} mam_lockval;
+
 struct tc_coherency {
 	uint64_t      volume_change_ref; /**< VWJ from the drive */
 	uint64_t      count;             /**< Generation of Index */

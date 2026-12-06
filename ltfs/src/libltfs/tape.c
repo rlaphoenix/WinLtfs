@@ -261,7 +261,7 @@ static struct tape_ops  prof_ops;
 		(d, barcode, density_code)) \
 	X(int, get_worm_status, REQ_TC_GETWORMSTAT, (void *d, bool *is_worm), (d, is_worm)) \
 	X(int, update_mam_attr, REQ_TC_UPDMAMATTR, (void *d, TC_FORMAT_TYPE format, const char *vol_name, \
-		unsigned int attribute_id, const char *barcode_name, unsigned lockbit), \
+		unsigned int attribute_id, const char *barcode_name, mam_lockval lockbit), \
 		(d, format, vol_name, attribute_id, barcode_name, lockbit)) \
 	X(int, read_mam, REQ_TC_READMAM, (void *d, const tape_partition_t part, uint8_t action, uint16_t id, \
 		unsigned char *buf, size_t size, size_t *received), (d, part, action, id, buf, size, received))

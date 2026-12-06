@@ -326,18 +326,6 @@ typedef enum {
 	IPPWE           =  0x80   // HPE MD 25.09.2017 Added for SNIA 2.4
 } set_bits;
 
-typedef enum {
-    UNLOCKED_MAM    = 0x00,
-    LOCKED_MAM      = 0x01,
-    PWE_MAM   	     = 0x02,
-    PERMLOCKED_MAM  = 0x03,
-    DPPWE_MAM       = 0x04,
-    IPPWE_MAM       = 0x05,
-    DP_IP_PWE_MAM   = 0x06,
-	 NOLOCK_MAM	     = 0x80  // HPE MD 25.09.2017 This used to be set to 0x04.  Not sure why but as 0x04 is now 
-	                         // used in the spec have changed to a larger value.  
-} mam_lockval;
-
 struct ltfs_volume {
 	/* acquire this lock for read before using the volume in any way. acquire it for write before
 	 * writing the index to tape or performing other exclusive operations. */

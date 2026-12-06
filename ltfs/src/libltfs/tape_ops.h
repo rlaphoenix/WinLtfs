@@ -876,7 +876,7 @@ struct tape_ops {
 							 const char *vol_name,
 							 unsigned int attribute_id,
 							 const char *barcode_name,
-							 unsigned lockbit);
+							 mam_lockval lockbit);
 
 	/* Read-only MAM discovery/value transport. action is 0 (values) or 1
 	 * (attribute list). Return the raw SCSI response INCLUDING its four-byte
