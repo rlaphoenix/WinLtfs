@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    name: Build LTFS (WinFsp)
+    name: Build WinLtfs
     runs-on: windows-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -44,11 +44,10 @@ jobs:
           $x, $y, $z, $distance, $node = $Matches[1..5]
           if ($distance -eq '0') {
             $version = "$x.$y.$z"
-            $fileVersion = $version
           } else {
             $version = "$x.$y.$z.post$distance+$node"
-            $fileVersion = "$x.$y.$z.$distance"
           }
+          $fileVersion = "$x.$y.$z.$distance"
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
             throw "Tag must look like v1.0.0. Got '$env:GITHUB_REF_NAME', which builds as $version."
           }
@@ -56,27 +55,11 @@ jobs:
           "BUILD_FILE_VERSION=$fileVersion" >> $env:GITHUB_ENV
           "version=$version" >> $env:GITHUB_OUTPUT
 
-      - name: Set up MSYS2
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW64
-          update: true
-          install: >-
-            git
-            autoconf
-            automake
-            libtool
-            make
-            pkgconf
-            mingw-w64-x86_64-toolchain
-            mingw-w64-x86_64-libxml2
-            mingw-w64-x86_64-icu
-            mingw-w64-x86_64-pkgconf
-
-      - name: Extract WinFsp developer files
+      - name: Get WinFsp
         shell: pwsh
         run: |
-          $msi = Join-Path $env:RUNNER_TEMP 'winfsp.msi'
+          New-Item -ItemType Directory -Force -Path redist | Out-Null
+          $msi = 'redist\winfsp.msi'
           Invoke-WebRequest -Uri $env:WINFSP_MSI_URL -OutFile $msi
           $actual = (Get-FileHash $msi -Algorithm SHA256).Hash
           if ($actual -ne $env:WINFSP_MSI_SHA256) {
@@ -85,44 +68,28 @@ jobs:
 
           $extractRoot = Join-Path $env:RUNNER_TEMP 'winfsp'
           New-Item -ItemType Directory -Force -Path $extractRoot | Out-Null
-          $msiArgs = @('/a', "`"$msi`"", "TARGETDIR=`"$extractRoot`"", '/qn', '/norestart')
+          $msiArgs = @('/a', "`"$((Resolve-Path $msi).Path)`"", "TARGETDIR=`"$extractRoot`"", '/qn', '/norestart')
           $process = Start-Process msiexec.exe -Wait -PassThru -ArgumentList $msiArgs
           if ($process.ExitCode -ne 0) {
             throw "WinFsp MSI extraction failed with exit code $($process.ExitCode)."
           }
 
           $winfspRoot = Join-Path $extractRoot 'DYNAMIC'
-          $lib = Join-Path $winfspRoot 'lib\winfsp-x64.lib'
-          $dll = Join-Path $winfspRoot 'SxS\DYNAMIC\bin\winfsp-x64.dll'
-          if (-not (Test-Path $lib)) { throw "WinFsp MSI extraction did not produce '$lib'." }
-          if (-not (Test-Path $dll)) { throw "WinFsp MSI extraction did not produce '$dll'." }
-          New-Item -ItemType Directory -Force -Path (Join-Path $winfspRoot 'bin') | Out-Null
-          Copy-Item $dll (Join-Path $winfspRoot 'bin\winfsp-x64.dll') -Force
+          foreach ($file in 'inc\winfsp\winfsp.h', 'lib\winfsp-x64.lib') {
+            if (-not (Test-Path (Join-Path $winfspRoot $file))) { throw "WinFsp MSI extraction did not produce '$file'." }
+          }
           "WINFSP=$winfspRoot" >> $env:GITHUB_ENV
 
-      - name: Build + stage dist
-        shell: msys2 {0}
-        run: |
-          # WINFSP arrives as a Windows path from the previous step; setup.sh
-          # uses it with cp, so convert it to an MSYS path first.
-          export WINFSP="$(cygpath -u "$WINFSP")"
-          sed -i "s/^AC_INIT(\[LTFS\],\[[^]]*\]/AC_INIT([LTFS],[$BUILD_VERSION]/" ltfs/configure.ac
-          grep -qF "AC_INIT([LTFS],[$BUILD_VERSION]" ltfs/configure.ac || { echo "failed to stamp version into configure.ac" >&2; exit 1; }
-          ./setup.sh
-          ./build.sh all
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1 -Version $env:BUILD_VERSION -FileVersion $env:BUILD_FILE_VERSION
 
-      - name: Package portable zip and installer
+      - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path out, redist | Out-Null
+          New-Item -ItemType Directory -Force -Path out | Out-Null
           Compress-Archive -Path dist\* -DestinationPath "out\WinLtfs-v$env:BUILD_VERSION-portable.zip"
-
-          Copy-Item (Join-Path $env:RUNNER_TEMP 'winfsp.msi') 'redist\winfsp.msi' -Force
-          choco install innosetup --no-progress -y
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc" }
-          & $iscc "/DMyAppVersion=$env:BUILD_VERSION" "/DMyAppFileVersion=$env:BUILD_FILE_VERSION" '/Oout' 'installer.iss'
-          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE." }
+          Copy-Item Output\* out
 
       - name: Upload build
         uses: actions/upload-artifact@v7
