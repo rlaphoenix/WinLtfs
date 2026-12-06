@@ -815,7 +815,7 @@ int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char 
 	} else if (!strcmp(name, "ltfs.mamBarcode")) {
 		ret = _xattr_get_string(vol->mam_attr.barcode, &val, name);
 	} else if (!strcmp(name, "ltfs.volumeLockState")) {
-		pthread_mutex_lock(&vol->lockbits.lock_bitfield);
+		ltfs_mutex_lock(&vol->lockbits.lock_bitfield);
 		/* Let us update the mam attributes once. This is done for the PWE bit to get set
 		 * as we cannot update the same while setting it
 		 */
@@ -859,7 +859,7 @@ int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char 
 			sprintf(tempval, "%s", "");
 			val = strdup(tempval);
 		}
-		pthread_mutex_unlock(&vol->lockbits.lock_bitfield);
+		ltfs_mutex_unlock(&vol->lockbits.lock_bitfield);
 	} else if (! strcmp(name, "ltfs.vendor.IBM.logLevel")) {
 		ret = asprintf(&val, "%d", ltfs_log_level);
 		if (ret < 0) {
@@ -1230,12 +1230,12 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 		char *value_null_terminated = NULL, *new_value = NULL;
 
 		/* Find out if the attribute can be set and the set in the MAM*/
-		pthread_mutex_lock(&vol->lockbits.lock_bitfield);
+		ltfs_mutex_lock(&vol->lockbits.lock_bitfield);
 		if (value && size) {
 			value_null_terminated = malloc(size + 1);
 			if (! value_null_terminated) {
 				ltfsmsg(LTFS_ERR, "10001E", "_xattr_set_virtual: volume lock state");
-				pthread_mutex_unlock(&vol->lockbits.lock_bitfield);
+				ltfs_mutex_unlock(&vol->lockbits.lock_bitfield);
 				return -LTFS_NO_MEMORY;
 			}
 			memcpy(value_null_terminated, value, size);
@@ -1244,7 +1244,7 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 			ret = pathname_format(value_null_terminated, &new_value, true, true);
 			free(value_null_terminated);
 			if (ret < 0) {
-				pthread_mutex_unlock(&vol->lockbits.lock_bitfield);
+				ltfs_mutex_unlock(&vol->lockbits.lock_bitfield);
 				return ret;
 			}
 			ret = 0;
@@ -1333,12 +1333,12 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 			/* User should not be allowed to set value other than 0,1 and 3 */
 			} else {
 				ltfsmsg(LTFS_ERR, "17318E");
-				pthread_mutex_unlock(&vol->lockbits.lock_bitfield);
+				ltfs_mutex_unlock(&vol->lockbits.lock_bitfield);
 				return -1;
 			}
 		}
 		//ltfs_get_bitfield_info(vol, set_bits bits)
-		pthread_mutex_unlock(&vol->lockbits.lock_bitfield);
+		ltfs_mutex_unlock(&vol->lockbits.lock_bitfield);
 
 	} else if (! strcmp(name, "ltfs.createTime")) {
 		ret = _xattr_set_time(d, &d->creation_time, value, size, name, vol);

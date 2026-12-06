@@ -73,12 +73,11 @@ struct periodic_sync_data {
 ltfs_thread_return periodic_sync_thread(void* data)
 {
 	struct periodic_sync_data *priv = (struct periodic_sync_data *) data;
-    struct timeval now;
 
 	int ret;
 
 	ltfs_thread_mutex_lock(&priv->periodic_sync_thread_mutex);
-	while (priv->keepalive && gettimeofday(&now, NULL) == 0) {
+	while (priv->keepalive) {
 		ltfs_thread_cond_timedwait(&priv->periodic_sync_thread_cond,
 								   &priv->periodic_sync_thread_mutex,
 								   priv->period_sec);
@@ -101,7 +100,6 @@ ltfs_thread_return periodic_sync_thread(void* data)
 	ltfs_thread_mutex_unlock(&priv->periodic_sync_thread_mutex);
 
 	ltfsmsg(LTFS_DEBUG, "17064D", "Sync-by-Time");
-	ltfs_thread_exit();
 
 	return LTFS_THREAD_RC_NULL;
 }
@@ -149,7 +147,7 @@ int periodic_sync_thread_init(int sec, struct ltfs_volume *vol)
 	priv->keepalive = true;
 	priv->period_sec = sec;
 
-    ret = pthread_cond_init(&priv->periodic_sync_thread_cond, NULL);
+	ret = ltfs_thread_cond_init(&priv->periodic_sync_thread_cond);
 
 	if (ret) {
 		ltfsmsg(LTFS_ERR, "10003E", ret);
@@ -219,9 +217,9 @@ int periodic_sync_thread_signal(void *syncer_handle)
 
 	CHECK_ARG_NULL(priv, -LTFS_NULL_ARG);
 
-	pthread_mutex_lock(&priv->periodic_sync_thread_mutex);
-	pthread_cond_signal(&priv->periodic_sync_thread_cond);
-	pthread_mutex_unlock(&priv->periodic_sync_thread_mutex);
+	ltfs_mutex_lock(&priv->periodic_sync_thread_mutex);
+	ltfs_thread_cond_signal(&priv->periodic_sync_thread_cond);
+	ltfs_mutex_unlock(&priv->periodic_sync_thread_mutex);
 
 	return ret;
 }

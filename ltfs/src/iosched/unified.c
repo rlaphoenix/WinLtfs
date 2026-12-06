@@ -1144,7 +1144,6 @@ ltfs_thread_return _unified_writer_thread(void *iosched_handle)
 		}
 	}
 
-	ltfs_thread_exit();
 	return LTFS_THREAD_RC_NULL;
 }
 

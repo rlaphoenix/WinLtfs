@@ -2039,9 +2039,9 @@ int ltfs_fsops_set_write_protected(struct ltfs_volume *vol)
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
-	pthread_mutex_lock(&vol->device->read_only_flag_mutex);
+	ltfs_mutex_lock(&vol->device->read_only_flag_mutex);
 	vol->device->write_protect = 1;
-	pthread_mutex_unlock(&vol->device->read_only_flag_mutex);
+	ltfs_mutex_unlock(&vol->device->read_only_flag_mutex);
 
 	return ret;
 }

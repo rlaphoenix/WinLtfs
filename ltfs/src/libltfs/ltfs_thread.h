@@ -53,147 +53,100 @@
 extern "C" {
 #endif
 
-/* HPE: We don't have access to this file. */
+#include <stdint.h>
+#include <errno.h>
+#include <process.h>
+#include <windows.h>
 
-#include <pthread.h>
-#include <sys/time.h>
-#include <unistd.h>
+/* Every lock must be released by the thread that acquired it (an SRWLOCK requirement). */
+typedef SRWLOCK            ltfs_thread_mutex_t;
+typedef CONDITION_VARIABLE ltfs_thread_cond_t;
+typedef HANDLE             ltfs_thread_t;
+typedef unsigned           ltfs_thread_return;
 
-typedef pthread_t          ltfs_thread_t;
-typedef pthread_mutex_t    ltfs_thread_mutex_t;
-typedef pthread_attr_t     ltfs_thread_attr_t;
-typedef pthread_cond_t     ltfs_thread_cond_t;
-typedef pthread_condattr_t ltfs_thread_condattr_t;
-typedef void               *ltfs_thread_return;
-typedef void               *ltfs_thread_return_detached;
-
-#define LTFS_THREAD_RC_NULL    (NULL)
-
-enum {
-	LTFS_THREAD_CREATE_DETACHED = PTHREAD_CREATE_DETACHED,
-	LTFS_THREAD_CREATE_JOINABLE = PTHREAD_CREATE_JOINABLE
-};
+#define LTFS_THREAD_RC_NULL    (0)
 
 static inline int ltfs_thread_mutex_init(ltfs_thread_mutex_t *mutex)
 {
-	return pthread_mutex_init(mutex, NULL);
+	InitializeSRWLock(mutex);
+	return 0;
 }
 
 static inline int ltfs_thread_mutex_destroy(ltfs_thread_mutex_t *mutex)
 {
-	return pthread_mutex_destroy(mutex);
+	(void)mutex; /* SRW locks hold no resources */
+	return 0;
 }
 
 static inline int ltfs_thread_mutex_lock(ltfs_thread_mutex_t *mutex)
 {
-	return pthread_mutex_lock(mutex);
+	AcquireSRWLockExclusive(mutex);
+	return 0;
 }
 
 static inline int ltfs_thread_mutex_unlock(ltfs_thread_mutex_t *mutex)
 {
-	return pthread_mutex_unlock(mutex);
+	ReleaseSRWLockExclusive(mutex);
+	return 0;
 }
 
-static inline int ltfs_thread_mutex_trylock(ltfs_thread_mutex_t *mutex)
+static inline int ltfs_thread_cond_init(ltfs_thread_cond_t *cond)
 {
-	return pthread_mutex_trylock(mutex);
-}
-
-static inline int ltfs_thread_attr_init(ltfs_thread_attr_t *attr)
-{
-	return pthread_attr_init(attr);
-}
-
-static inline int ltfs_thread_attr_destroy(ltfs_thread_attr_t *attr)
-{
-	return pthread_attr_destroy(attr);
-}
-
-static inline int ltfs_thread_attr_setdetachstate(ltfs_thread_attr_t *attr, int detachstate)
-{
-	return pthread_attr_setdetachstate(attr, detachstate);
-}
-
-static inline int ltfs_thread_cond_broadcast(ltfs_thread_cond_t *cond)
-{
-	return pthread_cond_broadcast(cond);
-}
-
-static inline int ltfs_thread_cond_signal(ltfs_thread_cond_t *cond)
-{
-	return pthread_cond_signal(cond);
+	InitializeConditionVariable(cond);
+	return 0;
 }
 
 static inline int ltfs_thread_cond_destroy(ltfs_thread_cond_t *cond)
 {
-	return pthread_cond_destroy(cond);
+	(void)cond; /* condition variables hold no resources */
+	return 0;
 }
 
-	static inline int ltfs_thread_cond_init(ltfs_thread_cond_t *restrict cond)
+static inline int ltfs_thread_cond_signal(ltfs_thread_cond_t *cond)
 {
-	return pthread_cond_init(cond, NULL);
+	WakeConditionVariable(cond);
+	return 0;
 }
 
-static inline int ltfs_thread_cond_timedwait(ltfs_thread_cond_t *restrict cond,
-											 ltfs_thread_mutex_t *restrict mutex,
+static inline int ltfs_thread_cond_broadcast(ltfs_thread_cond_t *cond)
+{
+	WakeAllConditionVariable(cond);
+	return 0;
+}
+
+static inline int ltfs_thread_cond_wait(ltfs_thread_cond_t *cond, ltfs_thread_mutex_t *mutex)
+{
+	SleepConditionVariableSRW(cond, mutex, INFINITE, 0);
+	return 0;
+}
+
+static inline int ltfs_thread_cond_timedwait(ltfs_thread_cond_t *cond, ltfs_thread_mutex_t *mutex,
 											 const int sec)
 {
-	/* Relative wait: winpthreads times this on the tick count, so wall-clock
-	 * jumps (NTP step, manual change) can't stretch or cut it short.
-	 * pthread_condattr_setclock(CLOCK_MONOTONIC) is accepted but ignored there. */
-	struct timespec timeout = { .tv_sec = sec, .tv_nsec = 0 };
-
-	return pthread_cond_timedwait_relative_np(cond, mutex, &timeout);
-}
-
-static inline int ltfs_thread_cond_wait(ltfs_thread_cond_t *restrict cond,
-										ltfs_thread_mutex_t *restrict mutex)
-{
-	return pthread_cond_wait(cond, mutex);
+	if (!SleepConditionVariableSRW(cond, mutex, (DWORD)sec * 1000, 0))
+		return GetLastError() == ERROR_TIMEOUT ? ETIMEDOUT : EINVAL;
+	return 0;
 }
 
 static inline int ltfs_thread_create(ltfs_thread_t *thread,
 									 ltfs_thread_return (*start_routine) (void *),
 									 void *arg)
 {
-	return pthread_create(thread, NULL, start_routine, arg);
-}
-
-static inline int ltfs_thread_create_detached(ltfs_thread_t *thread,
-									 const ltfs_thread_attr_t *attr,
-									 ltfs_thread_return_detached (*start_routine) (void *),
-									 void *arg)
-{
-	return pthread_create(thread, attr, start_routine, arg);
-}
-
-static inline void ltfs_thread_exit(void)
-{
-	return pthread_exit(NULL);
-}
-
-static inline void ltfs_thread_exit_detached(void)
-{
-	return pthread_exit(NULL);
+	*thread = (HANDLE)_beginthreadex(NULL, 0, start_routine, arg, 0, NULL);
+	return *thread ? 0 : errno;
 }
 
 static inline int ltfs_thread_join(ltfs_thread_t thread)
 {
-	return pthread_join(thread, NULL);
-}
-
-static inline ltfs_thread_t ltfs_thread_self(void)
-{
-	return pthread_self();
+	WaitForSingleObject(thread, INFINITE);
+	CloseHandle(thread);
+	return 0;
 }
 
 static inline uint32_t ltfs_get_thread_id(void)
 {
-	/* winpthreads' pthread_t is an integer, not the old pthreads-win32
-	 * struct with a .p member; the id is only used as an opaque token. */
-	return (uint32_t)(uintptr_t)pthread_self();
+	return GetCurrentThreadId();
 }
-
 
 #ifdef __cplusplus
 }

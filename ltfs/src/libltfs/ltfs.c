@@ -1852,38 +1852,38 @@ int ltfs_get_tape_readonly(struct ltfs_volume *vol)
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
 	/* Find out if the volume is locked/permanently locked or locked due to write error */
-	pthread_mutex_lock(& vol->lockbits.lock_bitfield);
+	ltfs_mutex_lock(& vol->lockbits.lock_bitfield);
 	if (ltfs_find_lockbit(vol, PWE)) 
 	{
 		ltfsmsg(LTFS_INFO, "17308I");
-		pthread_mutex_unlock(& vol->lockbits.lock_bitfield);
+		ltfs_mutex_unlock(& vol->lockbits.lock_bitfield);
 		return -LTFS_VOLUME_WRITEERRLOCKED;
 	}
 	else if (ltfs_find_lockbit(vol, DPPWE)) 
 	{
 		ltfsmsg(LTFS_INFO, "17327I");
-		pthread_mutex_unlock(& vol->lockbits.lock_bitfield);
+		ltfs_mutex_unlock(& vol->lockbits.lock_bitfield);
 		return -LTFS_VOLUME_DP_WRITEERRLOCKED;
 	}
 	else if (ltfs_find_lockbit(vol, IPPWE)) 
 	{
 		ltfsmsg(LTFS_INFO, "17328I");
-		pthread_mutex_unlock(& vol->lockbits.lock_bitfield);
+		ltfs_mutex_unlock(& vol->lockbits.lock_bitfield);
 		return -LTFS_VOLUME_IP_WRITEERRLOCKED;
 	} 
 	else if (ltfs_find_lockbit(vol, LOCKED)) 
 	{
 		ltfsmsg(LTFS_INFO, "17305I");
-		pthread_mutex_unlock(& vol->lockbits.lock_bitfield);
+		ltfs_mutex_unlock(& vol->lockbits.lock_bitfield);
 		return -LTFS_VOLUME_LOCKED;
 	} 
 	else if (ltfs_find_lockbit(vol, PERM_LOCKED)) 
 	{
 		ltfsmsg(LTFS_INFO, "17309I");
-		pthread_mutex_unlock(& vol->lockbits.lock_bitfield);
+		ltfs_mutex_unlock(& vol->lockbits.lock_bitfield);
 		return -LTFS_VOLUME_PERMLOCKED;
 	}
-	pthread_mutex_unlock(& vol->lockbits.lock_bitfield);
+	ltfs_mutex_unlock(& vol->lockbits.lock_bitfield);
 
 	ret = tape_read_only(vol->device, ltfs_part_id2num(ltfs_ip_id(vol), vol));
 	if (! ret || ret == -LTFS_LESS_SPACE)
@@ -4459,9 +4459,9 @@ int ltfs_set_archivemanager_media_readonly(struct ltfs_volume *vol)
 
 	if (vol->mam_attr.appl_vendor) {
 		if (strstr(vol->mam_attr.appl_vendor, "QStar") != NULL) {
-			pthread_mutex_lock(&vol->device->read_only_flag_mutex);
+			ltfs_mutex_lock(&vol->device->read_only_flag_mutex);
 			vol->device->write_protect = 1;
-			pthread_mutex_unlock(&vol->device->read_only_flag_mutex);
+			ltfs_mutex_unlock(&vol->device->read_only_flag_mutex);
 			ret = 1;
 		}
 	}

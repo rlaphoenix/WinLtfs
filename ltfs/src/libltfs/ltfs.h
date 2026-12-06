@@ -324,7 +324,7 @@ struct dentry {
 
 struct volume_lockbits {
 	unsigned int bitfield;
-	pthread_mutex_t lock_bitfield;
+	ltfs_mutex_t lock_bitfield;
 };
 
 /*
