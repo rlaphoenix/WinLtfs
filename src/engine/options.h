@@ -39,6 +39,12 @@ void ltfs_options_free(struct ltfs_options *opts);
  */
 const char *ltfs_options_get(struct ltfs_options *opts, const char *name);
 
+/**
+ * A flag given as a pair of options, such as eject and noeject: the last one given wins.
+ * @return true for on, false for off, or fallback if neither was given.
+ */
+bool ltfs_options_flag(struct ltfs_options *opts, const char *on, const char *off, bool fallback);
+
 /** @return the first option nothing asked for, or NULL if every option was used. */
 const char *ltfs_options_unused(const struct ltfs_options *opts);
 

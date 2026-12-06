@@ -107,3 +107,20 @@ const char *ltfs_options_unused(const struct ltfs_options *opts)
 			return opts->items[i];
 	return NULL;
 }
+
+bool ltfs_options_flag(struct ltfs_options *opts, const char *on, const char *off, bool fallback)
+{
+	size_t i;
+	bool value = fallback;
+
+	for (i = 0; i < opts->count; ++i) {
+		if (! strcmp(opts->items[i], on))
+			value = true;
+		else if (! strcmp(opts->items[i], off))
+			value = false;
+		else
+			continue;
+		opts->used[i] = true;
+	}
+	return value;
+}

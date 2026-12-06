@@ -1341,6 +1341,85 @@ int ltfs_fsops_readdir(struct dentry *d, void *buf, ltfs_dir_filler filler, void
 	return ret;
 }
 
+/* Copy a dentry's attributes. The caller holds the volume lock. */
+static void _ltfs_fsops_copy_attr(struct dentry *d, struct dentry_attr *attr, struct ltfs_volume *vol)
+{
+	acquireread_mrsw(&d->meta_lock);
+	attr->size = d->isslink ? strlen(d->target) : d->size;
+	attr->alloc_size = d->realsize;
+	attr->blocksize = vol->label->blocksize;
+	attr->uid = d->uid;
+	attr->nlink = d->link_count;
+	attr->create_time = d->creation_time;
+	attr->access_time = d->access_time;
+	attr->modify_time = d->modify_time;
+	attr->change_time = d->change_time;
+	attr->backup_time = d->backup_time;
+	attr->readonly = d->readonly;
+	attr->isdir = d->isdir;
+	attr->isslink = d->isslink;
+	releaseread_mrsw(&d->meta_lock);
+}
+
+int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void *filler_priv,
+	struct ltfs_volume *vol)
+{
+	struct name_list *entry, *tmp;
+	struct {
+		struct dentry *d;
+		char *name;
+		struct dentry_attr attr;
+	} *list = NULL;
+	size_t count = 0, i;
+	int ret = 0;
+
+	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
+	CHECK_ARG_NULL(filler, -LTFS_NULL_ARG);
+	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
+
+	if (! d->isdir)
+		return -LTFS_ISFILE;
+
+	ret = ltfs_get_volume_lock(false, vol);
+	if (ret < 0)
+		return ret;
+
+	/* Take a reference on every child and copy its attributes under the locks */
+	acquireread_mrsw(&d->contents_lock);
+	if (HASH_COUNT(d->child_list) != 0) {
+		list = calloc(HASH_COUNT(d->child_list), sizeof(*list));
+		if (! list)
+			ret = -LTFS_NO_MEMORY;
+		else
+			HASH_ITER(hh, d->child_list, entry, tmp) {
+				acquirewrite_mrsw(&entry->d->meta_lock);
+				++entry->d->numhandles;
+				releasewrite_mrsw(&entry->d->meta_lock);
+				list[count].d = entry->d;
+				list[count].name = strdup(entry->d->platform_safe_name);
+				if (! list[count].name)
+					ret = -LTFS_NO_MEMORY;
+				_ltfs_fsops_copy_attr(entry->d, &list[count].attr, vol);
+				++count;
+			}
+	}
+	releaseread_mrsw(&d->contents_lock);
+	releaseread_mrsw(&vol->lock);
+
+	/* Files being written report what the I/O scheduler holds; then hand the entries out */
+	for (i = 0; i < count; ++i) {
+		if (ret == 0 && ! list[i].attr.isdir && ! list[i].attr.isslink && iosched_initialized(vol))
+			list[i].attr.size = iosched_get_filesize(list[i].d, vol);
+		if (ret == 0)
+			ret = filler(filler_priv, list[i].name, &list[i].attr);
+		fs_release_dentry(list[i].d);
+		free(list[i].name);
+	}
+	free(list);
+
+	return ret > 0 ? 0 : ret;
+}
+
 int _ltfs_fsops_read_direntry(struct dentry *d, struct ltfs_direntry *dirent,
 							  unsigned long index, bool root, struct ltfs_volume *vol)
 {

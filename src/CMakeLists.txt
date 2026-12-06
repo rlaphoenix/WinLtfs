@@ -49,6 +49,10 @@ target_compile_definitions(winltfs PRIVATE MODULE_ENGINE)
 set_target_properties(winltfs PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 target_link_libraries(winltfs PRIVATE xmllite rpcrt4 ntdll)
 
+add_executable(ltfs ltfs/main.c ltfs/fs.c ltfs/volume.c ltfs/control.c "${MODULE_RC}" "${MANIFEST}")
+target_compile_definitions(ltfs PRIVATE MODULE_LTFS)
+target_link_libraries(ltfs PRIVATE winltfs winfsp advapi32 shell32 user32)
+
 foreach(tool mkltfs ltfsck unltfs)
 	add_executable(${tool} tools/${tool}.c "${MODULE_RC}" "${MANIFEST}")
 	string(TOUPPER ${tool} upper)
@@ -56,4 +60,4 @@ foreach(tool mkltfs ltfsck unltfs)
 	target_link_libraries(${tool} PRIVATE winltfs)
 endforeach()
 
-install(TARGETS winltfs mkltfs ltfsck unltfs RUNTIME DESTINATION .)
+install(TARGETS winltfs ltfs mkltfs ltfsck unltfs RUNTIME DESTINATION .)

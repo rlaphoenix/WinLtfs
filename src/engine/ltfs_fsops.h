@@ -321,6 +321,21 @@ int ltfs_fsops_removexattr(const char *path, const char *name, ltfs_file_id *id,
 int ltfs_fsops_readdir(struct dentry *d, void *buf, ltfs_dir_filler filler, void *filler_priv,
 	struct ltfs_volume *vol);
 
+/* Callback for ltfs_fsops_readdir_attr: return 0 to continue, positive to stop, negative on error */
+typedef int (*ltfs_dir_attr_filler)(void *priv, const char *name, const struct dentry_attr *attr);
+
+/**
+ * List a directory with the attributes of each entry. The callback runs outside the engine's
+ * locks, so it may call back into the engine.
+ * @param d Directory to list.
+ * @param filler Callback invoked for each entry, with the name Windows sees.
+ * @param filler_priv Passed to the filler.
+ * @param vol LTFS volume.
+ * @return 0 on success (also when the filler stopped early), or a negative value on error.
+ */
+int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void *filler_priv,
+	struct ltfs_volume *vol);
+
 /**
  * Get an entry in the directory.
  * It does get the "." and ".." entries only when d is specified non volume root directory.
