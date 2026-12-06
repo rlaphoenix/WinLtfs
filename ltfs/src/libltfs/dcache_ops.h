@@ -51,7 +51,6 @@
 #include "ltfs.h"
 
 #include <sys/types.h>
-#include <dirent.h>
 
 enum dcache_flush_flags {
 	FLUSH_XATTRS           = 0x01, /**< Flush extended attribute to the dentry cache */

@@ -62,8 +62,6 @@
 #include <cguid.h>
 #include <shlobj.h>
 
-#include <stddef.h>
-#include <dirent.h>
 /* 
  * OSR
  * 
@@ -108,7 +106,6 @@ char *win_strerror(DWORD err, char *buf, size_t size)
 	return buf;
 }
 
-
 int _asprintf(char **strp, const char *fmt, ...)
 {
 	va_list ap;
@@ -124,19 +121,6 @@ int _asprintf(char **strp, const char *fmt, ...)
 	vsnprintf(*strp, (size_t)len + 1, fmt, ap);
 	va_end(ap);
 	return len;
-}
-
-int setenv(const char *name, const char *value, int overwrite )
-{
-	SetEnvironmentVariable( name, value );
-	return 0;
-}
-
-int unsetenv( const char *name )
-{
-	/* Fix compiler warning */
-	FreeEnvironmentStrings( (LPCH)name );
-	return 0;
 }
 
 void gen_uuid_win(char *uuid_str)
@@ -191,12 +175,6 @@ char *get_local_timezone(void)
 {
 	_tzset();
 	return _tzname[0];
-}
-
-bool get_local_daylight(void)
-{
-	_tzset();
-	return _daylight != 0;
 }
 
 /* Asks Windows rather than comparing _tzname, which is localized */
@@ -257,144 +235,6 @@ char *strtok_r(char *str, const char *delim, char **saveptr)
 	}
 
 	return start;
-}
-
-int win_ltfs_dummy(void)
-{
-	return 0;
-}
-
-struct tm *gmtime_libltfs(const time_t *timep, struct tm *result)
-{
-	FILETIME	  ft;
-	LARGE_INTEGER l;
-	SYSTEMTIME	st;
-	struct tm	 *t;
-
-	l.QuadPart = Int32x32To64(*timep, 10000000) + 116444736000000000ll;
-	ft.dwLowDateTime = l.LowPart;
-	ft.dwHighDateTime = l.HighPart;
-
-	FileTimeToSystemTime(&ft, &st);
-	result->tm_sec  = st.wSecond;
-	result->tm_min  = st.wMinute;
-	result->tm_hour = st.wHour;
-	result->tm_mday = st.wDay;
-	result->tm_mon  = st.wMonth - 1;
-	result->tm_year = st.wYear - 1900;
-	t = result;
-
-	return t;
-}
-
-/* 
- * OSR
- * 
- * Our MinGW environment has no scandir, so create one
- *  
- */
-int scandir(const char *dirp,
-		struct dirent ***namelist,
-		int (*filter)(const struct dirent *entry),
-		int (*compare)(const void* p1, const void* p2)) {
-
-	DIR *dir;
-	struct dirent* entry;
-	int entry_count = 0;
-	int i;
-	struct dirent **dirent_array;
-	struct dirent **dirent_array_old;
-	struct dirent *dirent_copy;
-	int max_items;
-
-	dir = opendir(dirp);
-
-	if (dir == NULL) {
-		return -ENOENT;
-	}
-
-	/* make a guess on how many entries we'll end up with */
-	max_items = 1024;
-	dirent_array = (struct dirent **)malloc(max_items * sizeof(struct dirent *));
-	if (dirent_array == NULL) {
-		return -ENOMEM;
-	}
-
-	entry = readdir(dir);
-	/* Keep reading until there are no more entries */
-	while (entry != NULL) {
-		/* Check with the filter if there is one */
-		if (filter == NULL || (*filter)(entry) != 0) {
-			/* A match! */
-			if (entry_count == max_items) {
-				/* Need to reallocate our return array */
-				max_items *= 2;
-				dirent_array_old = dirent_array;
-				dirent_array =
-						(struct dirent **)realloc(dirent_array,
-								max_items * sizeof(struct dirent *));
-				if (dirent_array == NULL) {
-					for (i = 0; i < entry_count; i++) {
-						free(dirent_array_old[i]);
-					}
-					free(dirent_array_old);
-					return -ENOMEM;
-				}
-			}
-
-			/* Get a copy of the dirent */
-			dirent_copy = (struct dirent *)malloc(sizeof(struct dirent));
-			if (dirent_copy == NULL) {
-				for (i = 0; i < entry_count; i++) {
-					free(dirent_array[i]);
-				}
-				free(dirent_array);
-				return -ENOMEM;
-			}
-
-			/* Add it to the list */
-			memcpy(dirent_copy, entry, offsetof(struct dirent, d_name));
-			memcpy(dirent_copy->d_name, entry->d_name, entry->d_namlen + 1);
-			dirent_array[entry_count++] = dirent_copy;
-		}
-		entry = readdir(dir);
-	}
-	closedir(dir);
-
-	if (entry_count != 0) {
-		/* Sort the entries if we have to */
-		if (compare != NULL) {
-			qsort(dirent_array, entry_count, sizeof(struct dirent *), compare);
-		}
-	}
-	*namelist = dirent_array;
-	return entry_count;
-}
-
-/**
- * 'strndup' implementation for mingw based builds. Since Mingw32 doesn't support strndup. We
- * make the calculations ourselves and use the standard strdup.
- * @param src The source string of which a duplicate has to be created.
- * @param size The number of characters that have to  be used from the 'src' to create a duplicate.
- * @return A duplicate string of the 'src' string or NULL for any failures.
- */
-char *strndup(const char *src, size_t size)
-{
-	char	*ret_buf = NULL;
-
-	/* If the requested size is less than the size of the source string, we have to allocate 'size'
-	 * amount of memory and copy the string into the return buffer.
-	 */
-	if (strlen(src) > size) {
-		if ((ret_buf = malloc(1 + size)) != NULL) {
-			memcpy(ret_buf, src, size);
-			ret_buf[size] = '\0';
-		}
-		return ret_buf;
-	}
-
-	/* Use the standard strdup for sizes equal to or greater than the size of the 'src' string. */
-	return strdup(src);
 }
 
 /*

@@ -3947,13 +3947,8 @@ int mkdir_p(const char *path, mode_t mode)
 		if (*ptr == '/')
 			*ptr = '\0';
 		if (*ptr == '\0' || last) {
-			/*
-			 * OSR
-			 *
-			 * In our MinGW environment, mkdir takes one param
-			 */
-			/* TODO: No difference in the code for the two builds. Verify this. */
-			ret = mkdir(buf, mode);
+			/* Windows directories take no POSIX mode */
+			ret = _mkdir(buf);
 
 			if (ret && errno != EEXIST) {
 				ltfsmsg(LTFS_ERR, "9014E", path, strerror(errno));

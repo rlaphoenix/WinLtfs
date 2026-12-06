@@ -188,13 +188,6 @@ struct device_data;
 		}										\
 	}while (0)
 
-/* Never returns from this macro. Send abort signal and wait to abort */
-#define KILL_MYSELF()							\
-	do{											\
-		kill(getpid(), SIGABRT);				\
-		do {sleep(1);}while(1);					\
-	}while(0)
-
 /* Callback prototype used to list directories. The function must return 0 on success
  * or a negative value on error. */
 typedef int (*ltfs_dir_filler) (void *buf, const char *name, void *priv);

@@ -91,13 +91,8 @@
 #define S_IFLNK 0120000
 #endif
 
-#if (__WORDSIZE == 64)
-#define FILEHANDLE_TO_STRUCT(fh) ((struct ltfs_file_handle *)(uint64_t)(fh))
-#define STRUCT_TO_FILEHANDLE(de) ((uint64_t)(de))
-#else
-#define FILEHANDLE_TO_STRUCT(fh) ((struct ltfs_file_handle *)(uint32_t)(fh))
-#define STRUCT_TO_FILEHANDLE(de) ((uint64_t)(uint32_t)(de))
-#endif
+#define FILEHANDLE_TO_STRUCT(fh) ((struct ltfs_file_handle *)(uintptr_t)(fh))
+#define STRUCT_TO_FILEHANDLE(de) ((uint64_t)(uintptr_t)(de))
 
 /* 
  * OSR 

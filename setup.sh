@@ -86,8 +86,7 @@ echo "==> configure"
 # -D_FILE_OFFSET_BITS=64 MUST be a command-line define so it is set before any
 # system header in every TU: modern MinGW-w64 then types off_t as off64_t
 # (64-bit). Without it off_t is a 32-bit long on Win64 and all file I/O caps at
-# 2 GiB (offset 0x80000000 wraps negative). win_util.h's late "#define
-# _FILE_OFFSET_BITS 64" lands after <sys/types.h> and is too late to matter.
+# 2 GiB (offset 0x80000000 wraps negative).
 ./configure --host=x86_64-w64-mingw32 --build=x86_64-w64-mingw32 \
     --with-winfsp="$ROOT/build/wfsp" --enable-fast \
     CFLAGS="-D_FILE_OFFSET_BITS=64 -DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00" \

@@ -330,7 +330,7 @@ int tape_device_open(struct device_data *device, const char *devname, struct tap
 		++reserve_tries;
 		ret = tape_reserve_device(device);
 		if (ret < 0)
-			sleep(1);
+			Sleep(1000);
 	}
 	if (ret < 0) {
 		/* Cannot open device: failed to reserve the device (%d) */
@@ -2436,7 +2436,7 @@ int tape_is_cartridge_loadable(struct device_data *dev)
 			break;
 		case -EDEV_BECOMING_READY:
 		case -EDEV_NOT_SELF_CONFIGURED_YET:
-			sleep(1);
+			Sleep(1000);
 			break;
 		case -EDEV_MEDIUM_MAY_BE_CHANGED:
 		case -EDEV_POR_OR_BUS_RESET:
@@ -2511,7 +2511,7 @@ make_ready:
 		if (ret == DEVICE_GOOD || ret == -EDEV_NO_MEDIUM || ret == -EDEV_DRIVER_ERROR ||
 			IS_MEDIUM_ERROR(-ret) || IS_HARDWARE_ERROR(-ret) )
 			break;
-		sleep(1);
+		Sleep(1000);
 	}
 
 	return ret;

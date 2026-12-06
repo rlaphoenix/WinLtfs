@@ -57,18 +57,10 @@
 extern "C" {
 #endif
 
-/*
- * This header used to #error if <sys/stat.h>/<sys/types.h> were included before
- * it, on the assumption that nothing pulls them in first. That no longer holds:
- * modern mingw-w64 <uchar.h> includes <wchar.h> (which includes <sys/stat.h>),
- * so any ICU header (ltfs.h pulls in unicode/utypes.h) now drags <sys/stat.h>
- * in ahead of this one. The guard is obsolete - off_t width is fixed by the
- * command-line -D_FILE_OFFSET_BITS=64, not by include order - so it is dropped.
- * The definitions below are made override-safe instead.
- */
-
-#include <sys/types.h> /* Used in struct stat definition */
-#include <unistd.h>    /* Definitions of uid_t and gid_t */
+#include <stdbool.h>
+#include <stdint.h>
+#include <sys/types.h>
+#include <unistd.h>
 /* Modern MinGW-w64 no longer defines uid_t/gid_t anywhere */
 #ifndef __UID_T_TYPE_DEFINED
 #define __UID_T_TYPE_DEFINED
@@ -80,9 +72,7 @@ typedef unsigned int gid_t;
 #include <windows.h>
 #include <ws2tcpip.h>
 #include <errno.h>
-#include <dirent.h>
 #include <direct.h>    /* _mkdir() */
-#include <sys/locking.h>
 
 #include "libltfs/ltfslogging.h"
 
@@ -108,10 +98,6 @@ typedef unsigned int gid_t;
 /* The error numbers not defined in MinGW */
 #ifndef EIDRM
 #define EIDRM      36
-#endif
-
-#ifndef EBADSLT
-#define EBADSLT    55
 #endif
 
 #ifndef ENODATA
@@ -148,34 +134,15 @@ typedef unsigned int gid_t;
 #define ENOMEDIUM  135
 #endif
 
-/* limits.h */
-#ifndef LINE_MAX
-#define LINE_MAX 2048
-#endif
-
-#ifndef HOST_NAME_MAX
-#define HOST_NAME_MAX 255
-#endif
-
 /* Definitions for xattr */
 #define XATTR_REPLACE 0x0001
 #define XATTR_CREATE  0x0002
 
-/* Definitions for LOG */
+/* Event Log severities for syslog() (winlog.c) */
 #define LOG_ERR     0
 #define LOG_WARNING 1
 #define LOG_INFO    2
 #define LOG_DEBUG   3
-#define openlog(a, b, c)           win_ltfs_dummy()
-
-/* Definitions for UUID */
-#define UUID_TEXT_SIZE 37
-
-/* IPC */
-#define IPC_PRIVATE 0
-#define IPC_RMID 0
-
-#define pipe(fd) _pipe(fd, (LINE_MAX*2), O_BINARY)
 
 /* Dynamic loading */
 #define dlopen(filename,flag) (void*)LoadLibrary(filename)
@@ -183,195 +150,11 @@ typedef unsigned int gid_t;
 #define dlsym(handle,symbol) (void*)GetProcAddress((HMODULE)(handle),(symbol))
 const char* dlerror(void);
 
-/* mkdir */
-#define mkdir(name, mode) _mkdir(name)
-
-/* strerror_r */
-#define strerror_r(errnum, buf, size) strerror_s(buf, size, errnum) ? NULL: buf
-
-/* 
- * OSR
- *
- * In our implementation, we have a real FUSE layer so we don't
- * need all of this
- *
- */
-
-#if defined(LTFS_MINGW_W64) || defined(LTFS_MINGW_W32)
-#ifndef HAVE_STRUCT_TIMESPEC
-#define HAVE_STRUCT_TIMESPEC
-#endif /* HAVE_STRUCT_TIMESPEC */
-#endif /* defined(LTFS_MINGW_W64) || defined(LTFS_MINGW_W32) */
-
-#ifdef _WIN64
-/* 
- * OSR
- *
- * In our MinGW environment we need a correctly defined
- * __WORDSIZE for 64bit builds
- *
- */
-#define __WORDSIZE 64
-#endif /* _WIN64 */
-
-/* Date/Time compatibility*/
-#if !defined(HAVE_STRUCT_TIMESPEC) && !defined(_TIMESPEC_DEFINED)
-/* To avoid re-definition in pthread.h */
-#define HAVE_STRUCT_TIMESPEC 1
-struct timespec {
-        time_t tv_sec;
-        long   tv_nsec;
-};
-#endif /* !defined(HAVE_STRUCT_TIMESPEC) && !defined(_TIMESPEC_DEFINED) */
-
 typedef int64_t	ltfs_time_t;
 struct ltfs_timespec {
 	ltfs_time_t	tv_sec;
 	long		tv_nsec;
 };
-
-/*
- * Use the system <time.h> struct tm. This used to redefine struct tm (guarded
- * by _TM_DEFINED) to add a BSD-style tm_zone member, but modern mingw-w64
- * defines struct tm unconditionally (only the file-level _INC_CORECRT_WTIME
- * guard, not _TM_DEFINED), so the redefinition now collides. The extra tm_zone
- * was only ever set to "   " on Windows and is no longer referenced.
- */
-
-/* types for block size*/
-#ifndef _BLKSIZE_T_
-#define _BLKSIZE_T_
-typedef unsigned long blksize_t;
-typedef unsigned long blkcnt_t;
-#endif /* Not _BLKSIZE_T */
-
-/* Stat compatibility*/
-/* Override the definitions in stat.h, wchar.h */
-/*
- * The structure manipulated and returned by stat and fstat.
- *
- * NOTE: If called on a directory the values in the time fields are not only
- * invalid, they will cause localtime et. al. to return NULL. And calling
- * asctime with a NULL pointer causes an Invalid Page Fault. So watch it!
- */
-struct _stat_libltfs
-{
-	_dev_t  st_dev;         /* Equivalent to drive number 0=A 1=B ... */
-	_ino_t  st_ino;         /* Always zero ? */
-	unsigned short st_mode; /* was _mode_t, gone from modern MinGW-w64 */
-	short   st_nlink;       /* Number of links. */
-	short   st_uid;         /* User: Maybe significant on NT ? */
-	short   st_gid;         /* Group: Ditto */
-	_dev_t  st_rdev;        /* Seems useless (not even filled in) */
-	_off64_t  st_size;        /* File size in bytes */
-	__time64_t  st_atime;       /* Accessed date (always 00:00 hrs local
-	 * on FAT) */
-	__time64_t  st_mtime;       /* Modified time */
-	__time64_t  st_ctime;       /* Creation time */
-	struct timespec st_atim;       /* Accessed date (always 00:00 hrs local
-	 * on FAT) */
-	struct timespec  st_mtim;       /* Modified time */
-	struct timespec  st_ctim;       /* Creation time */
-	blksize_t st_blksize;
-	blkcnt_t  st_blocks;
-};
-
-struct stat_libltfs
-{
-	dev_t   st_dev;         /* Equivalent to drive number 0=A 1=B ... */
-	ino_t   st_ino;         /* Always zero ? */
-	mode_t  st_mode;        /* See above constants */
-	short   st_nlink;       /* Number of links. */
-	short   st_uid;         /* User: Maybe significant on NT ? */
-	short   st_gid;         /* Group: Ditto */
-	dev_t   st_rdev;        /* Seems useless (not even filled in) */
-	off64_t   st_size;        /* File size in bytes */
-	__time64_t  st_atime;       /* Accessed date (always 00:00 hrs local
-	 * on FAT) */
-	__time64_t  st_mtime;       /* Modified time */
-	__time64_t  st_ctime;       /* Creation time */
-	struct timespec st_atim;       /* Accessed date (always 00:00 hrs local
-	 * on FAT) */
-	struct timespec  st_mtim;       /* Modified time */
-	struct timespec  st_ctim;       /* Creation time */
-	blksize_t st_blksize;
-	blkcnt_t  st_blocks;
-};
-
-#ifndef _STAT_DEFINED
-#define _STAT_DEFINED
-/* 
- * OSR
- *
- * In our MinGW environment we always use a 64bit stat structure
- *
- */
-struct _stat64i32 {
-	_dev_t st_dev;
-	_ino_t st_ino;
-	unsigned short st_mode;
-	short st_nlink;
-	short st_uid;
-	short st_gid;
-	_dev_t st_rdev;
-	_off_t st_size;
-	__time64_t st_atime;
-	__time64_t st_mtime;
-	__time64_t st_ctime;
-	struct timespec st_atim;       /* Accessed date (always 00:00 hrs local
-	 * on FAT) */
-	struct timespec  st_mtim;       /* Modified time */
-	struct timespec  st_ctim;       /* Creation time */
-	blksize_t st_blksize;
-	blkcnt_t  st_blocks;
-};
-
-struct _stat64 {
-	_dev_t st_dev;
-	_ino_t st_ino;
-	unsigned short st_mode;
-	short st_nlink;
-	short st_uid;
-	short st_gid;
-	_dev_t st_rdev;
-	__MINGW_EXTENSION __int64 st_size;
-	__time64_t st_atime;
-	__time64_t st_mtime;
-	__time64_t st_ctime;
-	struct timespec st_atim;       /* Accessed date (always 00:00 hrs local
-	 * on FAT) */
-	struct timespec  st_mtim;       /* Modified time */
-	struct timespec  st_ctim;       /* Creation time */
-	blksize_t st_blksize;
-	blkcnt_t  st_blocks;
-};
-#endif /* _STAT_DEFINED */
-
-int stat_libltfs(const char *_Filename,struct stat_libltfs *_Stat);
-int fstat_libltfs(int _Desc,struct stat_libltfs *_Stat);
-int wstat_libltfs(const wchar_t *_Filename,struct stat_libltfs *_Stat);
-struct tm *gmtime_libltfs(const time_t *timep, struct tm *result);
-
-/* NOTE: MinGW does not support _FILE_OFFSET_BITS mechanism
- * but fuse.h requires _FILE_OFFSET_BITS set to 64.
- */
-#define _FILE_OFFSET_BITS 64
-
-
-/* Misc utilities */
-//#define strcasestr(s1, s2) strstr((s1), (s2))  // Need to change!!
-#define MAX(a,b)    ( (a)>=(b)?(a):(b) )
-/* 
- * OSR
- *
- * The Sleep API takes milliseconds, not seconds
- *
- */
-#define sleep(a) Sleep((a) * 1000)
-/* #define fuse_opt_parse(args, data, opts, proc) windows_opt_parse(args, data, opts, proc) */
-
-/* signal */
-typedef void(*sighandler_t)(int);
 
 /* 
  * OSR
@@ -387,8 +170,6 @@ typedef void(*sighandler_t)(int);
 int _asprintf(char **strp, const char *fmt, ...);
 #define asprintf _asprintf
 
-int setenv(const char *name, const char *value, int overwrite);
-int unsetenv( const char *name );
 /* Text for a Win32 error code (GetLastError()), written into buf */
 char *win_strerror(DWORD err, char *buf, size_t size);
 void gen_uuid_win(char *uuid_str);
@@ -396,22 +177,14 @@ int get_win32_current_timespec(struct ltfs_timespec* now);
 struct tm *get_win32_localtime(const ltfs_time_t *timep);
 struct tm *get_win32_gmtime(const ltfs_time_t *timep);
 char *get_local_timezone(void);
-bool get_local_daylight();
 bool local_time_is_utc(void);
 char *strcasestr( const char* searchstr, const char* fromstr);
 
-/* 
- * OSR
- *
- * This causes a collision in our MinGW environment
- *
- */
-struct tm *gmtime_libltfs(const time_t *timep, struct tm *result);
+/* Kept over strtok_s: it also swallows the run of delimiters after each token,
+ * which config_file.c relies on when it reads the rest of a line. */
 #ifndef strtok_r
 char *strtok_r(char *str, const char *delim, char **saveptr);
 #endif /* !defined(strtok_r) */
-
-int win_ltfs_dummy(void);
 
 /*
  * Explorer drive presentation (DriveIcons registry override). The WinFsp volume
@@ -437,18 +210,6 @@ enum drive_state {
 const char *drive_state_label(enum drive_state state);
 void set_drive_presentation(const char *letter, const char *label, enum drive_state state);
 void clear_drive_presentation(const char *letter);
-
-int scandir(const char *dirp, 
-            struct dirent ***namelist,
-            int (*filter)(const struct dirent *entry),
-            int (*compare)(const void* p1, const void* p2));
-
-HANDLE shmget(int key, size_t size, int flag);
-void *shmat(HANDLE handle, void* addr, int flag);
-int shmdt(const void* addr);
-int shmctl(HANDLE handle, int cmd, void* buf);
-char *strndup(const char *src, size_t size);
-int runcommand(char *command, char **command_output, int *ret);
 
 #ifdef __cplusplus
 }

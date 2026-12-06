@@ -113,10 +113,6 @@ static inline int get_current_timespec(struct ltfs_timespec* now)
 	return ret;
 }
 
-#ifndef gmtime_r
-#define gmtime_r win_gmtime_r
-#endif /* gmtime_r */
-
 /*
  *  Time stamp functions
  */

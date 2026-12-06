@@ -61,7 +61,6 @@
 ************************************************************************************* 
 */
 
-#include <dirent.h>
 
 #include "ltfs_fuse.h"
 #include "libltfs/ltfs.h"
@@ -502,7 +501,6 @@ int main(int argc, char **argv)
 
 	/* Start up libltfs with the default logging level. User overrides are
 	 * processed later, after command line parsing. */
-	openlog("ltfs", LOG_PID, LOG_USER);
 	ret = ltfs_init(LTFS_INFO, true, true);
 	if (ret < 0) {
 		/* Failed to initialize libltfs */
