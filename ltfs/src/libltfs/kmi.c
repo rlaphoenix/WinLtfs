@@ -129,7 +129,7 @@ int kmi_destroy(struct ltfs_volume * const vol)
 bool kmi_initialized(const struct ltfs_volume * const vol)
 {
 	CHECK_ARG_NULL(vol, false);
-	return vol->kmi_handle;
+	return vol->kmi_handle != NULL;
 }
 
 /**

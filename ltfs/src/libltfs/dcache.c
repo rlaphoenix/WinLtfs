@@ -622,10 +622,10 @@ bool dcache_diskimage_is_full(struct ltfs_volume *vol)
 {
 	struct dcache_priv *priv = (struct dcache_priv *) vol ? vol->dcache_handle : NULL;
 
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(priv, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(priv->ops, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(priv->ops->diskimage_is_full, -LTFS_NULL_ARG);
+	CHECK_ARG_NULL(vol, false);
+	CHECK_ARG_NULL(priv, false);
+	CHECK_ARG_NULL(priv->ops, false);
+	CHECK_ARG_NULL(priv->ops->diskimage_is_full, false);
 
 	return priv->ops->diskimage_is_full();
 }

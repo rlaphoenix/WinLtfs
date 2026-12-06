@@ -4030,7 +4030,7 @@ bool ltfs_find_lockbit(struct ltfs_volume *vol, unsigned lockstate)
 	bool bitstate = FALSE;
 	unsigned bitfield = 0x00;
 
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
+	CHECK_ARG_NULL(vol, false);
 
 	bitfield = vol->lockbits.bitfield;
 
