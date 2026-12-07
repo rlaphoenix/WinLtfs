@@ -10,6 +10,10 @@
 #define MyAppPublisher  "rlaphoenix"
 #define MyAppURL        "https://github.com/rlaphoenix/WinLtfs"
 #define WinFspMsi       "winfsp.msi"
+; build.ps1 holds the WinFsp pin and passes its version
+#ifndef WinFspMajor
+  #error Build with build.ps1, which passes WinFspMajor and WinFspMinor
+#endif
 #define WinFspUpgradeCode "{5466A3D8-3AA1-4240-B6A0-3A051940A3EC}"
 #define EnvKey          "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"
 #define EventSourceKey  "SYSTEM\CurrentControlSet\Services\EventLog\Application\WinLtfs"
@@ -82,7 +86,7 @@ var
 
 function WinFspNeeded: Boolean;
 begin
-  Result := not IsMsiProductInstalled('{#WinFspUpgradeCode}', PackVersionComponents(2, 2, 0, 0));
+  Result := not IsMsiProductInstalled('{#WinFspUpgradeCode}', PackVersionComponents({#WinFspMajor}, {#WinFspMinor}, 0, 0));
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

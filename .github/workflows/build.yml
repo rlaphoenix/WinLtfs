@@ -18,10 +18,6 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
 
-    env:
-      WINFSP_MSI_URL: https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi
-      WINFSP_MSI_SHA256: 36CE01F9EEDBBE6842B7FB4BEDC79D7D4F71983E8ACEB6877B46A07B331C7E19
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -50,31 +46,6 @@ jobs:
           "BUILD_VERSION=$version" >> $env:GITHUB_ENV
           "BUILD_FILE_VERSION=$fileVersion" >> $env:GITHUB_ENV
           "version=$version" >> $env:GITHUB_OUTPUT
-
-      - name: Get WinFsp
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path redist | Out-Null
-          $msi = 'redist\winfsp.msi'
-          Invoke-WebRequest -Uri $env:WINFSP_MSI_URL -OutFile $msi
-          $actual = (Get-FileHash $msi -Algorithm SHA256).Hash
-          if ($actual -ne $env:WINFSP_MSI_SHA256) {
-            throw "WinFsp MSI SHA256 mismatch: got $actual, expected $env:WINFSP_MSI_SHA256"
-          }
-
-          $extractRoot = Join-Path $env:RUNNER_TEMP 'winfsp'
-          New-Item -ItemType Directory -Force -Path $extractRoot | Out-Null
-          $msiArgs = @('/a', "`"$((Resolve-Path $msi).Path)`"", "TARGETDIR=`"$extractRoot`"", '/qn', '/norestart')
-          $process = Start-Process msiexec.exe -Wait -PassThru -ArgumentList $msiArgs
-          if ($process.ExitCode -ne 0) {
-            throw "WinFsp MSI extraction failed with exit code $($process.ExitCode)."
-          }
-
-          $winfspRoot = Join-Path $extractRoot 'DYNAMIC'
-          foreach ($file in 'inc\winfsp\winfsp.h', 'lib\winfsp-x64.lib') {
-            if (-not (Test-Path (Join-Path $winfspRoot $file))) { throw "WinFsp MSI extraction did not produce '$file'." }
-          }
-          "WINFSP=$winfspRoot" >> $env:GITHUB_ENV
 
       - name: Build
         shell: pwsh

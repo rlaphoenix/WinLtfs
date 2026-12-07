@@ -571,7 +571,9 @@ ltfs.exe T: -o tape_backend=file -o devname=C:\faketape -o sync_type=close
 
 1. **Visual Studio 2022 or newer**, or its Build Tools, with *Desktop development with C++*
    (the Microsoft C compiler, the Windows SDK, CMake and Ninja).
-2. **WinFsp** with the *Developer* feature: <https://winfsp.dev>.
+2. **WinFsp** (<https://winfsp.dev>), to mount. Building does not need it installed: without
+   its *Developer* feature, `build.ps1` takes the headers and library from the WinFsp installer
+   it bundles, and CMake keeps using them afterwards.
 3. **Inno Setup 6**, for the installer: `winget install JRSoftware.InnoSetup`.
 
 ### Building

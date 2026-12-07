@@ -17,9 +17,12 @@ $DistDir   = Join-Path $Root 'dist'
 $RedistDir = Join-Path $Root 'redist'
 $OutputDir = Join-Path $Root 'Output'
 
+# The one WinFsp pin: the installer bundles this MSI, the build extracts its SDK when WinFsp
+# is not installed, and setup installs it when the installed WinFsp is older than this version.
 $WinFsp = @{
-    Url    = 'https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi'
-    Sha256 = '36CE01F9EEDBBE6842B7FB4BEDC79D7D4F71983E8ACEB6877B46A07B331C7E19'
+    Version = [version]'2.2'
+    Url     = 'https://github.com/winfsp/winfsp/releases/download/v2.2/winfsp-2.2.26323.msi'
+    Sha256  = '36CE01F9EEDBBE6842B7FB4BEDC79D7D4F71983E8ACEB6877B46A07B331C7E19'
 }
 
 function Step($m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
@@ -64,6 +67,26 @@ function Get-WinFspMsi {
     if ($actual -ne $WinFsp.Sha256) { throw "SHA256 mismatch for $msi`: got $actual, expected $($WinFsp.Sha256)." }
 }
 
+# Headers and import library: $env:WINFSP, an installed WinFsp, or the pinned MSI extracted
+function Find-WinFspSdk {
+    $header = 'inc\winfsp\winfsp.h'
+    if ($env:WINFSP -and (Test-Path (Join-Path $env:WINFSP $header))) { return }
+    $installed = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\WinFsp' -ErrorAction SilentlyContinue).InstallDir
+    if ($installed -and (Test-Path (Join-Path $installed $header))) { return }
+
+    Get-WinFspMsi
+    $extract = Join-Path $Root 'build\winfsp'
+    $sdk = Join-Path $extract 'DYNAMIC'
+    if (-not (Test-Path (Join-Path $sdk $header))) {
+        Info 'extracting the WinFsp SDK'
+        $msiArgs = @('/a', "`"$(Join-Path $RedistDir 'winfsp.msi')`"", "TARGETDIR=`"$extract`"", '/qn', '/norestart')
+        $process = Start-Process msiexec.exe -Wait -PassThru -ArgumentList $msiArgs
+        if ($process.ExitCode -ne 0) { throw "WinFsp MSI extraction failed with exit code $($process.ExitCode)." }
+        if (-not (Test-Path (Join-Path $sdk $header))) { throw "WinFsp MSI extraction did not produce $header." }
+    }
+    $env:WINFSP = $sdk
+}
+
 if (-not $Version) {
     $Version = (Select-String -Path (Join-Path $Root 'CMakeLists.txt') -Pattern '^project\(WinLtfs VERSION (\S+)').Matches[0].Groups[1].Value
 }
@@ -76,6 +99,7 @@ $sw = [System.Diagnostics.Stopwatch]::StartNew()
 
 Step "Building WinLtfs $Version"
 Enter-DevShell
+Find-WinFspSdk
 Push-Location $Root
 try {
     Invoke-Tool cmake @('--preset', $Preset, "-DWINLTFS_VERSION=$Version", "-DWINLTFS_FILE_VERSION=$FileVersion")
@@ -91,7 +115,8 @@ try {
         Step 'Building installer'
         $iscc = Find-Iscc
         Get-WinFspMsi
-        Invoke-Tool $iscc @('/Q', "/DMyAppVersion=$Version", "/DMyAppFileVersion=$FileVersion", (Join-Path $Root 'installer.iss'))
+        Invoke-Tool $iscc @('/Q', "/DMyAppVersion=$Version", "/DMyAppFileVersion=$FileVersion",
+            "/DWinFspMajor=$($WinFsp.Version.Major)", "/DWinFspMinor=$($WinFsp.Version.Minor)", (Join-Path $Root 'installer.iss'))
     }
 } finally {
     Pop-Location
