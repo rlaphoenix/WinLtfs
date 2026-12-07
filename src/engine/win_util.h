@@ -62,7 +62,7 @@ int ltfs_vasprintf(char **out, const char *fmt, va_list ap);
 char *win_strerror(DWORD err, char *buf, size_t size);
 
 /* New random UUID in its 36-character text form; out must hold 37 bytes. */
-void gen_uuid_win(char *out);
+int gen_uuid_win(char *out);
 
 /* Wide <-> UTF-8 conversions into newly allocated strings; NULL on failure. */
 wchar_t *utf8_to_wide(const char *s);

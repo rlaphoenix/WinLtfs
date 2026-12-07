@@ -2650,7 +2650,9 @@ int ltfs_format_tape(struct ltfs_volume *vol)
 	}
 
 	/* Set up the label: generate UUID and format time */
-	gen_uuid_win(vol->label->vol_uuid);
+	ret = gen_uuid_win(vol->label->vol_uuid);
+	if (ret < 0)
+		return ret;
 	get_current_timespec(&vol->label->format_time);
 
 	/* Duplicate creator */

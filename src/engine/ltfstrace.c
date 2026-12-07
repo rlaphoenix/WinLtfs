@@ -725,7 +725,6 @@ int ltfs_trace_dump(char *fname)
 	int ret = 0;
 	FILE *fd;
 	char *path;
-	size_t written;
 
 	if(trace_enable == false)
 		return 0;
@@ -801,43 +800,46 @@ int ltfs_trace_dump(char *fname)
 			trc_header->header_size + req_header->header_size + fn_trc_header->header_size;
 
 		/* Write headers */
-		written = fwrite(trc_header, 1, sizeof(struct trace_header), fd);
-		written = fwrite(req_header, 1, sizeof(struct request_header), fd);
+		fwrite(trc_header, 1, sizeof(struct trace_header), fd);
+		fwrite(req_header, 1, sizeof(struct request_header), fd);
 
 		/* Write request trace data */
 		ltfs_mutex_lock(&req_trace->req_trace_lock);
-		written = fwrite(req_trace->entries, 1, REQ_TRACE_SIZE, fd);
+		fwrite(req_trace->entries, 1, REQ_TRACE_SIZE, fd);
 		ltfs_mutex_unlock(&req_trace->req_trace_lock);
 
 		/* Write function trace header */
-		written = fwrite(&fn_trc_header->header_size, 1, sizeof(uint32_t), fd);
-		written = fwrite(&fn_trc_header->num_of_fn_trace, 1, sizeof(uint32_t), fd);
+		fwrite(&fn_trc_header->header_size, 1, sizeof(uint32_t), fd);
+		fwrite(&fn_trc_header->num_of_fn_trace, 1, sizeof(uint32_t), fd);
 		for (unsigned int i=0; i<n; i++)
-			written = fwrite(&fn_trc_header->req_t_desc[i], 1, sizeof(struct function_trace_descriptor), fd);
-		written = fwrite(&fn_trc_header->crc, 1, sizeof(uint32_t), fd);
+			fwrite(&fn_trc_header->req_t_desc[i], 1, sizeof(struct function_trace_descriptor), fd);
+		fwrite(&fn_trc_header->crc, 1, sizeof(uint32_t), fd);
 		free(fn_trc_header->req_t_desc);
 		fn_trc_header->req_t_desc = NULL;
 
 		/* Write function trace data */
 		for (fsitem=fs_tr_list; fsitem != NULL; fsitem=fsitem->hh.next) {
 			acquireread_mrsw(&fsitem->fn_entry->trace_lock);
-			written = fwrite(fsitem->fn_entry->entries, 1, FS_FN_TRACE_SIZE, fd);
+			fwrite(fsitem->fn_entry->entries, 1, FS_FN_TRACE_SIZE, fd);
 			releaseread_mrsw(&fsitem->fn_entry->trace_lock);
 		}
 		for (admitem=admin_tr_list; admitem != NULL; admitem=admitem->hh.next) {
 			acquireread_mrsw(&admitem->fn_entry->trace_lock);
-			written = fwrite(admitem->fn_entry->entries, 1, ADMIN_FN_TRACE_SIZE, fd);
+			fwrite(admitem->fn_entry->entries, 1, ADMIN_FN_TRACE_SIZE, fd);
 			releaseread_mrsw(&admitem->fn_entry->trace_lock);
 		}
 		TAILQ_FOREACH (tailq_item, acomp, list) {
 			acquireread_mrsw(&tailq_item->fn_entry->trace_lock);
-			written = fwrite(tailq_item->fn_entry->entries, 1, ADMIN_FN_TRACE_SIZE, fd);
+			fwrite(tailq_item->fn_entry->entries, 1, ADMIN_FN_TRACE_SIZE, fd);
 			releaseread_mrsw(&tailq_item->fn_entry->trace_lock);
 		}
 	}
-	fclose(fd);
+	/* stdio errors are sticky: one check covers every write */
+	bool failed = ferror(fd) != 0;
+	if (fclose(fd) != 0)
+		failed = true;
 
-	return 0;
+	return failed ? -LTFS_FILE_ERR : 0;
 }
 
 int ltfs_get_trace_status(char **val)

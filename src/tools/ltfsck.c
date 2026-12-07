@@ -874,6 +874,10 @@ void _add_to_file_list(struct file_list *head, char *file_name)
     }
 
     current->next = calloc(1, sizeof(struct file_list));
+    if (! current->next) {
+        ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
+        return;
+    }
     current->open_file_name = file_name;
     current->next->next = NULL;
    
@@ -931,6 +935,11 @@ struct index_info * _make_new_index(struct ltfs_volume *vol)
 	} 
 
     new->open_files = calloc(1, sizeof(struct file_list));
+    if (! new->open_files) {
+        ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
+        free(new);
+        return NULL;
+    }
     new->open_files->next = NULL;
     new->open_files->open_file_name = "BlAnKfIle987654321";
     new->num_of_open_files = 0;

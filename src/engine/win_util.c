@@ -32,6 +32,7 @@
 
 #include "engine/win_util.h"
 #include "engine/ltfslogging.h"
+#include "engine/ltfs_error.h"
 
 #include <rpc.h>
 #include <stdio.h>
@@ -76,15 +77,17 @@ char *win_strerror(DWORD err, char *buf, size_t size)
 	return buf;
 }
 
-void gen_uuid_win(char *out)
+/* A new random UUID as 36 characters and a terminator */
+int gen_uuid_win(char *out)
 {
 	UUID id;
 	RPC_CSTR str;
 
-	UuidCreate(&id);
-	UuidToStringA(&id, &str);
+	if (UuidCreate(&id) != RPC_S_OK || UuidToStringA(&id, &str) != RPC_S_OK)
+		return -LTFS_NO_MEMORY;
 	memcpy(out, str, 37);
 	RpcStringFreeA(&str);
+	return 0;
 }
 
 wchar_t *utf8_to_wide(const char *s)
