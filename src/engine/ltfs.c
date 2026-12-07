@@ -4294,18 +4294,20 @@ int ltfs_mount_latest_index_either_partition(struct ltfs_volume *vol)
 
 	/* look for index files in the index partition*/
 	ret = ltfs_seek_index(vol->label->partid_ip, &ip_eod, &ip_endofidx, &ip_fm_after, &ip_blocks_after, false, vol);
-	ip_have_index = (ret == 0);
+	/* Each read replaces vol->index: keep only the generation */
+	ip_have_index = (ret == 0 && vol->index);
 	if (ip_have_index) {
 		ipgen = vol->index->generation;
-		vol->index = NULL;
+		ltfs_index_free(&vol->index);
 	}
 
 	/* Look for index files in data partition */
 	ret = ltfs_seek_index(vol->label->partid_dp, &dp_eod, &dp_endofidx, &dp_fm_after, &dp_blocks_after, false, vol);
-	dp_have_index = (ret == 0);
+	/* Each read replaces vol->index: keep only the generation */
+	dp_have_index = (ret == 0 && vol->index);
 	if (dp_have_index) {
 		dpgen = vol->index->generation;
-		vol->index = NULL;
+		ltfs_index_free(&vol->index);
 	}
 
 	/* If index is not found in either partition we need to return from here */
