@@ -618,6 +618,8 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
 		else {
 			ltfsmsg(LTFS_ERR, "11320E", "ltfs_fsops_rename", ret);
 			releasewrite_mrsw(&todentry->meta_lock);
+			if (ret == 0)
+				ret = -LTFS_NO_DENTRY;
 			goto out_unlock;
 		}
 		if (! todir->isdir)
@@ -642,6 +644,8 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
 	else {
 		ltfsmsg(LTFS_ERR, "11320E", "ltfs_fsops_rename", ret);
 		releasewrite_mrsw(&fromdentry->meta_lock);
+		if (ret == 0)
+			ret = -LTFS_NO_DENTRY;
 		goto out_unlock;
 	}
 
@@ -667,6 +671,8 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
 		free(fromdentry->platform_safe_name);
 	fromdentry->name = to_filename_copy;
 	fromdentry->platform_safe_name = to_filename_copy2;
+	/* fromdentry owns the new names now */
+	to_filename_copy = to_filename_copy2 = nullptr;
 	fromdentry->matches_name_criteria = index_criteria_match(fromdentry, vol);
 
 	/* Add fromdentry to new directory */
