@@ -12,7 +12,8 @@
 *.dll
 *.msi
 
-# Editors
+# Editors and clangd
+/.cache/
 .vs/
 .vscode/
 *~
