@@ -47,53 +47,52 @@
 #ifndef __LTFS_ENDIAN_H__
 #define __LTFS_ENDIAN_H__
 
-/* Windows is always little-endian, so converting to or from big endian is a byte swap */
+/*
+ * Big-endian loads and stores for on-tape and SCSI fields. Windows is always little-endian,
+ * so each is a byte swap; memcpy keeps unaligned buffers well defined and compiles to a
+ * single move.
+ */
 #include <stdint.h>
 #include <stdlib.h>  /* _byteswap_ushort, _byteswap_ulong, _byteswap_uint64 */
+#include <string.h>
 
-/**
- * Convert a uint64_t value (src) to big endian and store it in the 8-byte buffer
- * pointed to by dest.
- */
-#define ltfs_u64tobe(dest, src) \
-	do { \
-		*((uint64_t *)(dest)) = _byteswap_uint64((src)); \
-	} while (0)
+static inline void ltfs_u64tobe(void *dest, uint64_t src)
+{
+	src = _byteswap_uint64(src);
+	memcpy(dest, &src, sizeof(src));
+}
 
-/**
- * Convert a uint32_t value (src) to big endian and store it in the 4-byte buffer
- * pointed to by dest.
- */
-#define ltfs_u32tobe(dest, src) \
-	do { \
-		*((uint32_t *)(dest)) = _byteswap_ulong((src)); \
-	} while (0)
+static inline void ltfs_u32tobe(void *dest, uint32_t src)
+{
+	src = _byteswap_ulong(src);
+	memcpy(dest, &src, sizeof(src));
+}
 
-/**
- * Convert a uint16_t value (src) to big endian and store it in the 2-byte buffer
- * pointed to by dest.
- */
-#define ltfs_u16tobe(dest, src) \
-	do { \
-		*((uint16_t *)(dest)) = _byteswap_ushort((src)); \
-	} while (0)
+static inline void ltfs_u16tobe(void *dest, uint16_t src)
+{
+	src = _byteswap_ushort(src);
+	memcpy(dest, &src, sizeof(src));
+}
 
-/**
- * Convert a big endian 64-bit unsigned integer (pointed to by buf)
- * to a uint64_t in local byte order.
- */
-#define ltfs_betou64(buf) _byteswap_uint64(*((uint64_t *)(buf)))
+static inline uint64_t ltfs_betou64(const void *buf)
+{
+	uint64_t v;
+	memcpy(&v, buf, sizeof(v));
+	return _byteswap_uint64(v);
+}
 
-/**
- * Convert a big endian 32-bit unsigned integer (pointed to by buf)
- * to a uint32_t in local byte order.
- */
-#define ltfs_betou32(buf) _byteswap_ulong(*((uint32_t *)(buf)))
+static inline uint32_t ltfs_betou32(const void *buf)
+{
+	uint32_t v;
+	memcpy(&v, buf, sizeof(v));
+	return _byteswap_ulong(v);
+}
 
-/**
- * Convert a big endian 16-bit unsigned integer (pointed to by buf)
- * to a uint16_t in local byte order.
- */
-#define ltfs_betou16(buf) _byteswap_ushort(*((uint16_t *)(buf)))
+static inline uint16_t ltfs_betou16(const void *buf)
+{
+	uint16_t v;
+	memcpy(&v, buf, sizeof(v));
+	return _byteswap_ushort(v);
+}
 
 #endif /* __LTFS_ENDIAN_H__ */

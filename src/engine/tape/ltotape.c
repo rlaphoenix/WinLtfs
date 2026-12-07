@@ -41,6 +41,7 @@
 // Need to get these two first because of varying dependencies on different platforms..
 #include "engine/tape/ltotape.h"
 #include "engine/tape/ltotape_diag.h"
+#include "engine/ltfs_endian.h"
 
 #include <inttypes.h>
 #include <string.h>
@@ -2001,15 +2002,8 @@ int ltotape_allow_overwrite(void *device, const struct tc_position pos)
     sio->cdb[0] = CMDallow_overwrite;
     sio->cdb[1] = 0; // Reserved
     sio->cdb[2] = 1; // Allow overwrite at current position
-    sio->cdb[3] = pos.partition;
-    sio->cdb[4] = (pos.block & 0xFF00000000000000) >> 56;
-  	sio->cdb[5] = (pos.block & 0xFF000000000000) >> 48;
-  	sio->cdb[6] = (pos.block & 0xFF0000000000) >> 40;
-  	sio->cdb[7] = (pos.block & 0xFF00000000) >> 32;
-  	sio->cdb[8] = (pos.block & 0xFF000000) >> 24;
-  	sio->cdb[9] = (pos.block & 0xFF0000) >> 16;
-  	sio->cdb[10] = (pos.block & 0xFF00) >> 8;
-  	sio->cdb[11] = (pos.block & 0xFF);
+    sio->cdb[3] = (unsigned char) pos.partition;
+    ltfs_u64tobe(sio->cdb + 4, pos.block);
     sio->cdb[12] = 0; // Reserved
     sio->cdb[13] = 0; // Reserved
     sio->cdb[14] = 0; // Reserved
