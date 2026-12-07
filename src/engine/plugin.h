@@ -63,18 +63,18 @@ struct libltfs_plugin {
  * @param name The name of the backend, such as "ltotape".
  * @return 0 on success or a negative value if there is no such backend.
  */
-int plugin_load(struct libltfs_plugin *pl, const char *type, const char *name);
+LTFS_API int plugin_load(struct libltfs_plugin *pl, const char *type, const char *name);
 
 /**
  * Release a backend found with @plugin_load.
  * @param pl Plugin to release.
  */
-void plugin_unload(struct libltfs_plugin *pl);
+LTFS_API void plugin_unload(struct libltfs_plugin *pl);
 
 /**
  * Show the options of the backends of a type.
  * @param type Backend type: "kmi" or "driver".
  */
-void plugin_usage(const char *progname, const char *type);
+LTFS_API void plugin_usage(const char *progname, const char *type);
 
 #endif /* __PLUGIN_H__ */

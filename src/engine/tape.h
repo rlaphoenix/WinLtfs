@@ -110,7 +110,7 @@ void tape_device_free(struct device_data **device, void * const kmi_handle, bool
 
 int tape_device_open(struct device_data *dev, const char *devname, struct tape_ops *ops,
 	void * const kmi_handle);
-struct tape_ops *tape_profiler_ops(struct tape_ops *ops);
+LTFS_API struct tape_ops *tape_profiler_ops(struct tape_ops *ops);
 
 void _tape_device_close(struct device_data *device, void * const kmi_handle,
 						bool skip_aom_setting, bool force_release);
@@ -120,34 +120,34 @@ int tape_reserve_device(struct device_data *dev);
 void tape_release_device(struct device_data *dev);
 const char *tape_default_device_name(struct tape_ops *ops);
 
-int tape_load_tape(struct device_data *dev, void * const kmi_handle);
-int tape_unload_tape(struct device_data *dev);
+LTFS_API int tape_load_tape(struct device_data *dev, void * const kmi_handle);
+LTFS_API int tape_unload_tape(struct device_data *dev);
 int tape_prevent_medium_removal(struct device_data *dev);
 void tape_allow_medium_removal(struct device_data *dev, bool force_release);
 int tape_test_unit_ready(struct device_data *dev);
 
-int tape_device_lock(struct device_data *dev);
-int tape_device_unlock(struct device_data *dev);
-int tape_start_fence(struct device_data *dev);
+LTFS_API int tape_device_lock(struct device_data *dev);
+LTFS_API int tape_device_unlock(struct device_data *dev);
+LTFS_API int tape_start_fence(struct device_data *dev);
 int tape_release_fence(struct device_data *dev);
 
 int tape_get_capacity(struct device_data *dev, struct tc_remaining_cap *cap);
 int tape_set_compression(struct device_data *dev, bool use_compression);
 int tape_get_append_position(struct device_data *dev, tape_partition_t prt, tape_block_t *pos);
-int tape_set_append_position(struct device_data *dev, tape_partition_t prt, tape_block_t block);
+LTFS_API int tape_set_append_position(struct device_data *dev, tape_partition_t prt, tape_block_t block);
 int tape_get_max_blocksize(struct device_data *dev, unsigned int *size);
-int tape_read_only(struct device_data *dev, tape_partition_t partition);
-int tape_logically_read_only(struct device_data *dev);
+LTFS_API int tape_read_only(struct device_data *dev, tape_partition_t partition);
+LTFS_API int tape_logically_read_only(struct device_data *dev);
 int tape_force_read_only(struct device_data *dev);
 
 int tape_rewind(struct device_data *dev);
 int tape_get_position(struct device_data *dev, struct tc_position *pos);
 
-int tape_seek(struct device_data *dev, struct tc_position *pos);
+LTFS_API int tape_seek(struct device_data *dev, struct tc_position *pos);
 int tape_seek_eod(struct device_data *dev, tape_partition_t partition);
 int tape_seek_append_position(struct device_data *dev, tape_partition_t prt, bool unlock_write);
 
-int tape_spacefm(struct device_data *dev, int count);
+LTFS_API int tape_spacefm(struct device_data *dev, int count);
 ptrdiff_t tape_read(struct device_data *dev, char *buf, size_t count, const bool unusual_size,
 	void * const kmi_handle);
 
@@ -155,9 +155,9 @@ int tape_erase(struct device_data *dev, bool long_erase);
 int tape_reset_capacity(struct device_data *dev);
 int tape_format(struct device_data *dev, tape_partition_t index_part, const char *vol_name, const char *barcode_name,
 		const char *vol_mam_uuid);
-int tape_unformat(struct device_data *dev);
+LTFS_API int tape_unformat(struct device_data *dev);
 ptrdiff_t tape_write(struct device_data *dev, const char *buf, size_t count, bool is_index_part, bool ignore_less, bool ignore_nospc); // HPE MD added is_index_part
-int tape_write_filemark(struct device_data *dev, uint8_t count, bool ignore_less, bool ignore_nospc, bool immed);
+LTFS_API int tape_write_filemark(struct device_data *dev, uint8_t count, bool ignore_less, bool ignore_nospc, bool immed);
 
 int tape_get_volume_change_reference(struct device_data *dev, uint64_t *vwj);
 int tape_get_cart_coherency(struct device_data *dev, const tape_partition_t part,
@@ -170,9 +170,9 @@ int tape_recover_eod_status(struct device_data *dev, void * const kmi_handle);
 void tape_print_help_message(const char*progname, struct tape_ops *ops);
 int tape_parse_opts(struct device_data *dev, void *opt_args);
 
-int tape_check_unformat_ok(struct device_data *dev);
+LTFS_API int tape_check_unformat_ok(struct device_data *dev);
 int tape_get_ewstate (struct device_data *dev);
-int tape_set_ewstate (struct device_data *dev, int ewstate);
+LTFS_API int tape_set_ewstate (struct device_data *dev, int ewstate);
 int tape_remove_ewstate (struct device_data *dev);
 
 
@@ -193,20 +193,20 @@ int tape_get_append_only_mode_setting(struct device_data *dev, bool *enabled);
 int tape_is_cartridge_loadable(struct device_data *dev);
 int tape_wait_device_ready(struct device_data *dev, void * const kmi_handle);
 int tape_set_key(struct device_data *dev, const unsigned char *keyalias, const unsigned char *key);
-int tape_clear_key(struct device_data *device, void * const kmi_handle);
+LTFS_API int tape_clear_key(struct device_data *device, void * const kmi_handle);
 int tape_get_keyalias(struct device_data *dev, unsigned char **keyalias);
 int tape_takedump_drive(struct device_data *dev);
 const char *tape_get_media_encrypted(struct device_data *dev);
 const char *tape_get_drive_encryption_state(struct device_data *dev);
 const char *tape_get_drive_encryption_method(struct device_data *dev);
-int tape_get_worm_status(struct device_data *dev, bool *is_worm);
+LTFS_API int tape_get_worm_status(struct device_data *dev, bool *is_worm);
 int tape_get_physically_write_protected(struct device_data *dev);
 
 int tape_get_MAMattributes(struct device_data *dev, unsigned int attribute_id, const tape_partition_t part,
 		struct tc_mam_attr *mam_attr);
-int tape_update_mam_attributes(struct device_data *device,
+LTFS_API int tape_update_mam_attributes(struct device_data *device,
 		const char *vol_name, unsigned int attribute_id, const char *barcode_name, mam_lockval lockbit);
-int tape_get_MAM_AMVALattributes(struct device_data *dev, const tape_partition_t part, bool quiet,
+LTFS_API int tape_get_MAM_AMVALattributes(struct device_data *dev, const tape_partition_t part, bool quiet,
 		struct tc_mam_attr *mam_attr);
 
 #ifdef __cplusplus

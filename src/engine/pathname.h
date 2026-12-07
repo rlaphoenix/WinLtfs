@@ -72,7 +72,7 @@ extern "C" {
 #include <stdbool.h>
 #include <wchar.h>
 
-int pathname_format(const char *name, char **new_name, bool validate, bool allow_slash);
+LTFS_API int pathname_format(const char *name, char **new_name, bool validate, bool allow_slash);
 int pathname_prepare_caseless(const char *name, wchar_t **new_name, bool use_nfc);
 int pathname_caseless_key(const char *name, char **key);
 int pathname_normalize(const char *name, char **new_name);

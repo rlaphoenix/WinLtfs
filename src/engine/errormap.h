@@ -54,6 +54,6 @@
 
 /** Map a libltfs, device or errno-style error code (zero or negative) to the NTSTATUS
  * a Windows file system returns for it. Success and positive values map to STATUS_SUCCESS. */
-NTSTATUS errormap_ntstatus(int val);
+LTFS_API NTSTATUS errormap_ntstatus(int val);
 
 #endif /* errormap_h__ */

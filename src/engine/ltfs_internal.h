@@ -61,7 +61,7 @@
 
 int ltfs_index_alloc(struct ltfs_index **index, struct ltfs_volume *vol);
 
-void _ltfs_index_free(bool force, struct ltfs_index **index);
+LTFS_API void _ltfs_index_free(bool force, struct ltfs_index **index);
 #define ltfs_index_free(idx)					\
 	_ltfs_index_free(false, idx)
 #define ltfs_index_free_force(idx)				\

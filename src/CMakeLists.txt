@@ -55,7 +55,6 @@ add_library(winltfs SHARED
 	"${EVENTLOG_DIR}/eventlog.rc")
 target_compile_definitions(winltfs PRIVATE MODULE_ENGINE)
 target_include_directories(winltfs PRIVATE "${EVENTLOG_DIR}")
-set_target_properties(winltfs PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 target_link_libraries(winltfs PRIVATE xmllite rpcrt4 ntdll)
 
 add_executable(ltfs ltfs/main.c ltfs/fs.c ltfs/volume.c ltfs/control.c "${MODULE_RC}" "${MANIFEST}")

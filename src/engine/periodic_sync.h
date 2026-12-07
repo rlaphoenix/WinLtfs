@@ -53,9 +53,9 @@
 extern "C" {
 #endif
 
-int periodic_sync_thread_init(int sec, struct ltfs_volume *vol);
-int periodic_sync_thread_destroy(struct ltfs_volume *vol);
-bool periodic_sync_thread_initialized(struct ltfs_volume *vol);
+LTFS_API int periodic_sync_thread_init(int sec, struct ltfs_volume *vol);
+LTFS_API int periodic_sync_thread_destroy(struct ltfs_volume *vol);
+LTFS_API bool periodic_sync_thread_initialized(struct ltfs_volume *vol);
 int periodic_sync_thread_signal(void *syncer_handle);
 
 #ifdef __cplusplus

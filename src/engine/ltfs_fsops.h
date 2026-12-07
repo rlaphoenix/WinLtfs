@@ -87,7 +87,7 @@ typedef	struct _ltfs_file_id
  *    - -LTFS_NO_DENTRY if the path does not exist
  *    - Another negative value if an unexpected error occurred
  */
-int ltfs_fsops_open(const char *path, bool open_write, bool use_iosched, struct dentry **d,
+LTFS_API int ltfs_fsops_open(const char *path, bool open_write, bool use_iosched, struct dentry **d,
 	struct ltfs_volume *vol);
 
 /**
@@ -108,7 +108,7 @@ int ltfs_fsops_open(const char *path, bool open_write, bool use_iosched, struct 
  *    - Another negative value if an unexpected error occurred. This can only happen if
  *      use_iosched is set and 'd' is a file (not a directory).
  */
-int ltfs_fsops_close(struct dentry *d, bool dirty, bool open_write, bool use_iosched,  struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_close(struct dentry *d, bool dirty, bool open_write, bool use_iosched,  struct ltfs_volume *vol);
 
 /**
  * Recalculate used blocks of specified dentry and reflect it to valid_blocks in the index structure
@@ -143,7 +143,7 @@ int ltfs_fsops_update_used_blocks(struct dentry *d, struct ltfs_volume *vol);
  *    - -LTFS_DENTRY_EXISTS if the target path already exists
  *    - Another negative value if an unexpected error occurred
  */
-int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry **dentry,
+LTFS_API int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry **dentry,
 	struct ltfs_volume *vol);
 
 /**
@@ -164,7 +164,7 @@ int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry
  *    - -LTFS_DIRNOTEMPTY if the target is a non-empty directory
  *    - Another negative value if an unexpected error occurred
  */
-int ltfs_fsops_unlink(const char *path, ltfs_file_id *id, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_unlink(const char *path, ltfs_file_id *id, struct ltfs_volume *vol);
 
 /**
  * Rename a file or directory, unlinking the target path if it exists.
@@ -187,7 +187,7 @@ int ltfs_fsops_unlink(const char *path, ltfs_file_id *id, struct ltfs_volume *vo
  *    - -LTFS_RENAMELOOP if 'from' is the parent or ancestor of 'to'
  *    - Another negative value if an unexpected error occurred
  */
-int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct ltfs_volume *vol);
 
 /**
  * Get attributes for a file or directory.
@@ -199,12 +199,12 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
  *    - -LTFS_NULL_ARG if any of the input arguments are NULL
  *    - Another negative value if an internal error occurred in the I/O scheduler
  */
-int ltfs_fsops_getattr(struct dentry *d, struct dentry_attr *attr, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_getattr(struct dentry *d, struct dentry_attr *attr, struct ltfs_volume *vol);
 
 /**
  * Wrapper for ltfs_fsops_getattr() that takes a path argument.
  */
-int ltfs_fsops_getattr_path(const char *path, struct dentry_attr *attr, ltfs_file_id *id, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_getattr_path(const char *path, struct dentry_attr *attr, ltfs_file_id *id, struct ltfs_volume *vol);
 
 /**
  * Set an extended attribute on a file or directory.
@@ -221,7 +221,7 @@ int ltfs_fsops_getattr_path(const char *path, struct dentry_attr *attr, ltfs_fil
  *    - LTFS_NULL_ARG if any of the input arguments are NULL
  *    - Another negative value if an unexpected error occurred.
  */
-int ltfs_fsops_setxattr(const char *path, const char *name, const char *value, size_t size,
+LTFS_API int ltfs_fsops_setxattr(const char *path, const char *name, const char *value, size_t size,
 						int flags, ltfs_file_id *id, struct ltfs_volume *vol);
 
 /*
@@ -244,7 +244,7 @@ int ltfs_fsops_setxattr(const char *path, const char *name, const char *value, s
  *    - -LTFS_SMALL_BUFFER is size is too small to hold the xattr value.
  *    - Another negative value if an unexpected error occurred.
  */
-int ltfs_fsops_getxattr(const char *path, const char *name, char *value, size_t size,
+LTFS_API int ltfs_fsops_getxattr(const char *path, const char *name, char *value, size_t size,
 						ltfs_file_id *id, struct ltfs_volume *vol);
 
 /**
@@ -264,7 +264,7 @@ int ltfs_fsops_getxattr(const char *path, const char *name, char *value, size_t 
  *    - LTFS_NULL_ARG if the 'd' or 'vol' input arguments are NULL
  *    - Another negative value if an unexpected error occurred.
  */
-int ltfs_fsops_listxattr(const char *path, char *list, size_t size, ltfs_file_id *id, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_listxattr(const char *path, char *list, size_t size, ltfs_file_id *id, struct ltfs_volume *vol);
 
 /*
  * Remove an extended attribute from a file or directory.
@@ -277,7 +277,7 @@ int ltfs_fsops_listxattr(const char *path, char *list, size_t size, ltfs_file_id
  *    - -LTFS_NO_XATTR is the requested attribute or namespace doesn't exist
  *    - Another negative value if an unexpected error occurred.
  */
-int ltfs_fsops_removexattr(const char *path, const char *name, ltfs_file_id *id, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_removexattr(const char *path, const char *name, ltfs_file_id *id, struct ltfs_volume *vol);
 
 /* Callback for ltfs_fsops_readdir_attr: return 0 to continue, positive to stop, negative on error */
 typedef int (*ltfs_dir_attr_filler)(void *priv, const char *name, const struct dentry_attr *attr);
@@ -291,7 +291,7 @@ typedef int (*ltfs_dir_attr_filler)(void *priv, const char *name, const struct d
  * @param vol LTFS volume.
  * @return 0 on success (also when the filler stopped early), or a negative value on error.
  */
-int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void *filler_priv,
+LTFS_API int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void *filler_priv,
 	struct ltfs_volume *vol);
 
 /**
@@ -311,7 +311,7 @@ int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void 
  *    - -LTFS_DEVICE_UNREADY if the underlying device is not ready
  *    - Another negative value if an unexpected error occurred
  */
-int ltfs_fsops_utimens_all(struct dentry *d, const struct ltfs_timespec ts[4], struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_utimens_all(struct dentry *d, const struct ltfs_timespec ts[4], struct ltfs_volume *vol);
 
 /**
  * Set the readonly flag on a file or directory.
@@ -326,7 +326,7 @@ int ltfs_fsops_utimens_all(struct dentry *d, const struct ltfs_timespec ts[4], s
  *    - -LTFS_DEVICE_UNREADY if the underlying device is not ready
  *    - Another negative value if an unexpected error occurred
  */
-int ltfs_fsops_set_readonly(struct dentry *d, bool readonly, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_set_readonly(struct dentry *d, bool readonly, struct ltfs_volume *vol);
 
 /**
  * Write data to a file, buffering data in the I/O scheduler if possible.
@@ -345,7 +345,7 @@ int ltfs_fsops_set_readonly(struct dentry *d, bool readonly, struct ltfs_volume 
  *    - -LTFS_ISDIRECTORY if 'd' is a directory
  *    - Another negative value if an internal error occurs or if writing to the device fails
  */
-int ltfs_fsops_write(struct dentry *d, const char *buf, size_t count, int64_t offset,
+LTFS_API int ltfs_fsops_write(struct dentry *d, const char *buf, size_t count, int64_t offset,
 	bool isupdatetime, struct ltfs_volume *vol);
 
 /**
@@ -363,7 +363,7 @@ int ltfs_fsops_write(struct dentry *d, const char *buf, size_t count, int64_t of
  *    - -LTFS_ISDIRECTORY if 'd' is a directory
  *    - Another negative value if an internal error or device error occurred
  */
-ptrdiff_t ltfs_fsops_read(struct dentry *d, char *buf, size_t count, int64_t offset,
+LTFS_API ptrdiff_t ltfs_fsops_read(struct dentry *d, char *buf, size_t count, int64_t offset,
 	struct ltfs_volume *vol);
 
 /**
@@ -382,7 +382,7 @@ ptrdiff_t ltfs_fsops_read(struct dentry *d, char *buf, size_t count, int64_t off
  *    - -LTFS_ISDIRECTORY if 'd' is a directory
  *    - Another negative value if an internal error occurs
  */
-int ltfs_fsops_truncate(struct dentry *d, int64_t length, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_truncate(struct dentry *d, int64_t length, struct ltfs_volume *vol);
 
 /**
  * Flush cached data for a file to the medium. Has no effect if no I/O scheduler is in use.
@@ -400,7 +400,7 @@ int ltfs_fsops_truncate(struct dentry *d, int64_t length, struct ltfs_volume *vo
  *      buffers when the flush request is made, but the caller cannot rely on receiving those
  *      values to determine the read-only status of the medium.
  */
-int ltfs_fsops_flush(struct dentry *d, bool closeflag, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_flush(struct dentry *d, bool closeflag, struct ltfs_volume *vol);
 
 /**
  * Create a symbolic link node
@@ -413,7 +413,7 @@ int ltfs_fsops_flush(struct dentry *d, bool closeflag, struct ltfs_volume *vol);
  *    - -LTFS_NULL_ARG if 'vol' is NULL
  *    - Another negative value if an internal error or device write error occurred.
  */
-int ltfs_fsops_symlink_path(const char* to, const char* from, ltfs_file_id *id, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_symlink_path(const char* to, const char* from, ltfs_file_id *id, struct ltfs_volume *vol);
 
 /**
  * Read a target of the symbolic link node
@@ -427,14 +427,14 @@ int ltfs_fsops_symlink_path(const char* to, const char* from, ltfs_file_id *id, 
  *    - -LTFS_NULL_ARG if 'vol' is NULL
  *    - Another negative value if an internal error or device write error occurred.
  */
-int ltfs_fsops_readlink_path(const char* path, char* buf, size_t size, ltfs_file_id *id, struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_readlink_path(const char* path, char* buf, size_t size, ltfs_file_id *id, struct ltfs_volume *vol);
 
 /**
  * Set the write-protect flag.
  * @param vol LTFS volume.
  * @return 0 if success, or a negetive value on error
  */
-int ltfs_fsops_set_write_protected(struct ltfs_volume *vol);
+LTFS_API int ltfs_fsops_set_write_protected(struct ltfs_volume *vol);
 
 #ifdef __cplusplus
 }

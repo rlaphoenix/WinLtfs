@@ -505,129 +505,128 @@ enum {
 /* Call back function when index is valid */
 typedef int (*f_index_found)(struct ltfs_volume *vol, unsigned int gen, void **list, void *priv);
 
-int ltfs_init(int log_level, bool use_syslog, bool print_thread_id);
-int ltfs_fs_init(void);
-void ltfs_set_log_level(int log_level);
-void ltfs_set_syslog_level(int syslog_level);
+LTFS_API int ltfs_init(int log_level, bool use_syslog, bool print_thread_id);
+LTFS_API int ltfs_fs_init(void);
+LTFS_API void ltfs_set_log_level(int log_level);
+LTFS_API void ltfs_set_syslog_level(int syslog_level);
 bool ltfs_is_interrupted(void);
-int ltfs_set_signal_handlers(void);
-int ltfs_unset_signal_handlers(void);
-int ltfs_finish();
+LTFS_API int ltfs_set_signal_handlers(void);
+LTFS_API int ltfs_unset_signal_handlers(void);
+LTFS_API int ltfs_finish();
 
 /* Public wrappers for tape_* functions */
-const char *ltfs_default_device_name(struct tape_ops *ops);
-int ltfs_device_open(const char *devname, struct tape_ops *ops, struct ltfs_volume *vol);
-void ltfs_device_close(struct ltfs_volume *vol);
-int ltfs_setup_device(struct ltfs_volume *vol);
-int ltfs_test_unit_ready(struct ltfs_volume *vol);
-int ltfs_get_tape_readonly(struct ltfs_volume *vol);
+LTFS_API const char *ltfs_default_device_name(struct tape_ops *ops);
+LTFS_API int ltfs_device_open(const char *devname, struct tape_ops *ops, struct ltfs_volume *vol);
+LTFS_API void ltfs_device_close(struct ltfs_volume *vol);
+LTFS_API int ltfs_setup_device(struct ltfs_volume *vol);
+LTFS_API int ltfs_test_unit_ready(struct ltfs_volume *vol);
+LTFS_API int ltfs_get_tape_readonly(struct ltfs_volume *vol);
 int ltfs_get_logically_tape_readonly(struct ltfs_volume *vol);
-int ltfs_get_partition_readonly(char partition, struct ltfs_volume *vol);
+LTFS_API int ltfs_get_partition_readonly(char partition, struct ltfs_volume *vol);
 int ltfs_get_cartridge_health(cartridge_health_info *h, struct ltfs_volume *vol);
 int ltfs_get_tape_alert_unlocked(uint64_t *tape_alert, struct ltfs_volume *vol);
 int ltfs_clear_tape_alert(uint64_t tape_alert, struct ltfs_volume *vol);
 int ltfs_get_append_position(uint64_t *pos, struct ltfs_volume *vol);
-tape_partition_t ltfs_part_id2num(char id, struct ltfs_volume *vol);
+LTFS_API tape_partition_t ltfs_part_id2num(char id, struct ltfs_volume *vol);
 
-int ltfs_volume_alloc(const char *execname, struct ltfs_volume **volume);
-void _ltfs_volume_free(bool force, struct ltfs_volume **volume);
+LTFS_API int ltfs_volume_alloc(const char *execname, struct ltfs_volume **volume);
+LTFS_API void _ltfs_volume_free(bool force, struct ltfs_volume **volume);
 #define ltfs_volume_free(vol)					\
 	_ltfs_volume_free(false, vol)
 #define ltfs_volume_free_force(vol)				\
 	_ltfs_volume_free(true, vol)
 
-int ltfs_capacity_data(struct device_capacity *cap, struct ltfs_volume *vol);
+LTFS_API int ltfs_capacity_data(struct device_capacity *cap, struct ltfs_volume *vol);
 int ltfs_capacity_data_unlocked(struct device_capacity *cap, struct ltfs_volume *vol);
-unsigned long ltfs_get_blocksize(struct ltfs_volume *vol);
-bool ltfs_get_compression(struct ltfs_volume *vol);
-struct ltfs_timespec ltfs_get_format_time(struct ltfs_volume *vol);
+LTFS_API unsigned long ltfs_get_blocksize(struct ltfs_volume *vol);
+LTFS_API bool ltfs_get_compression(struct ltfs_volume *vol);
+LTFS_API struct ltfs_timespec ltfs_get_format_time(struct ltfs_volume *vol);
 uint64_t ltfs_get_valid_block_count_unlocked(struct ltfs_volume *vol);
 int ltfs_update_valid_block_count(struct ltfs_volume *vol, int64_t c);
 int ltfs_update_valid_block_count_unlocked(struct ltfs_volume *vol, int64_t c);
-unsigned int ltfs_get_index_generation(struct ltfs_volume *vol);
-struct ltfs_timespec ltfs_get_index_time(struct ltfs_volume *vol);
-struct tape_offset ltfs_get_index_selfpointer(struct ltfs_volume *vol);
-struct tape_offset ltfs_get_index_backpointer(struct ltfs_volume *vol);
-int ltfs_get_index_commit_message(char **msg, struct ltfs_volume *vol);
-int ltfs_get_index_creator(char **msg, struct ltfs_volume *vol);
-int ltfs_get_volume_name(char **msg, struct ltfs_volume *vol);
-int ltfs_get_index_version(struct ltfs_volume *vol);
-const char *ltfs_get_barcode(struct ltfs_volume *vol);
-const struct index_criteria *ltfs_get_index_criteria(struct ltfs_volume *vol);
-bool ltfs_get_criteria_allow_update(struct ltfs_volume *vol);
+LTFS_API unsigned int ltfs_get_index_generation(struct ltfs_volume *vol);
+LTFS_API struct ltfs_timespec ltfs_get_index_time(struct ltfs_volume *vol);
+LTFS_API struct tape_offset ltfs_get_index_selfpointer(struct ltfs_volume *vol);
+LTFS_API struct tape_offset ltfs_get_index_backpointer(struct ltfs_volume *vol);
+LTFS_API int ltfs_get_index_commit_message(char **msg, struct ltfs_volume *vol);
+LTFS_API int ltfs_get_index_creator(char **msg, struct ltfs_volume *vol);
+LTFS_API int ltfs_get_volume_name(char **msg, struct ltfs_volume *vol);
+LTFS_API int ltfs_get_index_version(struct ltfs_volume *vol);
+LTFS_API const char *ltfs_get_barcode(struct ltfs_volume *vol);
+LTFS_API const struct index_criteria *ltfs_get_index_criteria(struct ltfs_volume *vol);
+LTFS_API bool ltfs_get_criteria_allow_update(struct ltfs_volume *vol);
 
-int ltfs_start_mount(bool trial, struct ltfs_volume *vol);
-int ltfs_mount(bool force_full, bool deep_recovery, bool recover_extra, bool recover_symlink,
+LTFS_API int ltfs_start_mount(bool trial, struct ltfs_volume *vol);
+LTFS_API int ltfs_mount(bool force_full, bool deep_recovery, bool recover_extra, bool recover_symlink,
 			   unsigned int gen, struct ltfs_volume *vol);
-int ltfs_unmount(char *reason, struct ltfs_volume *vol);
-int ltfs_eject_tape(struct ltfs_volume *vol);
-int ltfs_set_blocksize(unsigned long blocksize, struct ltfs_volume *vol);
-int ltfs_set_compression(bool enable_compression, struct ltfs_volume *vol);
-int ltfs_set_barcode(const char *barcode, struct ltfs_volume *vol);
+LTFS_API int ltfs_unmount(char *reason, struct ltfs_volume *vol);
+LTFS_API int ltfs_eject_tape(struct ltfs_volume *vol);
+LTFS_API int ltfs_set_blocksize(unsigned long blocksize, struct ltfs_volume *vol);
+LTFS_API int ltfs_set_compression(bool enable_compression, struct ltfs_volume *vol);
+LTFS_API int ltfs_set_barcode(const char *barcode, struct ltfs_volume *vol);
 int ltfs_validate_barcode(const char *barcode);
-int ltfs_set_volume_name(const char *volname, struct ltfs_volume *vol);
-int ltfs_set_volume_lockstate(struct ltfs_volume *vol, mam_lockval vol_lockstate, bool isdirty);
-int ltfs_set_partition_map(char dp, char ip, int dp_num, int ip_num, struct ltfs_volume *vol);
-int ltfs_reset_capacity(bool reset, struct ltfs_volume *vol);
+LTFS_API int ltfs_set_volume_name(const char *volname, struct ltfs_volume *vol);
+LTFS_API int ltfs_set_volume_lockstate(struct ltfs_volume *vol, mam_lockval vol_lockstate, bool isdirty);
+LTFS_API int ltfs_set_partition_map(char dp, char ip, int dp_num, int ip_num, struct ltfs_volume *vol);
+LTFS_API int ltfs_reset_capacity(bool reset, struct ltfs_volume *vol);
 int ltfs_write_label(tape_partition_t partition, struct ltfs_volume *vol);
-int ltfs_format_tape(struct ltfs_volume *vol);
-int ltfs_unformat_tape(struct ltfs_volume *vol, bool long_erase);
+LTFS_API int ltfs_format_tape(struct ltfs_volume *vol);
+LTFS_API int ltfs_unformat_tape(struct ltfs_volume *vol, bool long_erase);
 bool ltfs_is_dirty(struct ltfs_volume *vol);
 /*int ltfs_load_all_attributes(struct ltfs_volume *vol);*/
 
 int ltfs_wait_revalidation(struct ltfs_volume *vol);
-int ltfs_get_volume_lock(bool exclusive, struct ltfs_volume *vol);
-int ltfs_revalidate(bool reacquire, struct ltfs_volume *vol);
+LTFS_API int ltfs_get_volume_lock(bool exclusive, struct ltfs_volume *vol);
+LTFS_API int ltfs_revalidate(bool reacquire, struct ltfs_volume *vol);
 
-void ltfs_use_atime(bool use_atime, struct ltfs_volume *vol);
-int ltfs_override_policy(const char *rules, bool permanent, struct ltfs_volume *vol);
-int ltfs_set_scheduler_cache(size_t min_size, size_t max_size, struct ltfs_volume *vol);
+LTFS_API void ltfs_use_atime(bool use_atime, struct ltfs_volume *vol);
+LTFS_API int ltfs_override_policy(const char *rules, bool permanent, struct ltfs_volume *vol);
+LTFS_API int ltfs_set_scheduler_cache(size_t min_size, size_t max_size, struct ltfs_volume *vol);
 size_t ltfs_min_cache_size(struct ltfs_volume *vol);
 size_t ltfs_max_cache_size(struct ltfs_volume *vol);
 
-int ltfs_parse_tape_backend_opts(void *opt_args, struct ltfs_volume *vol);
-int ltfs_parse_kmi_backend_opts(void *opt_args, struct ltfs_volume *vol);
+LTFS_API int ltfs_parse_tape_backend_opts(void *opt_args, struct ltfs_volume *vol);
+LTFS_API int ltfs_parse_kmi_backend_opts(void *opt_args, struct ltfs_volume *vol);
 
-void ltfs_set_index_dirty(bool locking, bool atime, struct ltfs_index *idx);
+LTFS_API void ltfs_set_index_dirty(bool locking, bool atime, struct ltfs_index *idx);
 void ltfs_unset_index_dirty(bool update_version, struct ltfs_index *idx);
-int ltfs_write_index(char partition, char *reason, struct ltfs_volume *vol);
-int ltfs_save_index_to_disk(const char *work_dir, char * reason, bool need_gen, struct ltfs_volume *vol);
+LTFS_API int ltfs_write_index(char partition, char *reason, struct ltfs_volume *vol);
+LTFS_API int ltfs_save_index_to_disk(const char *work_dir, char * reason, bool need_gen, struct ltfs_volume *vol);
 
 
-char ltfs_dp_id(struct ltfs_volume *vol);
-char ltfs_ip_id(struct ltfs_volume *vol);
-const char *ltfs_get_volume_uuid(struct ltfs_volume *vol);
+LTFS_API char ltfs_dp_id(struct ltfs_volume *vol);
+LTFS_API char ltfs_ip_id(struct ltfs_volume *vol);
+LTFS_API const char *ltfs_get_volume_uuid(struct ltfs_volume *vol);
 
-int ltfs_sync_index(char *reason, bool index_locking, struct ltfs_volume *vol);
+LTFS_API int ltfs_sync_index(char *reason, bool index_locking, struct ltfs_volume *vol);
 
-int ltfs_traverse_index_forward(struct ltfs_volume *vol, char partition, unsigned int gen,
+LTFS_API int ltfs_traverse_index_forward(struct ltfs_volume *vol, char partition, unsigned int gen,
 								f_index_found func, void **list, void *priv);
-int ltfs_traverse_index_backward(struct ltfs_volume *vol, char partition, unsigned int gen,
+LTFS_API int ltfs_traverse_index_backward(struct ltfs_volume *vol, char partition, unsigned int gen,
 								 f_index_found func, void **list, void *priv);
-int ltfs_traverse_index_no_eod(struct ltfs_volume *vol, char partition, unsigned int gen,
+LTFS_API int ltfs_traverse_index_no_eod(struct ltfs_volume *vol, char partition, unsigned int gen,
 								f_index_found func, void **list, void *priv);
-int ltfs_check_eod_status(struct ltfs_volume *vol);
-int ltfs_recover_eod(struct ltfs_volume *vol);
-int ltfs_release_medium(struct ltfs_volume *vol);
-void ltfs_recover_eod_simple(struct ltfs_volume *vol);
+LTFS_API int ltfs_check_eod_status(struct ltfs_volume *vol);
+LTFS_API int ltfs_recover_eod(struct ltfs_volume *vol);
+LTFS_API int ltfs_release_medium(struct ltfs_volume *vol);
+LTFS_API void ltfs_recover_eod_simple(struct ltfs_volume *vol);
 
-void show_runtime_system_info(void);
 
 
 int ltfs_string_toupper(char *barcode);
-int ltfs_get_tape_logically_readonly(struct ltfs_volume *vol);
+LTFS_API int ltfs_get_tape_logically_readonly(struct ltfs_volume *vol);
 
 /* Functions related to bitfield operation in Volume Advisory Locking */
 int ltfs_update_bitfield(struct ltfs_volume *vol, set_bits bits);
 bool ltfs_find_lockbit(struct ltfs_volume *vol, unsigned lockstate);
 int ltfs_get_bitfield_info(struct ltfs_volume *vol, set_bits bits);
 int ltfs_set_bitfield(struct ltfs_volume *vol, set_bits bits);
-int ltfs_update_volumelockstate(struct ltfs_volume *vol);
+LTFS_API int ltfs_update_volumelockstate(struct ltfs_volume *vol);
 unsigned ltfs_retreive_bitfield(struct ltfs_volume *vol);
 int ltfs_get_physically_write_protected(struct ltfs_volume *vol);
-int ltfs_mount_latest_index_either_partition(struct ltfs_volume *vol);
-int ltfs_set_archivemanager_media_readonly(struct ltfs_volume *vol);
-int ltfs_get_archivemanager_media(struct ltfs_volume *vol);
+LTFS_API int ltfs_mount_latest_index_either_partition(struct ltfs_volume *vol);
+LTFS_API int ltfs_set_archivemanager_media_readonly(struct ltfs_volume *vol);
+LTFS_API int ltfs_get_archivemanager_media(struct ltfs_volume *vol);
 
 #ifdef __cplusplus
 }

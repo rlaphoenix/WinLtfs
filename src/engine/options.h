@@ -16,6 +16,8 @@
 #define __options_h__
 
 #include <stdbool.h>
+
+#include "engine/win_util.h"
 #include <stddef.h>
 
 struct ltfs_options {
@@ -28,24 +30,24 @@ struct ltfs_options {
  * Add a comma-separated list of options. A comma inside a value is written as "\,".
  * @return 0 on success or a negative value if out of memory.
  */
-int ltfs_options_add(struct ltfs_options *opts, const char *list);
+LTFS_API int ltfs_options_add(struct ltfs_options *opts, const char *list);
 
 /** Free the options (but not the structure itself). */
-void ltfs_options_free(struct ltfs_options *opts);
+LTFS_API void ltfs_options_free(struct ltfs_options *opts);
 
 /**
  * Look up an option and mark it used. When it is given more than once, the last one wins.
  * @return its value ("" for a bare name), or NULL if it was not given.
  */
-const char *ltfs_options_get(struct ltfs_options *opts, const char *name);
+LTFS_API const char *ltfs_options_get(struct ltfs_options *opts, const char *name);
 
 /**
  * A flag given as a pair of options, such as eject and noeject: the last one given wins.
  * @return true for on, false for off, or fallback if neither was given.
  */
-bool ltfs_options_flag(struct ltfs_options *opts, const char *on, const char *off, bool fallback);
+LTFS_API bool ltfs_options_flag(struct ltfs_options *opts, const char *on, const char *off, bool fallback);
 
 /** @return the first option nothing asked for, or NULL if every option was used. */
-const char *ltfs_options_unused(const struct ltfs_options *opts);
+LTFS_API const char *ltfs_options_unused(const struct ltfs_options *opts);
 
 #endif /* __options_h__ */

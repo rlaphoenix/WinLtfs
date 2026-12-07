@@ -110,13 +110,13 @@ void ltfsprintf_finish();
  *                 should be passed to @ltfsprintf_unload_plugin later.
  * @return 0 on success or a negative value on error.
  */
-int ltfsprintf_load_plugin(void *module, void **messages);
+LTFS_API int ltfsprintf_load_plugin(void *module, void **messages);
 
 /**
  * Stop using messages from the given plugin message bundle.
  * @param handle Message bundle handle, as returned by @ltfsprintf_load_plugin.
  */
-void ltfsprintf_unload_plugin(void *handle);
+LTFS_API void ltfsprintf_unload_plugin(void *handle);
 
 /**
  * Print a message. Any extra arguments are substituted into the format string. The current
@@ -128,7 +128,7 @@ void ltfsprintf_unload_plugin(void *handle);
  * @param id Unique ID of this error.
  * @return 0 if a message was printed or a negative value on error.
  */
-int ltfsmsg_internal(bool print_id, int level, const char *id, ...);
+LTFS_API int ltfsmsg_internal(bool print_id, int level, const char *id, ...);
 
 #ifdef __cplusplus
 }

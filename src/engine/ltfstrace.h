@@ -77,8 +77,8 @@ typedef enum {
 int  ltfs_trace_init(void);
 int ltfs_trace_get_offset(char** val);
 void ltfs_trace_destroy(void);
-void ltfs_trace_set_work_dir(const char *dir);
-int  ltfs_trace_dump(char *fname);
+LTFS_API void ltfs_trace_set_work_dir(const char *dir);
+LTFS_API int  ltfs_trace_dump(char *fname);
 int ltfs_get_trace_status(char **val);
 
 /*
@@ -140,7 +140,7 @@ void ltfs_profiler_add_entry(FILE* file, ltfs_mutex_t *mutex, uint32_t req_num);
 #define PROF_DRIVER    (0x0000000000000004)
 #define PROF_CHANGER   (0x0000000000000008)
 
-int ltfs_profiler_set(uint64_t source);
+LTFS_API int ltfs_profiler_set(uint64_t source);
 
 #define REQ_PROFILER_FILE        "prof_request.dat"
 #define IOSCHED_PROFILER_FILE    "prof_iosched.dat"

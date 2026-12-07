@@ -80,12 +80,12 @@ ltfs_time_t ltfs_timegm(struct tm *t);
 struct tm *ltfs_gmtime(const ltfs_time_t *timep, struct tm *result);
 
 /* Broken-down local or UTC time for display. Not thread-safe: the result is a static buffer. */
-struct tm *get_localtime(const ltfs_time_t *timep);
-struct tm *get_gmtime(const ltfs_time_t *timep);
+LTFS_API struct tm *get_localtime(const ltfs_time_t *timep);
+LTFS_API struct tm *get_gmtime(const ltfs_time_t *timep);
 
 /* Name of the local time zone, and whether local time is UTC. */
-const char *get_local_timezone(void);
-bool local_time_is_utc(void);
+LTFS_API const char *get_local_timezone(void);
+LTFS_API bool local_time_is_utc(void);
 
 /* Clamp a time stamp into the range LTFS can record. Returns LTFS_TIME_OUT_OF_RANGE if it was clamped. */
 static inline int normalize_ltfs_time(struct ltfs_timespec *t)

@@ -20,6 +20,8 @@
 
 #include <stdbool.h>
 
+#include "engine/win_util.h"
+
 #define LTFS_ARG_END      (-1) /* no arguments left */
 #define LTFS_ARG_OPERAND  (-2) /* a non-option argument, in *value */
 #define LTFS_ARG_INVALID  (-3) /* an unknown option, or one missing its value, in *value */
@@ -46,6 +48,6 @@ struct ltfs_args {
  * @param value Outputs the option's value, the operand, or the offending argument.
  * @return The option's id, LTFS_ARG_OPERAND, LTFS_ARG_INVALID or LTFS_ARG_END.
  */
-int ltfs_args_next(struct ltfs_args *args, const struct ltfs_arg *table, const char **value);
+LTFS_API int ltfs_args_next(struct ltfs_args *args, const struct ltfs_arg *table, const char **value);
 
 #endif /* __args_h__ */

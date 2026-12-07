@@ -117,7 +117,7 @@ int fs_directory_lookup(struct dentry *basedir, const char *name, struct dentry 
  *             the dentry in UTF-8 NFC.
  * @return 0 on success or a negative value on error.
  */
-int fs_dentry_lookup(struct dentry *dentry, char **name);
+LTFS_API int fs_dentry_lookup(struct dentry *dentry, char **name);
 
 /**
  * Look up the dentry corresponding to a path.

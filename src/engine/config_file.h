@@ -64,18 +64,18 @@ struct config_file;
  *               Its value is undefined on failure.
  * @return 0 on success or a negative value on error.
  */
-int config_file_load(const char *path, struct config_file **config);
+LTFS_API int config_file_load(const char *path, struct config_file **config);
 
 /**
  * Free an LTFS configuration structure.
  * @param config Configuration structure to free.
  */
-void config_file_free(struct config_file *config);
+LTFS_API void config_file_free(struct config_file *config);
 
 /**
  * Path of the configuration file read when none is given: %ProgramData%\WinLtfs\ltfs.conf.
  */
-const char *config_file_default_path(void);
+LTFS_API const char *config_file_default_path(void);
 
 /**
  * The default backend of a type, from the configuration or else the built-in default.
@@ -83,7 +83,7 @@ const char *config_file_default_path(void);
  * @param config Configuration data structure to read. May be NULL.
  * @return The default backend name ("none" for no backend), or NULL for an unknown type.
  */
-const char *config_file_get_default_plugin(const char *type, struct config_file *config);
+LTFS_API const char *config_file_get_default_plugin(const char *type, struct config_file *config);
 
 /**
  * Get a list of all options of a type found in the configuration file.
@@ -91,6 +91,6 @@ const char *config_file_get_default_plugin(const char *type, struct config_file 
  * @param config Configuration structure to search.
  * @return a NULL-terminated list of options on success, or NULL on failure.
  */
-char **config_file_get_options(const char *type, struct config_file *config);
+LTFS_API char **config_file_get_options(const char *type, struct config_file *config);
 
 #endif /* __CONFIG_FILE_H__ */

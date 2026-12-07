@@ -55,7 +55,7 @@ extern "C" {
 
 
 /* Format into a newly allocated string. Returns its length, or -1 on failure. */
-int ltfs_asprintf(char **out, const char *fmt, ...);
+LTFS_API int ltfs_asprintf(char **out, const char *fmt, ...);
 int ltfs_vasprintf(char **out, const char *fmt, va_list ap);
 
 /* Text for a Win32 error code (GetLastError()), written into buf. */
@@ -63,13 +63,14 @@ char *win_strerror(DWORD err, char *buf, size_t size);
 
 /* New random UUID in its 36-character text form; out must hold 37 bytes. */
 int gen_uuid_win(char *out);
+LTFS_API void show_runtime_system_info(void);
 
 /* Wide <-> UTF-8 conversions into newly allocated strings; NULL on failure. */
-wchar_t *utf8_to_wide(const char *s);
-char *wide_to_utf8(const wchar_t *s);
+LTFS_API wchar_t *utf8_to_wide(const char *s);
+LTFS_API char *wide_to_utf8(const wchar_t *s);
 
 /* Create a directory and any missing parents. Returns 0 or a negative errno-style error. */
-int mkdir_p(const char *path);
+LTFS_API int mkdir_p(const char *path);
 
 #ifdef __cplusplus
 }

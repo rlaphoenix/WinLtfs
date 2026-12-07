@@ -57,12 +57,12 @@ extern "C" {
 #include "engine/plugin.h"
 #include "engine/iosched_ops.h"
 
-int iosched_init(struct libltfs_plugin *plugin, struct ltfs_volume *vol);
-int iosched_destroy(struct ltfs_volume *vol);
+LTFS_API int iosched_init(struct libltfs_plugin *plugin, struct ltfs_volume *vol);
+LTFS_API int iosched_destroy(struct ltfs_volume *vol);
 int iosched_open(const char *path, bool open_write, struct dentry **dentry,
 	struct ltfs_volume *vol);
 int iosched_close(struct dentry *d, bool flush, struct ltfs_volume *vol);
-bool iosched_initialized(struct ltfs_volume *vol);
+LTFS_API bool iosched_initialized(struct ltfs_volume *vol);
 ptrdiff_t iosched_read(struct dentry *d, char *buf, size_t size, int64_t offset, 
 		struct ltfs_volume *vol);
 ptrdiff_t iosched_write(struct dentry *d, const char *buf, size_t size, int64_t offset, 
