@@ -2612,7 +2612,7 @@ int ltotape_get_eod_status (void *device, int part)
    *  able to pick out the capacity value for both partitions...
    */
   i = 0;
-  while (i < sizeof (buf)) {
+  while (i + 8 <= sizeof (buf)) {
     paramlen = buf[i];
     partition = (uint16_t)(buf[i + 2] << 8) + (uint16_t)buf[i + 3];
 

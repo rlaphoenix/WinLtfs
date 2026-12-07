@@ -492,10 +492,10 @@ int main(int argc, char **argv)
 	config_options = config_file_get_options("single-drive", m.config);
 	if (! config_options)
 		return 1;
-	for (i = 0; config_options[i]; ++i) {
-		ltfs_options_add(&m.opts, config_options[i]);
-		free(config_options[i]);
-	}
+	for (char **opt = config_options; *opt; ++opt)
+		ltfs_options_add(&m.opts, *opt);
+	for (char **opt = config_options; *opt; ++opt)
+		free(*opt);
 	free(config_options);
 	for (i = 0; i < cmdline.count; ++i)
 		ltfs_options_add(&m.opts, cmdline.items[i]);

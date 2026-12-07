@@ -1157,7 +1157,7 @@ static int filedebug_read_mam(void *vstate, const tape_partition_t part, uint8_t
         char *pattern = NULL;
         WIN32_FIND_DATAA fd;
         HANDLE find;
-        unsigned char present[65536] = {0};
+        uint64_t present[65536 / 64] = {0};   /* one bit per attribute ID */
         unsigned int p, a, i;
         char extra;
         ltfs_asprintf(&pattern, "%s/*", state->dirname);
@@ -1174,13 +1174,13 @@ static int filedebug_read_mam(void *vstate, const tape_partition_t part, uint8_t
                     continue;
                 /* A zero-length write deletes the attribute, as on a real drive. */
                 if (fd.nFileSizeHigh || fd.nFileSizeLow > 5)
-                    present[a] = 1;
+                    present[a / 64] |= 1ull << (a % 64);
             } while (FindNextFileA(find, &fd));
             FindClose(find);
         }
         /* Like the drive: truncate at the allocation length, report full length. */
         for (i = 0; i <= 65535; ++i) {
-            if (!present[i])
+            if (!(present[i / 64] >> (i % 64) & 1))
                 continue;
             if (4 + length < size)
                 buf[4 + length] = (unsigned char)(i >> 8);

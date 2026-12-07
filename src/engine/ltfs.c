@@ -330,48 +330,30 @@ out_volfree:
  */
 void _ltfs_volume_free(bool force, struct ltfs_volume **volume)
 {
-	if (volume && *volume) {
-		label_free(&(*volume)->label);
-		_ltfs_index_free(force, &(*volume)->index);
-		if ((*volume)->device)
-			tape_device_free(&(*volume)->device, (*volume)->kmi_handle, false);
+	struct ltfs_volume *v;
 
-		if ((*volume)->mam_attr.appl_vendor) {
-			free((*volume)->mam_attr.appl_vendor);
-			(*volume)->mam_attr.appl_vendor = NULL;
-		}
-		if ((*volume)->mam_attr.appl_name) {
-			free((*volume)->mam_attr.appl_name);
-			(*volume)->mam_attr.appl_name = NULL;
-		}
-		if ((*volume)->mam_attr.appl_ver) {
-			free((*volume)->mam_attr.appl_ver);
-			(*volume)->mam_attr.appl_ver = NULL;
-		}
-		if ((*volume)->mam_attr.appl_format_ver) {
-			free((*volume)->mam_attr.appl_format_ver);
-			(*volume)->mam_attr.appl_format_ver = NULL;
-		}
-		if ((*volume)->mam_attr.volume_name) {
-			free((*volume)->mam_attr.volume_name);
-			(*volume)->mam_attr.volume_name = NULL;
-		}
-		if ((*volume)->mam_attr.barcode) {
-			free((*volume)->mam_attr.barcode);
-			(*volume)->mam_attr.barcode = NULL;
-		}
-		for (int i = 0; i < LTFS_READ_CACHE_BLOCKS; i++)
-			free((*volume)->read_cache[i].buf);
-		if ((*volume)->creator)
-			free((*volume)->creator);
-		if ((*volume)->mountpoint)
-			free((*volume)->mountpoint);
-		destroy_mrsw(&(*volume)->lock);
-		ltfs_thread_mutex_destroy(&(*volume)->reval_lock);
-		ltfs_thread_cond_destroy(&(*volume)->reval_cond);
-		free(*volume);
-		*volume = NULL;
-	}
+	if (! volume || ! *volume)
+		return;
+	v = *volume;
+	label_free(&v->label);
+	_ltfs_index_free(force, &v->index);
+	if (v->device)
+		tape_device_free(&v->device, v->kmi_handle, false);
+	free(v->mam_attr.appl_vendor);
+	free(v->mam_attr.appl_name);
+	free(v->mam_attr.appl_ver);
+	free(v->mam_attr.appl_format_ver);
+	free(v->mam_attr.volume_name);
+	free(v->mam_attr.barcode);
+	for (size_t i = 0; i < ARRAYSIZE(v->read_cache); i++)
+		free(v->read_cache[i].buf);
+	free(v->creator);
+	free(v->mountpoint);
+	destroy_mrsw(&v->lock);
+	ltfs_thread_mutex_destroy(&v->reval_lock);
+	ltfs_thread_cond_destroy(&v->reval_cond);
+	free(v);
+	*volume = NULL;
 }
 
 /**

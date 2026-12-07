@@ -177,7 +177,9 @@ static int _config_file_parse(const char *path, bool ignore_error, struct config
 {
 	wchar_t *wpath = utf8_to_wide(path);
 	FILE *f = NULL;
-	char line[65536], *p, *directive, *type, *value;
+	/* On the heap: includes recurse, and each level needs a whole line */
+	const size_t line_size = 65536;
+	char *line, *p, *directive, *type, *value;
 	int ret = 0;
 
 	if (wpath)
@@ -189,9 +191,15 @@ static int _config_file_parse(const char *path, bool ignore_error, struct config
 		ltfsmsg(LTFS_ERR, "11268E", path, -errno);
 		return -LTFS_CONFIG_INVALID;
 	}
+	line = malloc(line_size);
+	if (! line) {
+		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
+		fclose(f);
+		return -LTFS_NO_MEMORY;
+	}
 
-	while (ret == 0 && fgets(line, sizeof(line), f)) {
-		if (strlen(line) == sizeof(line) - 1) {
+	while (ret == 0 && fgets(line, (int)line_size, f)) {
+		if (strlen(line) == line_size - 1) {
 			ltfsmsg(LTFS_ERR, "11269E");
 			ret = -LTFS_CONFIG_INVALID;
 			break;
@@ -247,6 +255,7 @@ static int _config_file_parse(const char *path, bool ignore_error, struct config
 			ltfsmsg(LTFS_WARN, "11276W", directive);
 	}
 
+	free(line);
 	fclose(f);
 	return ret;
 }

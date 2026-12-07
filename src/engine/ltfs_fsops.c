@@ -1162,12 +1162,15 @@ int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void 
 
 	/* Take a reference on every child and copy its attributes under the locks */
 	acquireread_mrsw(&d->contents_lock);
-	if (HASH_COUNT(d->child_list) != 0) {
-		list = calloc(HASH_COUNT(d->child_list), sizeof(*list));
+	const size_t children = HASH_COUNT(d->child_list);
+	if (children != 0) {
+		list = calloc(children, sizeof(*list));
 		if (! list)
 			ret = -LTFS_NO_MEMORY;
 		else
 			HASH_ITER(hh, d->child_list, entry, tmp) {
+				if (count == children)
+					break;
 				acquirewrite_mrsw(&entry->d->meta_lock);
 				++entry->d->numhandles;
 				releasewrite_mrsw(&entry->d->meta_lock);

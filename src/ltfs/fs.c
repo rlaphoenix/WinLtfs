@@ -878,9 +878,11 @@ static NTSTATUS SetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, 
 	path = path_of(m, f);
 	target = symlink_target(m, buf, size);
 	if (! path || ! target) {
+		/* A pointer is indeterminate once freed: decide before freeing */
+		status = path ? STATUS_IO_REPARSE_TAG_MISMATCH : STATUS_FILE_DELETED;
 		free(path);
 		free(target);
-		return path ? STATUS_IO_REPARSE_TAG_MISMATCH : STATUS_FILE_DELETED;
+		return status;
 	}
 	ret = ltfs_fsops_getattr(f->d, &attr, m->vol);
 	if (ret == 0 && (attr.isslink || attr.size)) {

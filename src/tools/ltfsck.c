@@ -1564,35 +1564,22 @@ int rollback(struct ltfs_volume *vol, struct other_check_opts *opt)
 		ltfsmsg(LTFS_ERR, "16071E", ret);
 		return ret;
 	}
-		if (r.target_info){
-	    // The below was added with out a check for NULL in r.target_info which fails
-	    // coverity checking as we check for NULL further down the code.  A check for NULL
-	    // has now been added here as well as below.  Strictly speaking we could remove
-	    // the check further down but have left it in.
-	    
-	    // Need to populate indexes with any open files
-	    new = _make_new_index(vol);
-	    if (!new)
-	        return -ENOMEM;
-	    
-	    new = r.target_info;
+	/* Files still open for write in the target generation stop the rollback unless forced */
+	if (! r.target_info || ! vol->index) {
+		ltfsmsg(LTFS_ERR, "16073E");
+		ret = LTFSCK_OPERATIONAL_ERROR;
+		goto out_destroy;
+	}
+	new = r.target_info;
+	ret = ltfs_check_open_for_write(vol->index->root, new);
+	if (new->num_of_open_files && ! opt->force_rollback) {
+		ltfsmsg(LTFS_ERR, "16443E");
+		_print_open_for_write_file_names(new->open_files);
+		ltfsmsg(LTFS_ERR, "16444E");
+		ret = LTFSCK_USAGE_SYNTAX_ERROR;
+		goto out_destroy;
+	}
 
-	    ret = ltfs_check_open_for_write(vol->index->root, new);
-
-	    if ((r.target_info->num_of_open_files) && (!opt->force_rollback))
-	    { 
-	        ltfsmsg(LTFS_ERR, "16443E");
-	        _print_open_for_write_file_names(new->open_files);
-	            ltfsmsg(LTFS_ERR, "16444E");
-	        ret = LTFSCK_USAGE_SYNTAX_ERROR;
-	        goto out_destroy;
-	    }
-		} else {
-			ltfsmsg(LTFS_ERR, "16073E");
-			ret = LTFSCK_OPERATIONAL_ERROR;
-			goto out_destroy;
-		}
-	
 	/* Copy current index to data partition */
 	r.target = vol->index;
 	if (opt->op_mode == MODE_ROLLBACK && !opt->erase_history) {

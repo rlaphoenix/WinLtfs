@@ -61,7 +61,8 @@
 #include "engine/index_criteria.h"
 #include "engine/pathname.h"
 
-static int _prepare_glob_cache(struct index_criteria *ic);
+static void _free_glob_cache(wchar_t **cache);
+static int _prepare_glob_cache(struct index_criteria *ic, wchar_t ***out);
 static bool _glob_match(const wchar_t *pattern, const wchar_t *name);
 
 /**
@@ -426,22 +427,15 @@ void index_criteria_free(struct index_criteria *ic)
 
 	if (ic->glob_patterns) {
 		char **globptr = ic->glob_patterns;
-		while (*globptr && **globptr) {
+		while (*globptr) {
 			free(*globptr);
 			++globptr;
 		}
 		free(ic->glob_patterns);
 		ic->glob_patterns = NULL;
 	}
-	if (ic->glob_cache) {
-		wchar_t **globptr = ic->glob_cache;
-		while (*globptr && **globptr) {
-			free(*globptr);
-			++globptr;
-		}
-		free(ic->glob_cache);
-		ic->glob_cache = NULL;
-	}
+	_free_glob_cache(ic->glob_cache);
+	ic->glob_cache = NULL;
 	ic->max_filesize_criteria = 0;
 	ic->have_criteria = false;
 }
@@ -495,14 +489,14 @@ bool index_criteria_match(struct dentry *d, struct ltfs_volume *vol)
 		return true;
 	}
 
-	if (! ic->glob_cache) {
-		ret = _prepare_glob_cache(ic);
+	glob_cache = ic->glob_cache;
+	if (! glob_cache) {
+		ret = _prepare_glob_cache(ic, &glob_cache);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "11158E", ret);
 			return false;
 		}
 	}
-	glob_cache = ic->glob_cache;
 
 	/* Prepare the dentry's name for caseless matching. */
 	ret = pathname_prepare_caseless(d->name, &dname, false);
@@ -522,40 +516,45 @@ bool index_criteria_match(struct dentry *d, struct ltfs_volume *vol)
 	return false;
 }
 
-/**
- * Prepare a caseless glob cache for the given index criteria. The glob patterns
- * must not be empty. It recomputes the glob cache if there's one already present.
- */
-static int _prepare_glob_cache(struct index_criteria *ic)
+static void _free_glob_cache(wchar_t **cache)
 {
-	int i, ret, num_patterns;
+	if (! cache)
+		return;
+	for (wchar_t **p = cache; *p; ++p)
+		free(*p);
+	free(cache);
+}
 
-	if (ic->glob_cache) {
-		wchar_t **globptr = ic->glob_cache;
-		while (*globptr && **globptr) {
-			free(*globptr);
-			++globptr;
-		}
-		free(ic->glob_cache);
-	}
+/**
+ * Prepare the caseless glob cache for the given index criteria, whose glob patterns must not be
+ * empty. On success it is stored in ic->glob_cache and returned through out.
+ */
+static int _prepare_glob_cache(struct index_criteria *ic, wchar_t ***out)
+{
+	size_t num_patterns = 0;
+	wchar_t **cache;
+	int ret;
 
-	num_patterns = 0;
 	while (ic->glob_patterns[num_patterns])
 		++num_patterns;
 
-	ic->glob_cache = calloc(num_patterns + 1, sizeof(wchar_t *));
-	if (! ic->glob_cache) {
+	cache = calloc(num_patterns + 1, sizeof(*cache));
+	if (! cache) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
-	for (i=0; ic->glob_patterns[i]; ++i) {
-		ret = pathname_prepare_caseless(ic->glob_patterns[i], &ic->glob_cache[i], false);
+	for (size_t i = 0; i < num_patterns; ++i) {
+		ret = pathname_prepare_caseless(ic->glob_patterns[i], &cache[i], false);
 		if (ret < 0) {
+			/* Keep no partial cache: the next match would silently miss patterns */
 			ltfsmsg(LTFS_ERR, "11160E", ret);
+			_free_glob_cache(cache);
 			return ret;
 		}
 	}
 
+	ic->glob_cache = cache;
+	*out = cache;
 	return 0;
 }
 

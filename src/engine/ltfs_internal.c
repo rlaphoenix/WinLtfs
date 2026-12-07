@@ -953,14 +953,13 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 {
 
 	int ret;
-	bool dp_have_index = false, ip_have_index = false;
 	bool dp_blocks_after, ip_blocks_after;
 	bool dp_fm_after, ip_fm_after;
 	bool extra_blocks;
 	tape_block_t dp_eod, ip_eod, dp_endofidx = 0, ip_endofidx = 0;
 	tape_block_t lastblock_d = 0, lastblock_i = 0;
 	tape_partition_t ip_num, dp_num;
-	struct ltfs_index *dp_index = NULL, *ip_index = NULL;;
+	struct ltfs_index *dp_index = NULL, *ip_index = NULL;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
@@ -970,41 +969,39 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 	/* look for index files */
 	check_err(ltfs_seek_index(vol->label->partid_ip, &ip_eod, &ip_endofidx, &ip_fm_after,
 		&ip_blocks_after, recover_symlink, vol), "11213E", out_unlock);
-	ip_have_index = (ret == 0);
-	if (ip_have_index) {
+	if (ret == 0) {
 		ip_index = vol->index;
 		vol->index = NULL;
 	}
 
 	check_err(ltfs_seek_index(vol->label->partid_dp, &dp_eod, &dp_endofidx, &dp_fm_after,
 		&dp_blocks_after, recover_symlink, vol), "11214E", out_unlock);
-	dp_have_index = (ret == 0);
-	if (dp_have_index) {
+	if (ret == 0) {
 		dp_index = vol->index;
 		vol->index = NULL;
 	}
 
 	/* TODO: print more detailed diagnostic data here */
-	if (! ip_have_index && ! dp_have_index) {
+	if (! ip_index && ! dp_index) {
 		ltfsmsg(LTFS_ERR, "11253E");
 		ret = -LTFS_NO_INDEX;
 		goto out_unlock;
 	}
 
-	if (! ip_have_index)
+	if (! ip_index)
 		ltfsmsg(LTFS_INFO, "11257I");
-	if (! dp_have_index)
+	if (! dp_index)
 		ltfsmsg(LTFS_INFO, "11258I");
 
 	/* fill in missing file marks if necessary */
-	if (dp_have_index && ! dp_blocks_after && ! dp_fm_after) {
+	if (dp_index && ! dp_blocks_after && ! dp_fm_after) {
 		ltfsmsg(LTFS_INFO, "11255I");
 		check_err(tape_seek_eod(vol->device, dp_num), "11215E", out_unlock);
 		check_err(tape_write_filemark(vol->device, 1, true, true, false), "11217E", out_unlock);
 		dp_fm_after = true;
 		++dp_eod;
 	}
-	if (ip_have_index && ! ip_blocks_after && ! ip_fm_after) {
+	if (ip_index && ! ip_blocks_after && ! ip_fm_after) {
 		ltfsmsg(LTFS_INFO, "11256I");
 		check_err(tape_seek_eod(vol->device, ip_num), "11216E", out_unlock);
 		check_err(tape_write_filemark(vol->device, 1, true, true, false), "11218E", out_unlock);
@@ -1013,8 +1010,8 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 	}
 
 	extra_blocks =
-		(dp_have_index && dp_blocks_after) || (! dp_have_index && dp_eod != 4) ||
-		(ip_have_index && ip_blocks_after) || (! ip_have_index && ip_eod != 4);
+		(dp_index && dp_blocks_after) || (! dp_index && dp_eod != 4) ||
+		(ip_index && ip_blocks_after) || (! ip_index && ip_eod != 4);
 
 	if (! deep && extra_blocks) {
 		ltfsmsg(LTFS_ERR, "11220E");
@@ -1025,32 +1022,14 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 	/* Verify sanity of back/self pointers and Decide which index file to use. */
 	check_err(_ltfs_check_pointers(ip_index, dp_index, vol), "11219E", out_unlock);
 
-	if (! dp_have_index && ! ip_have_index) {
-		/* no index file on the tape. set up an empty index. */
-		ltfs_index_free(&dp_index);
-		ltfs_index_free(&ip_index);
-		check_err(ltfs_index_alloc(&vol->index, vol), "11225E", out_unlock);
-		strcpy(vol->index->vol_uuid, vol->label->vol_uuid);
-		vol->index->mod_time = vol->label->format_time;
-		vol->index->root->creation_time = vol->index->mod_time;
-		vol->index->root->change_time = vol->index->mod_time;
-		vol->index->root->modify_time = vol->index->mod_time;
-		vol->index->root->access_time = vol->index->mod_time;
-		vol->index->root->backup_time = vol->index->mod_time;
-		ltfs_set_index_dirty(true, false, vol->index);
-		ret = 0;
-
-	} else if (! ip_have_index || ! dp_have_index) {
+	if (! ip_index || ! dp_index) {
 		/* one partition is empty. check extent list for bad references. */
-		if (ip_have_index)
+		if (ip_index)
 			ret = _ltfs_check_extents(ip_index->root, ip_eod, dp_eod, vol);
 		else
 			ret = _ltfs_check_extents(dp_index->root, ip_eod, dp_eod, vol);
 		if (ret == 0) {
-			if (dp_index)
-				vol->index = dp_index;
-			else
-				vol->index = ip_index;
+			vol->index = dp_index ? dp_index : ip_index;
 			ltfs_set_index_dirty(true, false, vol->index);
 		} else
 			ltfsmsg(LTFS_ERR, "11221E");
@@ -1069,7 +1048,7 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 		goto out_unlock;
 
 	/* Set append position for index partition. */
-	if (ip_have_index && ! ip_blocks_after) {
+	if (ip_index && ! ip_blocks_after) {
 		check_err(tape_set_append_position(vol->device, ip_num, ip_index->selfptr.block - 1),
 			"11222E", out_unlock);
 	}
@@ -1087,7 +1066,7 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 			_ltfs_last_ref(vol->index->root, &lastblock_d, &lastblock_i, vol);
 
 			/* Set index partition append position. */
-			if (ip_have_index && ip_blocks_after) {
+			if (ip_index && ip_blocks_after) {
 				if (lastblock_i >= ip_endofidx && lastblock_i < ip_eod) {
 					ltfsmsg(LTFS_INFO, "11226I");
 					check_err(tape_set_append_position(vol->device, ip_num, lastblock_i),
@@ -1097,13 +1076,13 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 					check_err(tape_set_append_position(vol->device, ip_num,
 						ip_index->selfptr.block - 1), "11229E", out_unlock);
 				}
-			} else if (! ip_have_index && ip_eod > 4) {
+			} else if (! ip_index && ip_eod > 4) {
 				ltfsmsg(LTFS_INFO, "11226I");
 				check_err(tape_set_append_position(vol->device, ip_num, 4), "11229E",out_unlock);
 			}
 
 			/* Set data partition append position. */
-			if (dp_have_index && dp_blocks_after) {
+			if (dp_index && dp_blocks_after) {
 				if (lastblock_d >= dp_endofidx && lastblock_d < dp_eod) {
 					ltfsmsg(LTFS_INFO, "11227I");
 					check_err(tape_set_append_position(vol->device, dp_num, lastblock_d),
@@ -1113,7 +1092,7 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 					check_err(tape_set_append_position(vol->device, dp_num, dp_endofidx),
 						"11228E", out_unlock);
 				}
-			} else if (! dp_have_index && dp_eod > 4) {
+			} else if (! dp_index && dp_eod > 4) {
 				ltfsmsg(LTFS_INFO, "11227I");
 				check_err(tape_set_append_position(vol->device, dp_num, 4), "11228E",out_unlock);
 			}
@@ -1122,9 +1101,9 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 		ltfs_set_index_dirty(true, false, vol->index);
 	}
 
-	if (ip_have_index && ! ip_blocks_after)
+	if (ip_index && ! ip_blocks_after)
 		vol->ip_index_file_end = true;
-	if (dp_have_index && ! dp_blocks_after)
+	if (dp_index && ! dp_blocks_after)
 		vol->dp_index_file_end = true;
 
 	/* If necessary, restore consistency by writing index files. */
@@ -1144,7 +1123,7 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 				}
 			}
 			/* write to data partition if it doesn't end in an index file */
-			if (! dp_have_index || dp_blocks_after)
+			if (! dp_index || dp_blocks_after)
 				ret = ltfs_write_index(vol->label->partid_dp, SYNC_RECOVERY, vol);
 			ret = ltfs_write_index(vol->label->partid_ip, SYNC_RECOVERY, vol);
 		} else {
@@ -1159,9 +1138,9 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 	}
 
 out_unlock:
-	if (ip_have_index && vol->index != ip_index)
+	if (ip_index && vol->index != ip_index)
 		ltfs_index_free(&ip_index);
-	if (dp_have_index && vol->index != dp_index)
+	if (dp_index && vol->index != dp_index)
 		ltfs_index_free(&dp_index);
 
 	return ret;

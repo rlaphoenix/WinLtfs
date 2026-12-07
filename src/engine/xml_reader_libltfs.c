@@ -945,7 +945,7 @@ int _xml_parse_dir_contents(struct xml_reader *reader, struct dentry *dir, struc
 			ignore_unrecognized_tag();
 			entry_name = NULL;
 		}
-		if (!strcmp(name, "file") || (!strcmp(name, "directory") && !(!dir && idx->root))) {
+		if (entry_name && (!strcmp(name, "file") || (!strcmp(name, "directory") && !(!dir && idx->root)))) {
 			/* Make temporal hash table whose key is dentry name */
 			HASH_ADD_KEYPTR(hh, list, entry_name->name, strlen(entry_name->name), entry_name);
 			if (errno == ENOMEM) {
