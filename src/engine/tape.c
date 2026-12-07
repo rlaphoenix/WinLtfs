@@ -2857,506 +2857,99 @@ int tape_remove_ewstate (struct device_data *dev)
 	return status;
 }
 
+/* Read a MAM text attribute: the field after its five-byte header becomes a new string */
+static int _tape_read_mam_string(struct device_data *dev, const tape_partition_t part, unsigned int id,
+		size_t read_len, size_t field_len, bool quiet, const char *what, char **out)
+{
+	unsigned char buf[TC_MAM_PAGE_HEADER_SIZE + TC_MAM_USR_MED_TXT_LABEL_LEN] = { 0 };
+	char *value;
+	int status;
+
+	status = dev->backend->read_attribute(dev->backend_data, part, (uint16_t)id, buf, read_len);
+	if (status) {
+		if (! quiet)
+			ltfsmsg(LTFS_WARN, "17302W", what, id);
+		return status;
+	}
+	value = calloc(1, field_len + 1);
+	if (! value) {
+		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
+		return -LTFS_NO_MEMORY;
+	}
+	memcpy(value, buf + TC_MAM_PAGE_HEADER_SIZE, field_len);
+	*out = value;
+	return 0;
+}
+
+/* Read one MAM attribute into mam_attr */
+static int _tape_get_MAMattribute(struct device_data *dev, unsigned int id, const tape_partition_t part,
+		bool quiet, struct tc_mam_attr *mam_attr)
+{
+	unsigned char buf[TC_MAM_PAGE_HEADER_SIZE + TC_MAM_VOL_LOCK_STATE_LEN] = { 0 };
+	int status;
+
+	switch (id) {
+	case TC_MAM_APPLICATION_VENDOR:
+		return _tape_read_mam_string(dev, part, id, 20, TC_MAM_APPLICATION_VENDOR_LEN,
+			quiet, "Application Vendor", &mam_attr->appl_vendor);
+	case TC_MAM_APPLICATION_NAME:
+		return _tape_read_mam_string(dev, part, id, 40, TC_MAM_APPLICATION_NAME_LEN,
+			quiet, "Application Name", &mam_attr->appl_name);
+	case TC_MAM_APPLICATION_VERSION:
+		return _tape_read_mam_string(dev, part, id, 20, TC_MAM_APPLICATION_VERSION_LEN,
+			quiet, "Application Version", &mam_attr->appl_ver);
+	case TC_MAM_APP_FORMAT_VERSION:
+		/* The format label's version, which the index matches at format time */
+		return _tape_read_mam_string(dev, part, id, 30, TC_MAM_APP_FORMAT_VERSION_LEN,
+			quiet, "Application Format Version", &mam_attr->appl_format_ver);
+	case TC_MAM_USR_MED_TXT_LABEL:
+		return _tape_read_mam_string(dev, part, id, TC_MAM_PAGE_HEADER_SIZE + TC_MAM_USR_MED_TXT_LABEL_LEN,
+			TC_MAM_USR_MED_TXT_LABEL_LEN, quiet, "User Medium Text Label", &mam_attr->volume_name);
+	case TC_MAM_BARCODE:
+		return _tape_read_mam_string(dev, part, id, TC_MAM_PAGE_HEADER_SIZE + TC_MAM_BARCODE_LEN,
+			TC_MAM_BARCODE_LEN, quiet, "Barcode", &mam_attr->barcode);
+	case TC_MAM_VOL_LOCK_STATE:
+		mam_attr->volumelockstate = NOLOCK_MAM;
+		status = dev->backend->read_attribute(dev->backend_data, part, (uint16_t)id, buf, sizeof(buf));
+		if (status) {
+			if (! quiet)
+				ltfsmsg(LTFS_WARN, "17302W", "volumeLockState", id);
+			return status;
+		}
+		/* SNIA LTFS 2.4 lock states 0 to 6 are the mam_lockval values */
+		if (buf[TC_MAM_PAGE_HEADER_SIZE] <= DP_IP_PWE_MAM)
+			mam_attr->volumelockstate = (mam_lockval) buf[TC_MAM_PAGE_HEADER_SIZE];
+		return 0;
+	default:
+		return -LTFS_BAD_ARG;
+	}
+}
+
 /**
- * Get tape's MAM attributes.
+ * Get MAM attributes from the tape.
  * @param dev Device from which the attributes have to be retrieved.
- * @param attribute_id the attribute whose value to get.
+ * @param attribute_id the attribute whose value to get, or any other value for all of them.
  * @param part The partition of tape.
  * @param mam_attr Attributes read will be stored here.
  * @return 0 on success or a negative value on error.
  */
 int tape_get_MAMattributes(struct device_data *dev, unsigned int attribute_id, const tape_partition_t part,
-		struct tc_mam_attr *mam_attr) {
+		struct tc_mam_attr *mam_attr)
+{
+	static const unsigned int all[] = {
+		TC_MAM_APPLICATION_VENDOR, TC_MAM_APPLICATION_NAME, TC_MAM_APPLICATION_VERSION,
+		TC_MAM_APP_FORMAT_VERSION, TC_MAM_USR_MED_TXT_LABEL, TC_MAM_BARCODE, TC_MAM_VOL_LOCK_STATE,
+	};
+	int status, ret = 0;
 
-	int status = -1, iter = 0, i = 0, ret = 0;
-	char *mam_buf = NULL;
-	char *volumelockstate = NULL;
+	for (size_t i = 0; i < ARRAYSIZE(all); i++)
+		if (attribute_id == all[i])
+			return _tape_get_MAMattribute(dev, attribute_id, part, false, mam_attr);
 
-	switch (attribute_id) {
-
-	case TC_MAM_APPLICATION_VENDOR:
-		/* Get Application Vendor: */
-		mam_buf = (char *) calloc(1, 40);
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_APPLICATION_VENDOR
-				, (unsigned char *)mam_buf
-				, 20);
-		if (! status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->appl_vendor = (char *) calloc(1, (TC_MAM_APPLICATION_VENDOR_LEN + 1));
-			while (iter < TC_MAM_APPLICATION_VENDOR_LEN) {
-				mam_attr->appl_vendor[iter] = mam_buf[iter + 5];
-				iter++;
-			}
-			mam_attr->appl_vendor[iter] = '\0';
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W", "Application Vendor", TC_MAM_APPLICATION_VENDOR);
+	for (size_t i = 0; i < ARRAYSIZE(all); i++) {
+		status = _tape_get_MAMattribute(dev, all[i], part, false, mam_attr);
+		if (status)
 			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		break;
-
-	case TC_MAM_APPLICATION_NAME:
-		/* Get Application Name: */
-		mam_buf = (char *) calloc(1, 40);
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_APPLICATION_NAME
-				, (unsigned char *)mam_buf
-				, 40);
-		if (! status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->appl_name = (char *) calloc(1, (TC_MAM_APPLICATION_NAME_LEN + 1));
-
-			while (iter < TC_MAM_APPLICATION_NAME_LEN) {
-				mam_attr->appl_name[iter] = mam_buf[iter + 5];
-				iter++;
-			}
-			mam_attr->appl_name[iter] = '\0';
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W", "Application Name", TC_MAM_APPLICATION_NAME);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		break;
-
-	case TC_MAM_APPLICATION_VERSION:
-		/* Get Application Version: */
-		mam_buf = (char *) calloc(1, 40);
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_APPLICATION_VERSION
-				, (unsigned char *)mam_buf
-				, 20);
-		if (! status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->appl_ver = (char *) calloc(1, (TC_MAM_APPLICATION_VERSION_LEN + 1));
-
-			while (iter < TC_MAM_APPLICATION_VERSION_LEN) {
-				mam_attr->appl_ver[iter] = mam_buf[iter + 5];
-				iter++;
-			}
-			mam_attr->appl_ver[iter] = '\0';
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W", "Application Version", TC_MAM_APPLICATION_VERSION);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		break;
-
-	case TC_MAM_APP_FORMAT_VERSION:
-		/* Get Application Format Version (to the value used in the format label, not the index -
-		 * though they should be the same at format time):*/
-		mam_buf = (char *) calloc(1, 40);
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_APP_FORMAT_VERSION
-				, (unsigned char *)mam_buf
-				, 30);
-
-		if (! status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->appl_format_ver = (char *) calloc(1, (TC_MAM_APP_FORMAT_VERSION_LEN + 1));
-
-			while (iter < TC_MAM_APP_FORMAT_VERSION_LEN) {
-				mam_attr->appl_format_ver[iter] = mam_buf[iter + 5];
-				iter++;
-			}
-			mam_attr->appl_format_ver[iter] = '\0';
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W", "Application Format Version", TC_MAM_APP_FORMAT_VERSION);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		break;
-
-	case TC_MAM_USR_MED_TXT_LABEL:
-		/* Get User Medium Text Label */
-		mam_buf = (char *)calloc(1,(TC_MAM_USR_MED_TXT_LABEL_LEN+TC_MAM_PAGE_HEADER_SIZE));
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_USR_MED_TXT_LABEL
-				, (unsigned char *)mam_buf
-				, (TC_MAM_USR_MED_TXT_LABEL_LEN+TC_MAM_PAGE_HEADER_SIZE));
-
-		if (! status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->volume_name = (char *) calloc(1, (TC_MAM_USR_MED_TXT_LABEL_LEN + 1));
-
-			iter = (TC_MAM_USR_MED_TXT_LABEL_LEN+TC_MAM_PAGE_HEADER_SIZE-1);
-
-			while ((i + 5) <= iter) {
-				if (mam_buf[i + 5] == '\0')
-					break;
-				else  {
-					mam_attr->volume_name[i] = mam_buf[i + 5];
-				}
-				i++;
-			}
-
-			mam_attr->volume_name[i] = '\0';
-			iter = 0;
-			i = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W", "User Medium Text Label", TC_MAM_USR_MED_TXT_LABEL);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		break;
-
-	case TC_MAM_BARCODE:
-		/* Get Barcode */
-		mam_buf = (char *) calloc(1,(TC_MAM_BARCODE_LEN+TC_MAM_PAGE_HEADER_SIZE));
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_BARCODE
-				, (unsigned char *)mam_buf
-				, (TC_MAM_BARCODE_LEN+TC_MAM_PAGE_HEADER_SIZE));
-
-		if (! status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->barcode = (char *) calloc(1, TC_MAM_BARCODE_LEN + 1);
-
-			while (iter < TC_MAM_BARCODE_LEN) {
-				mam_attr->barcode[iter] = mam_buf[iter + TC_MAM_PAGE_HEADER_SIZE];
-				iter++;
-			}
-
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W", "Barcode", TC_MAM_BARCODE);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		break;
-
-	case TC_MAM_VOL_LOCK_STATE:
-		/* Get Volume Lock State */
-		mam_attr->volumelockstate = NOLOCK_MAM;
-		mam_buf = (char *) calloc(1,(TC_MAM_VOL_LOCK_STATE_LEN+TC_MAM_PAGE_HEADER_SIZE));
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_VOL_LOCK_STATE
-				, (unsigned char *)mam_buf
-				, (TC_MAM_VOL_LOCK_STATE_LEN+TC_MAM_PAGE_HEADER_SIZE));
-
-		if (! status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			volumelockstate = (char *) calloc(1, TC_MAM_VOL_LOCK_STATE_LEN + 1);
-
-			while (iter < TC_MAM_VOL_LOCK_STATE_LEN) {
-				volumelockstate[iter] = mam_buf[iter + TC_MAM_PAGE_HEADER_SIZE];
-				iter++;
-			}
-
-         // HPE MD 26.09.2017 Changes for SNIA 2.4. Added DPPWE, IPPWE, DP_IP_PWE
-			if (volumelockstate[0] == 0) {
-				mam_attr->volumelockstate = UNLOCKED_MAM;
-			} else if (volumelockstate[0] == 1) {
-				mam_attr->volumelockstate = LOCKED_MAM;
-			} else if (volumelockstate[0] == 2) {
-				mam_attr->volumelockstate = PWE_MAM;
-			} else if (volumelockstate[0] == 3) {
-				mam_attr->volumelockstate = PERMLOCKED_MAM;
-			}else if (volumelockstate[0] == 4) {
-				mam_attr->volumelockstate = DPPWE_MAM;
-			}else if (volumelockstate[0] == 5) {
-				mam_attr->volumelockstate = IPPWE_MAM;
-			}else if (volumelockstate[0] == 6) {
-				mam_attr->volumelockstate = DP_IP_PWE_MAM;
-			}
-
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W", "volumeLockState", TC_MAM_VOL_LOCK_STATE);
-			ret = status;
-		}
-
-		if (volumelockstate) {
-			free (volumelockstate);
-			volumelockstate = NULL;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		break;
-
-	default:
-		/* Get Application Vendor: */
-		mam_buf = (char *) calloc(1, 40);
-
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_APPLICATION_VENDOR
-				, (unsigned char *) mam_buf
-				, 20);
-		if (!status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->appl_vendor = (char *) calloc(1,
-					(TC_MAM_APPLICATION_VENDOR_LEN + 1));
-			while (iter < TC_MAM_APPLICATION_VENDOR_LEN) {
-				mam_attr->appl_vendor[iter] = mam_buf[iter + 5];
-				iter++;
-			}
-			mam_attr->appl_vendor[iter] = '\0';
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W",
-					"Application Vendor", TC_MAM_APPLICATION_VENDOR);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		/* Get Application Name: */
-		mam_buf = (char *) calloc(1, 40);
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_APPLICATION_NAME
-				, (unsigned char *) mam_buf
-				, 40);
-		if (!status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->appl_name = (char *) calloc(1,
-					(TC_MAM_APPLICATION_NAME_LEN + 1));
-
-			while (iter < TC_MAM_APPLICATION_NAME_LEN) {
-				mam_attr->appl_name[iter] = mam_buf[iter + 5];
-				iter++;
-			}
-			mam_attr->appl_name[iter] = '\0';
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W",
-					"Application Name", TC_MAM_APPLICATION_NAME);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		/* Get Application Version: */
-		mam_buf = (char *) calloc(1, 40);
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_APPLICATION_VERSION
-				, (unsigned char *) mam_buf
-				, 20);
-		if (!status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->appl_ver = (char *) calloc(1, (TC_MAM_APPLICATION_VERSION_LEN + 1));
-
-			while (iter < TC_MAM_APPLICATION_VERSION_LEN) {
-				mam_attr->appl_ver[iter] = mam_buf[iter + 5];
-				iter++;
-			}
-			mam_attr->appl_ver[iter] = '\0';
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W",
-					"Application Version", TC_MAM_APPLICATION_VERSION);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		/* Get Application Format Version (to the value used in the format label, not the index -
-		 * though they should be the same at format time):
-		 */
-		mam_buf = (char *) calloc(1, 40);
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_APP_FORMAT_VERSION
-				, (unsigned char *) mam_buf
-				, 30);
-
-		if (!status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->appl_format_ver = (char *) calloc(1,
-					(TC_MAM_APP_FORMAT_VERSION_LEN + 1));
-
-			while (iter < TC_MAM_APP_FORMAT_VERSION_LEN) {
-				mam_attr->appl_format_ver[iter] = mam_buf[iter + 5];
-				iter++;
-			}
-			mam_attr->appl_format_ver[iter] = '\0';
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W",
-					"Application Format Version", TC_MAM_APP_FORMAT_VERSION);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		/* Get User Medium Text Label */
-		mam_buf = (char *) calloc(1, (TC_MAM_USR_MED_TXT_LABEL_LEN + TC_MAM_PAGE_HEADER_SIZE));
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_USR_MED_TXT_LABEL
-				, (unsigned char *) mam_buf
-				, (TC_MAM_USR_MED_TXT_LABEL_LEN + TC_MAM_PAGE_HEADER_SIZE));
-
-		if (!status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->volume_name = (char *) calloc(1,
-					(TC_MAM_USR_MED_TXT_LABEL_LEN + 1));
-
-			iter = (TC_MAM_USR_MED_TXT_LABEL_LEN + TC_MAM_PAGE_HEADER_SIZE - 1);
-
-			while ((i + 5) <= iter) {
-				if (mam_buf[i + 5] == '\0')
-					break;
-				else {
-					mam_attr->volume_name[i] = mam_buf[i + 5];
-				}
-				i++;
-			}
-
-			mam_attr->volume_name[i] = '\0';
-			iter = 0;
-			i = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W",
-					"User Medium Text Label", TC_MAM_USR_MED_TXT_LABEL);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		/* Get Barcode */
-		mam_buf = (char *) calloc(1, (TC_MAM_BARCODE_LEN + TC_MAM_PAGE_HEADER_SIZE));
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_BARCODE, (unsigned char *) mam_buf
-				, (TC_MAM_BARCODE_LEN + TC_MAM_PAGE_HEADER_SIZE));
-
-		if (!status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			mam_attr->barcode = (char *) calloc(1, TC_MAM_BARCODE_LEN + 1);
-
-			while (iter < TC_MAM_BARCODE_LEN) {
-				mam_attr->barcode[iter] =
-						mam_buf[iter + TC_MAM_PAGE_HEADER_SIZE];
-				iter++;
-			}
-
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W", "Barcode", TC_MAM_BARCODE);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		/* Get Volume Lock State */
-		mam_attr->volumelockstate = NOLOCK_MAM;
-
-		mam_buf = (char *) calloc(1, (TC_MAM_VOL_LOCK_STATE_LEN + TC_MAM_PAGE_HEADER_SIZE));
-		status = dev->backend->read_attribute(dev->backend_data
-				, part
-				, TC_MAM_VOL_LOCK_STATE, (unsigned char *) mam_buf
-				, (TC_MAM_VOL_LOCK_STATE_LEN + TC_MAM_PAGE_HEADER_SIZE));
-
-		if (!status) {
-			/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-			volumelockstate = (char *) calloc(1, TC_MAM_VOL_LOCK_STATE_LEN + 1);
-
-			while (iter < TC_MAM_VOL_LOCK_STATE_LEN) {
-				volumelockstate[iter] =
-						mam_buf[iter + TC_MAM_PAGE_HEADER_SIZE];
-				iter++;
-			}
-
-         // HPE MD 26.09.2017 Changes for SNIA 2.4. Added DPPWE, IPPWE, DP_IP_PWE
-			if (volumelockstate[0] == 0) {
-				mam_attr->volumelockstate = UNLOCKED_MAM;
-			} else if (volumelockstate[0] == 1) {
-				mam_attr->volumelockstate = LOCKED_MAM;
-			} else if (volumelockstate[0] == 2) {
-				mam_attr->volumelockstate = PWE_MAM;
-			} else if (volumelockstate[0] == 3) {
-				mam_attr->volumelockstate = PERMLOCKED_MAM;
-			}else if (volumelockstate[0] == 4) {
-				mam_attr->volumelockstate = DPPWE_MAM;
-			}else if (volumelockstate[0] == 5) {
-				mam_attr->volumelockstate = IPPWE_MAM;
-			}else if (volumelockstate[0] == 6) {
-				mam_attr->volumelockstate = DP_IP_PWE_MAM;
-			}
-
-			iter = 0;
-		} else {
-			ltfsmsg(LTFS_WARN, "17302W", "volumelockstate", TC_MAM_VOL_LOCK_STATE);
-			ret = status;
-		}
-
-		if (mam_buf) {
-			free(mam_buf);
-			mam_buf = NULL;
-		}
-
-		if (volumelockstate) {
-			free(volumelockstate);
-			volumelockstate = NULL;
-		}
-		break;
-
 	}
 	return ret;
 }
@@ -3394,98 +2987,13 @@ int tape_update_mam_attributes(struct device_data *device,
  * @return 0 on success or a negative value on error.
  */
 int tape_get_MAM_AMVALattributes(struct device_data *dev, const tape_partition_t part, bool quiet,
-		struct tc_mam_attr *mam_attr) {
+		struct tc_mam_attr *mam_attr)
+{
+	int status, ret;
 
-	int status = -1, iter = 0, ret = 0;
-	char *mam_buf = NULL;
-	char *volumelockstate = NULL;
-
-	/* Get Volume Lock State */
-	mam_attr->volumelockstate = NOLOCK_MAM;
-
-	mam_buf = (char *) calloc(1, (TC_MAM_VOL_LOCK_STATE_LEN + TC_MAM_PAGE_HEADER_SIZE));
-	status = dev->backend->read_attribute(dev->backend_data
-			, part
-			, TC_MAM_VOL_LOCK_STATE, (unsigned char *) mam_buf
-			, (TC_MAM_VOL_LOCK_STATE_LEN + TC_MAM_PAGE_HEADER_SIZE));
-
-	if (!status) {
-		/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-		volumelockstate = (char *) calloc(1, TC_MAM_VOL_LOCK_STATE_LEN + 1);
-
-		while (iter < TC_MAM_VOL_LOCK_STATE_LEN) {
-			volumelockstate[iter] =
-					mam_buf[iter + TC_MAM_PAGE_HEADER_SIZE];
-			iter++;
-		}
-
-      // HPE MD 26.09.2017 Changes for SNIA 2.4. Added DPPWE, IPPWE, DP_IP_PWE
-		if (volumelockstate[0] == 0) {
-			mam_attr->volumelockstate = UNLOCKED_MAM;
-		} else if (volumelockstate[0] == 1) {
-			mam_attr->volumelockstate = LOCKED_MAM;
-		} else if (volumelockstate[0] == 2) {
-			mam_attr->volumelockstate = PWE_MAM;
-		} else if (volumelockstate[0] == 3) {
-			mam_attr->volumelockstate = PERMLOCKED_MAM;
-		}else if (volumelockstate[0] == 4) {
-			mam_attr->volumelockstate = DPPWE_MAM;
-		}else if (volumelockstate[0] == 5) {
-			mam_attr->volumelockstate = IPPWE_MAM;
-		}else if (volumelockstate[0] == 6) {
-			mam_attr->volumelockstate = DP_IP_PWE_MAM;
-		}
-
-		iter = 0;
-	} else {
-		if (!quiet) {
-			ltfsmsg(LTFS_WARN, "17302W", "volumelockstate", TC_MAM_VOL_LOCK_STATE);
-		}
-		ret = status;
-	}
-
-	if (mam_buf) {
-		free(mam_buf);
-		mam_buf = NULL;
-	}
-
-	if (volumelockstate) {
-		free(volumelockstate);
-		volumelockstate = NULL;
-	}
-
-	/* Get Application Vendor: */
-	mam_buf = (char *) calloc(1, 40);
-
-	status = dev->backend->read_attribute(dev->backend_data
-			, part
-			, TC_MAM_APPLICATION_VENDOR
-			, (unsigned char *) mam_buf
-			, 20);
-	if (!status) {
-		/* The first 5 bytes of MAM buffer contains attribute header so extracting from 5th byte */
-		mam_attr->appl_vendor = (char *) calloc(1,
-				(TC_MAM_APPLICATION_VENDOR_LEN + 1));
-		while (iter < TC_MAM_APPLICATION_VENDOR_LEN) {
-			mam_attr->appl_vendor[iter] = mam_buf[iter + 5];
-			iter++;
-		}
-		mam_attr->appl_vendor[iter] = '\0';
-		iter = 0;
-	} else {
-		if (!quiet) {
-			ltfsmsg(LTFS_WARN, "17302W",
-					"Application Vendor", TC_MAM_APPLICATION_VENDOR);
-		}
-		ret = status;
-	}
-
-	if (mam_buf) {
-		free(mam_buf);
-		mam_buf = NULL;
-	}
-
-	return ret;
+	ret = _tape_get_MAMattribute(dev, TC_MAM_VOL_LOCK_STATE, part, quiet, mam_attr);
+	status = _tape_get_MAMattribute(dev, TC_MAM_APPLICATION_VENDOR, part, quiet, mam_attr);
+	return status ? status : ret;
 }
 
 /* End of file */

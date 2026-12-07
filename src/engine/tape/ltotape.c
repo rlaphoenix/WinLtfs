@@ -2316,582 +2316,121 @@ static void ltotape_mam_app_version(char *field)
         memcpy(field, ver, strlen(ver));
 }
 
+/* MAM attribute formats: the header's format byte */
+enum { MAM_BINARY = 0, MAM_ASCII = 1, MAM_TEXT = 2 };
+
+/*
+ * Write one MAM attribute of field_len bytes. ASCII and binary values are space padded,
+ * text is zero padded; a NULL value writes a zero length, which deletes the attribute.
+ */
+static int ltotape_write_mam(void *device, unsigned int id, unsigned char fmt, size_t field_len,
+                             const void *value, size_t value_len)
+{
+        unsigned char buf[ATTRIB_HEADER_LEN + LTOATTRIBID_USR_MED_TXT_LABEL_LEN];
+        size_t len = ATTRIB_HEADER_LEN;
+        int status;
+
+        memset(buf, fmt == MAM_TEXT ? 0 : ' ', sizeof(buf));
+        buf[0] = (unsigned char) (id >> 8);
+        buf[1] = (unsigned char) (id & 0xFF);
+        buf[2] = fmt;
+        buf[3] = 0; /* attrib len is two bytes but only need one */
+        buf[4] = 0;
+        if (value) {
+                buf[4] = (unsigned char) field_len;
+                memcpy(buf + ATTRIB_HEADER_LEN, value, value_len < field_len ? value_len : field_len);
+                len += field_len;
+        }
+
+        status = ltotape_write_attribute(device, 0, buf, len);
+        if (status < 0)
+                ltfsmsg(LTFS_WARN, "20024W", id, status);
+        return status;
+}
+
+/* Set one MAM attribute, or delete it when del is set */
+static int ltotape_set_MAMattribute(void *device, bool del, unsigned int id, const char *vol_name,
+                                    const char *barcode, mam_lockval lockbit, const char *uuid)
+{
+        char ver[LTOATTRIB_APPLICATION_VERSION_LEN];
+        const unsigned char lock = (unsigned char) lockbit;
+
+        switch (id) {
+        case LTOATTRIBID_APPLICATION_VENDOR:
+                return ltotape_write_mam(device, id, MAM_ASCII, LTOATTRIB_APPLICATION_VENDOR_LEN,
+                        del ? NULL : LTFS_VENDOR_NAME, strlen(LTFS_VENDOR_NAME));
+        case LTOATTRIBID_APPLICATION_NAME:
+                return ltotape_write_mam(device, id, MAM_ASCII, LTOATTRIB_APPLICATION_NAME_LEN,
+                        del ? NULL : PACKAGE_NAME, strlen(PACKAGE_NAME));
+        case LTOATTRIBID_APPLICATION_VERSION:
+                memset(ver, ' ', sizeof(ver));
+                ltotape_mam_app_version(ver);
+                return ltotape_write_mam(device, id, MAM_ASCII, sizeof(ver), del ? NULL : ver, sizeof(ver));
+        case LTOATTRIBID_APP_FORMAT_VERSION:
+                /* The format label's version, which the index matches at format time */
+                return ltotape_write_mam(device, id, MAM_ASCII, LTOATTRIB_APP_FORMAT_VERSION_LEN,
+                        del ? NULL : LTFS_LABEL_VERSION_STR, strlen(LTFS_LABEL_VERSION_STR));
+        case LTOATTRIBID_USR_MED_TXT_LABEL:
+                /* At most one byte short of the field, so the text stays zero terminated */
+                if (! vol_name)
+                        vol_name = "";
+                return ltotape_write_mam(device, id, MAM_TEXT, LTOATTRIBID_USR_MED_TXT_LABEL_LEN,
+                        del ? NULL : vol_name, strnlen(vol_name, LTOATTRIBID_USR_MED_TXT_LABEL_LEN - 1));
+        case LTOATTRIBID_BARCODE:
+                if (! barcode || ! *barcode)
+                        return 0;
+                /* Six blanks delete the barcode */
+                if (! strcmp(barcode, "      "))
+                        del = true;
+                return ltotape_write_mam(device, id, MAM_ASCII, LTOATTRIBID_BARCODE_LEN,
+                        del ? NULL : barcode, strlen(barcode));
+        case LTOATTRIBID_VOL_LOCK_STATE:
+                return ltotape_write_mam(device, id, MAM_BINARY, LTOATTRIBID_VOL_LOCK_STATE_LEN,
+                        del ? NULL : &lock, sizeof(lock));
+        case LTOATTRIBID_VOL_UUID:
+                if (! uuid || ! *uuid)
+                        return 0;
+                return ltotape_write_mam(device, id, MAM_BINARY, LTOATTRIBID_VOL_UUID_LEN,
+                        del ? NULL : uuid, strlen(uuid));
+        default:
+                return -EDEV_INVALID_ARG;
+        }
+}
+
 /**------------------------------------------------------------------------**
  * Set various MAM attributes to label this as a fresh LTFS tape, or to
  *  undo all attributes (if 'unformatting' a volume)
  * @param device a pointer to the ltotape backend
  * @param format the type of format being done, so we can clear on 'unformat'
+ * @param attribute_id one attribute to set, or any other value for all of them
  * @return 0 if set ok, negative value on error
  */
 static int ltotape_set_MAMattributes (void* device, TC_FORMAT_TYPE format, const char *vol_name, unsigned int attribute_id,
                                       const char *barcode_name, mam_lockval lockbit, const char *vol_mam_uuid)
 {
-        unsigned char   *buf = NULL;
-        char                    *volume_name = NULL, *barcode = NULL, *volume_mam_uuid = NULL;
-        int                             status = 0, len = 0, srclen = 0, ret = 0;
+        static const unsigned int all[] = {
+                LTOATTRIBID_APPLICATION_VENDOR, LTOATTRIBID_APPLICATION_NAME, LTOATTRIBID_APPLICATION_VERSION,
+                LTOATTRIBID_APP_FORMAT_VERSION, LTOATTRIBID_BARCODE, LTOATTRIBID_USR_MED_TXT_LABEL,
+                LTOATTRIBID_VOL_LOCK_STATE, LTOATTRIBID_VOL_UUID,
+        };
+        const bool del = (format == TC_FORMAT_DEFAULT);
+        int status, ret = 0;
 
-        switch (attribute_id) {
-        case LTOATTRIBID_APPLICATION_VENDOR:
-                /* Set Application Vendor: */
-                buf = (unsigned char *) calloc(1, 40);
-                memset(buf, (int) 0x20, 40);
-                buf[0] = (unsigned char) (LTOATTRIBID_APPLICATION_VENDOR >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_APPLICATION_VENDOR & 0xFF);
-                buf[2] = 1; /* format = ascii (01b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-
-                } else {
-                        buf[4] = LTOATTRIB_APPLICATION_VENDOR_LEN;
-                        memcpy(buf + 5, LTFS_VENDOR_NAME, strlen(LTFS_VENDOR_NAME));
-                        len = LTOATTRIB_APPLICATION_VENDOR_LEN + ATTRIB_HEADER_LEN;
+        for (size_t i = 0; i < ARRAYSIZE(all); i++) {
+                if (attribute_id == all[i] && attribute_id != LTOATTRIBID_VOL_UUID) {
+                        status = ltotape_set_MAMattribute(device, del, attribute_id, vol_name, barcode_name,
+                                lockbit, vol_mam_uuid);
+                        return status < 0 ? status : 0;
                 }
-                status = ltotape_write_attribute (device, (const tape_partition_t)0, buf, len);
+        }
 
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W",
-                                        LTOATTRIBID_APPLICATION_VENDOR, status);
+        for (size_t i = 0; i < ARRAYSIZE(all); i++) {
+                if (all[i] == LTOATTRIBID_VOL_LOCK_STATE && lockbit == NOLOCK_MAM)
+                        continue;
+                status = ltotape_set_MAMattribute(device, del, all[i], vol_name, barcode_name, lockbit, vol_mam_uuid);
+                /* The volume UUID is optional: failing to write it is not an error */
+                if (status < 0 && all[i] != LTOATTRIBID_VOL_UUID)
                         ret = status;
-                }
-
-                break;
-        case LTOATTRIBID_APPLICATION_NAME:
-                /* Set Application Name: */
-                buf = (unsigned char *) calloc(1, 40);
-                memset(buf, (int) 0x20, 40);
-                buf[0] = (unsigned char) (LTOATTRIBID_APPLICATION_NAME >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_APPLICATION_NAME & 0xFF);
-                buf[2] = 1; /* format = ascii (01b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-
-                } else {
-                        buf[4] = LTOATTRIB_APPLICATION_NAME_LEN;
-                        srclen = strlen(PACKAGE_NAME);
-                        len = (srclen > LTOATTRIB_APPLICATION_NAME_LEN) ? LTOATTRIB_APPLICATION_NAME_LEN : srclen;
-                        memcpy(buf + 5, PACKAGE_NAME, len);
-                        len = LTOATTRIB_APPLICATION_NAME_LEN + ATTRIB_HEADER_LEN;
-                }
-
-                status = ltotape_write_attribute (device, (const tape_partition_t)0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_APPLICATION_NAME, status);
-                        ret = status;
-                }
-
-                break;
-        case LTOATTRIBID_APPLICATION_VERSION:
-                /* Set Application Version: */
-                buf = (unsigned char *) calloc(1, 40);
-                memset(buf, (int) 0x20, 40);
-                buf[0] = (unsigned char) (LTOATTRIBID_APPLICATION_VERSION >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_APPLICATION_VERSION & 0xFF);
-                buf[2] = 1; /* format = ascii (01b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-
-                } else {
-                        buf[4] = LTOATTRIB_APPLICATION_VERSION_LEN;
-                        ltotape_mam_app_version((char*) buf + 5);
-                        len = LTOATTRIB_APPLICATION_VERSION_LEN + ATTRIB_HEADER_LEN;
-                }
-
-                status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_APPLICATION_VERSION, status);
-                        ret = status;
-                }
-
-                break;
-        case LTOATTRIBID_APP_FORMAT_VERSION:
-                /* Set Application Format Version (to the value used in the format label, not the index -
-                 * though they should be the same at format time): */
-                buf = (unsigned char *) calloc(1, 40);
-                memset(buf, (int) 0x20, 40);
-                buf[0] = (unsigned char) (LTOATTRIBID_APP_FORMAT_VERSION >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_APP_FORMAT_VERSION & 0xFF);
-                buf[2] = 1; /* format = ascii (01b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-                } else {
-                        buf[4] = LTOATTRIB_APP_FORMAT_VERSION_LEN;
-                        srclen = strlen(LTFS_LABEL_VERSION_STR);
-                        len = (srclen > LTOATTRIB_APP_FORMAT_VERSION_LEN) ? LTOATTRIB_APP_FORMAT_VERSION_LEN : srclen;
-                        strncpy((char*) buf + 5, LTFS_LABEL_VERSION_STR, len);
-                        len = LTOATTRIB_APP_FORMAT_VERSION_LEN + ATTRIB_HEADER_LEN;
-                }
-
-                status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W",
-                                        LTOATTRIBID_APP_FORMAT_VERSION, status);
-                        ret = status;
-                }
-
-                break;
-        case LTOATTRIBID_USR_MED_TXT_LABEL:
-                /* Set User Medium Text label */
-                volume_name = (char *) calloc(1, LTOATTRIBID_USR_MED_TXT_LABEL_LEN);
-
-                if (vol_name && strlen(vol_name)) {
-                        if (strlen(vol_name) > (LTOATTRIBID_USR_MED_TXT_LABEL_LEN - 1)) {
-                                strncpy (volume_name, vol_name, (LTOATTRIBID_USR_MED_TXT_LABEL_LEN - 1));
-                        } else {
-                                strncpy(volume_name, vol_name, strlen(vol_name));
-                        }
-                }
-
-                buf = (unsigned char *) calloc(1, (LTOATTRIBID_USR_MED_TXT_LABEL_LEN + ATTRIB_HEADER_LEN));
-                buf[0] = (unsigned char) (LTOATTRIBID_USR_MED_TXT_LABEL >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_USR_MED_TXT_LABEL & 0xFF);
-                buf[2] = 2; /* format = text (10b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-                } else {
-                        buf[4] = LTOATTRIBID_USR_MED_TXT_LABEL_LEN;
-                        srclen = strlen(volume_name);
-                        len = (srclen > LTOATTRIBID_USR_MED_TXT_LABEL_LEN) ? LTOATTRIBID_USR_MED_TXT_LABEL_LEN : srclen;
-                        strncpy((char*) buf + 5, volume_name, len);
-                        len = LTOATTRIBID_USR_MED_TXT_LABEL_LEN + ATTRIB_HEADER_LEN;
-                }
-
-                status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-
-                if (volume_name) {
-                        free(volume_name);
-                        volume_name = NULL;
-                }
-
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_USR_MED_TXT_LABEL, status);
-                        ret = status;
-                }
-                break;
-        case LTOATTRIBID_BARCODE:
-                /* Set Barcode */
-                if (barcode_name && strlen(barcode_name)) {
-                        barcode = (char *) calloc(1, LTOATTRIBID_BARCODE_LEN);
-
-                        if (strlen(barcode_name) > (LTOATTRIBID_BARCODE_LEN)) {
-                                strncpy(barcode, barcode_name, (LTOATTRIBID_BARCODE_LEN));
-                        } else {
-                                strncpy(barcode, barcode_name, strlen(barcode_name));
-                        }
-
-                        buf = (unsigned char *) calloc(1, (LTOATTRIBID_BARCODE_LEN + ATTRIB_HEADER_LEN));
-                        memset(buf, (int) 0x20, (LTOATTRIBID_BARCODE_LEN + ATTRIB_HEADER_LEN));
-                        buf[0] = (unsigned char) (LTOATTRIBID_BARCODE >> 8);
-                        buf[1] = (unsigned char) (LTOATTRIBID_BARCODE & 0xFF);
-                        buf[2] = 1; /* format = ascii (01b) */
-                        buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                        /* Delete barcode attribute if 6 blank spaces are recieved for barcode_name param */
-                        if (format == TC_FORMAT_DEFAULT || !strcmp(barcode_name, "      ")) {
-                                buf[4] = 0; /* set length to zero to delete the attribute */
-                                len = ATTRIB_HEADER_LEN;
-                        } else {
-                                buf[4] = LTOATTRIBID_BARCODE_LEN;
-                                srclen = strlen(barcode);
-                                len = (srclen > LTOATTRIBID_BARCODE_LEN) ? LTOATTRIBID_BARCODE_LEN : srclen;
-                                strncpy((char*) buf + 5, barcode, len);
-                                len = LTOATTRIBID_BARCODE_LEN + ATTRIB_HEADER_LEN;
-                        }
-
-                        status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                        /* Cleanup. */
-                        if (buf) {
-                                free(buf);
-                                buf = NULL;
-                        }
-
-                        if (barcode) {
-                          free (barcode);
-                          barcode = NULL;
-                        }
-
-                        if (status < 0) {
-                                ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_BARCODE, status);
-                                ret = status;
-                        }
-                }
-                break;
-        case LTOATTRIBID_VOL_LOCK_STATE:
-                /* Set Volume Lock State: */
-                buf = (unsigned char *) calloc(1, LTOATTRIBID_VOL_LOCK_STATE_LEN + ATTRIB_HEADER_LEN);
-                memset(buf, (int) 0x20, LTOATTRIBID_VOL_LOCK_STATE_LEN + ATTRIB_HEADER_LEN);
-                buf[0] = (unsigned char) (LTOATTRIBID_VOL_LOCK_STATE >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_VOL_LOCK_STATE & 0xFF);
-                buf[2] = 0; /* format = binary */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-
-                } else {
-                        buf[4] = LTOATTRIBID_VOL_LOCK_STATE_LEN;
-                        buf[5] = (unsigned char) lockbit;
-                        len = LTOATTRIBID_VOL_LOCK_STATE_LEN + ATTRIB_HEADER_LEN;
-                }
-
-                status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_VOL_LOCK_STATE, status);
-                        ret = status;
-                }
-
-                break;
-        default:
-                /* Set Application Vendor: */
-                buf = (unsigned char *) calloc(1, 40);
-                memset(buf, (int) 0x20, 40);
-                buf[0] = (unsigned char) (LTOATTRIBID_APPLICATION_VENDOR >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_APPLICATION_VENDOR & 0xFF);
-                buf[2] = 1; /* format = ascii (01b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-
-                } else {
-                        buf[4] = LTOATTRIB_APPLICATION_VENDOR_LEN;
-                        memcpy(buf + 5, LTFS_VENDOR_NAME, strlen(LTFS_VENDOR_NAME));
-                        len = LTOATTRIB_APPLICATION_VENDOR_LEN + ATTRIB_HEADER_LEN;
-                }
-                status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W",
-                                        LTOATTRIBID_APPLICATION_VENDOR, status);
-                        ret = status;
-                }
-
-                /* Set Application Name: */
-                buf = (unsigned char *) calloc(1, 40);
-                memset(buf, (int) 0x20, 40);
-                buf[0] = (unsigned char) (LTOATTRIBID_APPLICATION_NAME >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_APPLICATION_NAME & 0xFF);
-                buf[2] = 1; /* format = ascii (01b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-
-                } else {
-                        buf[4] = LTOATTRIB_APPLICATION_NAME_LEN;
-                        srclen = strlen(PACKAGE_NAME);
-                        len = (srclen > LTOATTRIB_APPLICATION_NAME_LEN) ? LTOATTRIB_APPLICATION_NAME_LEN : srclen;
-                        memcpy(buf + 5, PACKAGE_NAME, len);
-                        len = LTOATTRIB_APPLICATION_NAME_LEN + ATTRIB_HEADER_LEN;
-                }
-
-                status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_APPLICATION_NAME, status);
-                        ret = status;
-                }
-
-                /* Set Application Version: */
-                buf = (unsigned char *) calloc(1, 40);
-                memset(buf, (int) 0x20, 40);
-                buf[0] = (unsigned char) (LTOATTRIBID_APPLICATION_VERSION >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_APPLICATION_VERSION & 0xFF);
-                buf[2] = 1; /* format = ascii (01b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-
-                } else {
-                        buf[4] = LTOATTRIB_APPLICATION_VERSION_LEN;
-                        ltotape_mam_app_version((char*) buf + 5);
-                        len = LTOATTRIB_APPLICATION_VERSION_LEN + ATTRIB_HEADER_LEN;
-                }
-
-                status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W",
-                                        LTOATTRIBID_APPLICATION_VERSION, status);
-                        ret = status;
-                }
-
-                /* Set Application Format Version (to the value used in the format label, not the index -
-                 * though they should be the same at format time): */
-                buf = (unsigned char *) calloc(1, 40);
-                memset(buf, (int) 0x20, 40);
-                buf[0] = (unsigned char) (LTOATTRIBID_APP_FORMAT_VERSION >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_APP_FORMAT_VERSION & 0xFF);
-                buf[2] = 1; /* format = ascii (01b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-                } else {
-                        buf[4] = LTOATTRIB_APP_FORMAT_VERSION_LEN;
-                        srclen = strlen(LTFS_LABEL_VERSION_STR);
-                        len = (srclen > LTOATTRIB_APP_FORMAT_VERSION_LEN) ? LTOATTRIB_APP_FORMAT_VERSION_LEN : srclen;
-                        strncpy((char*) buf + 5, LTFS_LABEL_VERSION_STR, len);
-                        len = LTOATTRIB_APP_FORMAT_VERSION_LEN + ATTRIB_HEADER_LEN;
-                }
-
-                status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_APP_FORMAT_VERSION, status);
-                        ret = status;
-                }
-
-                /* Set Barcode */
-                if (barcode_name && strlen(barcode_name)) {
-                        barcode = (char *) calloc(1, LTOATTRIBID_BARCODE_LEN);
-
-                        if (strlen(barcode_name) > (LTOATTRIBID_BARCODE_LEN)) {
-                                strncpy(barcode, barcode_name, (LTOATTRIBID_BARCODE_LEN));
-                        } else {
-                                strncpy(barcode, barcode_name, strlen(barcode_name));
-                        }
-
-                        buf = (unsigned char *) calloc(1, (LTOATTRIBID_BARCODE_LEN + ATTRIB_HEADER_LEN));
-                        memset(buf, (int) 0x20, (LTOATTRIBID_BARCODE_LEN + ATTRIB_HEADER_LEN));
-                        buf[0] = (unsigned char) (LTOATTRIBID_BARCODE >> 8);
-                        buf[1] = (unsigned char) (LTOATTRIBID_BARCODE & 0xFF);
-                        buf[2] = 1; /* format = ascii (01b) */
-                        buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                        /* Delete barcode attribute if 6 blank spaces are recieved for barcode_name param */
-                        if (format == TC_FORMAT_DEFAULT || !strcmp(barcode_name, "      ")) {
-                                buf[4] = 0; /* set length to zero to delete the attribute */
-                                len = ATTRIB_HEADER_LEN;
-                        } else {
-                                buf[4] = LTOATTRIBID_BARCODE_LEN;
-                                srclen = strlen(barcode);
-                                len = (srclen > LTOATTRIBID_BARCODE_LEN) ? LTOATTRIBID_BARCODE_LEN : srclen;
-                                strncpy((char*) buf + 5, barcode, len);
-                                len = LTOATTRIBID_BARCODE_LEN + ATTRIB_HEADER_LEN;
-                        }
-
-                        status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                        /* Cleanup. */
-                        if (buf) {
-                                free(buf);
-                                buf = NULL;
-                        }
-                        if (barcode) {
-                          free (barcode);
-                          barcode = NULL;
-                        }
-                        if (status < 0) {
-                                ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_BARCODE, status);
-                                ret = status;
-                        }
-                }
-
-                /* Set User Medium Text label */
-                volume_name = (char *) calloc(1, LTOATTRIBID_USR_MED_TXT_LABEL_LEN);
-
-                if (vol_name && strlen(vol_name)) {
-                        if (strlen(vol_name) > (LTOATTRIBID_USR_MED_TXT_LABEL_LEN - 1)) {
-                                strncpy(volume_name, vol_name, (LTOATTRIBID_USR_MED_TXT_LABEL_LEN - 1));
-                        } else {
-                                strncpy(volume_name, vol_name, strlen(vol_name));
-                        }
-                }
-
-                buf = (unsigned char *) calloc(1, (LTOATTRIBID_USR_MED_TXT_LABEL_LEN + ATTRIB_HEADER_LEN));
-                buf[0] = (unsigned char) (LTOATTRIBID_USR_MED_TXT_LABEL >> 8);
-                buf[1] = (unsigned char) (LTOATTRIBID_USR_MED_TXT_LABEL & 0xFF);
-                buf[2] = 2; /* format = text (10b) */
-                buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                if (format == TC_FORMAT_DEFAULT) {
-                        buf[4] = 0; /* set length to zero to delete the attribute */
-                        len = ATTRIB_HEADER_LEN;
-                } else {
-                        buf[4] = LTOATTRIBID_USR_MED_TXT_LABEL_LEN;
-                        srclen = strlen(volume_name);
-                        len = (srclen > LTOATTRIBID_USR_MED_TXT_LABEL_LEN) ? LTOATTRIBID_USR_MED_TXT_LABEL_LEN : srclen;
-                        strncpy((char*) buf + 5, volume_name, len);
-                        len = LTOATTRIBID_USR_MED_TXT_LABEL_LEN + ATTRIB_HEADER_LEN;
-                }
-
-                status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                /* Cleanup. */
-                if (buf) {
-                        free(buf);
-                        buf = NULL;
-                }
-
-                if (volume_name) {
-                        free(volume_name);
-                        volume_name = NULL;
-                }
-
-                if (status < 0) {
-                        ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_USR_MED_TXT_LABEL, status);
-                        ret = status;
-                }
-
-                /* Set Volume Lock State: */
-                if (lockbit != NOLOCK_MAM) {
-
-                        buf = (unsigned char *) calloc(1, (LTOATTRIBID_VOL_LOCK_STATE_LEN + ATTRIB_HEADER_LEN));
-                        memset(buf, (int) 0x20, (LTOATTRIBID_VOL_LOCK_STATE_LEN + ATTRIB_HEADER_LEN));
-                        buf[0] = (unsigned char) (LTOATTRIBID_VOL_LOCK_STATE >> 8);
-                        buf[1] = (unsigned char) (LTOATTRIBID_VOL_LOCK_STATE & 0xFF);
-                        buf[2] = 0; /* format = binary */
-                        buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                        if (format == TC_FORMAT_DEFAULT) {
-                                buf[4] = 0; /* set length to zero to delete the attribute */
-                                len = ATTRIB_HEADER_LEN;
-
-                        } else {
-                                buf[4] = LTOATTRIBID_VOL_LOCK_STATE_LEN;
-                                buf[5] = (unsigned char) lockbit;
-                                len = LTOATTRIBID_VOL_LOCK_STATE_LEN + ATTRIB_HEADER_LEN;
-                        }
-
-                        status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                        /* Cleanup. */
-                        if (buf) {
-                                free(buf);
-                                buf = NULL;
-                        }
-                        if (status < 0) {
-                                ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_VOL_LOCK_STATE, status);
-                                ret = status;
-                        }
-                }
-                /* Set volume uuid */
-                if (vol_mam_uuid && strlen(vol_mam_uuid)) {
-                        volume_mam_uuid = (char *) calloc(1, LTOATTRIBID_VOL_UUID_LEN);
-
-                        if (strlen(vol_mam_uuid) > (LTOATTRIBID_VOL_UUID_LEN)) {
-                                strncpy(volume_mam_uuid, vol_mam_uuid, (LTOATTRIBID_VOL_UUID_LEN));
-                        } else {
-                                strncpy(volume_mam_uuid, vol_mam_uuid, strlen(vol_mam_uuid));
-                        }
-
-                        buf = (unsigned char *) calloc(1, (LTOATTRIBID_VOL_UUID_LEN + ATTRIB_HEADER_LEN));
-                        memset(buf, (int) 0x20, (LTOATTRIBID_VOL_UUID_LEN + ATTRIB_HEADER_LEN));
-                        buf[0] = (unsigned char) (LTOATTRIBID_VOL_UUID >> 8);
-                        buf[1] = (unsigned char) (LTOATTRIBID_VOL_UUID & 0xFF);
-                        buf[2] = 0; /* format = binary */
-                        buf[3] = 0; /* attrib len is two bytes but only need one */
-
-                        if (format == TC_FORMAT_DEFAULT) {
-                                buf[4] = 0; /* set length to zero to delete the attribute */
-                                len = ATTRIB_HEADER_LEN;
-                        } else {
-                                buf[4] = LTOATTRIBID_VOL_UUID_LEN;
-                                srclen = strlen(volume_mam_uuid);
-                                len = (srclen > LTOATTRIBID_VOL_UUID_LEN) ? LTOATTRIBID_VOL_UUID_LEN : srclen;
-                                strncpy((char*) buf + 5, volume_mam_uuid, len);
-                                len = LTOATTRIBID_VOL_UUID_LEN + ATTRIB_HEADER_LEN;
-                        }
-
-                        status = ltotape_write_attribute(device, (const tape_partition_t) 0, buf, len);
-
-                        /* Cleanup. */
-                        if (buf) {
-                                free(buf);
-                                buf = NULL;
-                        }
-
-                        if (volume_mam_uuid) {
-                                free(volume_mam_uuid);
-                                volume_mam_uuid = NULL;
-                        }
-
-                        if (status < 0) {
-                                ltfsmsg(LTFS_WARN, "20024W", LTOATTRIBID_VOL_UUID, status);
-                                /* This attribute is optional (Even if failed to write this
-                                   should not throw error) hence printing a warning and returning
-                                   the status as good */
-                                ret = 0;
-                        }
-                }
         }
         return ret;
 }
