@@ -46,15 +46,15 @@
 *************************************************************************************
 */
 
+/* windows.h leaves the STATUS_ codes to ntstatus.h, which has them all */
+#define WIN32_NO_STATUS
 #include "engine/win_util.h"
 
 #include "engine/ltfs_error.h"
 #include "engine/errormap.h"
 
-#pragma warning(push)
-#pragma warning(disable:4005) /* ntstatus.h redefines the few codes windows.h has */
+#undef WIN32_NO_STATUS
 #include <ntstatus.h>
-#pragma warning(pop)
 
 /* NTSTATUS for an errno-style error code, as returned by the C runtime or the backends */
 static NTSTATUS ntstatus_from_errno(int err)
