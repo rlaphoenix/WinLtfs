@@ -336,7 +336,6 @@ struct ltfs_volume {
 	bool ip_index_file_end;        /**< Does the index partition end in an index file? */
 	bool dp_index_file_end;        /**< Does the data partition end in an index file? */
 	bool rollback_mount;           /**< Is the volume mounted in rollback mount mode? */
-	int  traverse_mode;            /**< Traverse strategy (rollback, list index, rollback mount) */
 	bool skip_eod_check;           /**< Skip EOD existance check? */
 	bool ignore_wrong_version;     /**< Ignore wrong index version while seeking index? */
 

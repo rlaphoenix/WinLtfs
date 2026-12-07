@@ -1354,11 +1354,8 @@ int ltfs_mount(bool force_full, bool deep_recovery, bool recover_extra, bool rec
 			ret = ltfs_traverse_index_no_eod(vol, ltfs_ip_id(vol), gen, NULL, NULL, NULL);
 			if(ret < 0)
 				ret = ltfs_traverse_index_no_eod(vol, ltfs_dp_id(vol), gen, NULL, NULL, NULL);
-		} else if(vol->traverse_mode == TRAVERSE_FORWARD){
-			ret = ltfs_traverse_index_forward(vol, ltfs_ip_id(vol), gen, NULL, NULL, NULL);
-			if(ret < 0)
-				ret = ltfs_traverse_index_forward(vol, ltfs_dp_id(vol), gen, NULL, NULL, NULL);
 		} else {
+			/* Newest first: the generation asked for is usually recent */
 			ret = ltfs_traverse_index_backward(vol, ltfs_ip_id(vol), gen, NULL, NULL, NULL);
 			if(ret < 0)
 				ret = ltfs_traverse_index_backward(vol, ltfs_dp_id(vol), gen, NULL, NULL, NULL);
