@@ -611,6 +611,7 @@ ptrdiff_t unified_read(struct dentry *d, char *buf, size_t size, int64_t offset,
 			if (to_read > 0)
 				memset(rreq->buf + nread, 0, to_read);
 
+			TAILQ_REMOVE(&requests, rreq, list);
 			free(rreq);
 		}
 	}
@@ -635,6 +636,11 @@ ptrdiff_t unified_read(struct dentry *d, char *buf, size_t size, int64_t offset,
 		ltfs_mutex_unlock(&d->iosched_lock);
 
 out:
+	/* Requests still queued after an error */
+	while ((rreq = TAILQ_FIRST(&requests))) {
+		TAILQ_REMOVE(&requests, rreq, list);
+		free(rreq);
+	}
 	releaseread_mrsw(&priv->lock);
 
 	ltfs_profiler_add_entry(ios_profiler, &ios_profiler_lock, IOSCHED_REQ_EXIT(REQ_IOS_READ));
