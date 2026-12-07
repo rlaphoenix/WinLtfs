@@ -230,7 +230,7 @@ int ltotape_parse_opts(void *device, void *opt_args)
       attr = GetFileAttributesW(wdir);
     free(wdir);
     if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
-      sio->logdir = strdup(logdir);
+      sio->logdir = _strdup(logdir);
     else
       /* Invalid log-directory path, keep the default log-directory */
       ltfsmsg(LTFS_WARN, "20104W", logdir);
@@ -322,16 +322,16 @@ int ltotape_inquiry (void *device, struct tc_inq *inq)
      inq->devicetype =  inqbuffer[0] & 0x1F;
      inq->cmdque     = (inqbuffer[7] & 0x02) >> 1;
 
-     strncpy ((char *) inq->vid, (char *) inqbuffer+8, 8);
+     memcpy(inq->vid, inqbuffer + 8, 8);
      inq->vid[8] = '\0';
 
-     strncpy((char *) inq->pid, (char *) inqbuffer+16, 16);
+     memcpy(inq->pid, inqbuffer + 16, 16);
      inq->pid[16] = '\0';
 
-     strncpy((char *) inq->revision, (char *) inqbuffer+32, 4);
+     memcpy(inq->revision, inqbuffer + 32, 4);
      inq->revision[4] = '\0';
 
-     strncpy((char *) inq->vendor, (char *) inqbuffer+36, 20);
+     memcpy(inq->vendor, inqbuffer + 36, 20);
      inq->vendor[20] = '\0';
   }
 
@@ -2271,7 +2271,7 @@ static void ltotape_mam_app_version(char *field)
         unsigned int major, minor, patch;
         int n = 0;
 
-        if (sscanf(PACKAGE_VERSION, "%u.%u.%u%n", &major, &minor, &patch, &n) == 3 && PACKAGE_VERSION[n] != '\0') {
+        if (sscanf_s(PACKAGE_VERSION, "%u.%u.%u%n", &major, &minor, &patch, &n) == 3 && PACKAGE_VERSION[n] != '\0') {
                 if (snprintf(ver, sizeof(ver), "%u.%u.%u+", major, minor, patch) >= (int) sizeof(ver))
                         ver[sizeof(ver) - 2] = '+';
         } else {

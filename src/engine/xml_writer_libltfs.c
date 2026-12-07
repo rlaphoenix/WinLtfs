@@ -183,7 +183,7 @@ int xml_schema_to_file(const char *filename, const char *creator
 	if (reason)
 		ltfs_asprintf(&alt_creator, "%s - %s", creator , reason);
 	else
-		alt_creator = strdup(creator);
+		alt_creator = _strdup(creator);
 	if (! alt_creator) {
 		ltfsmsg(LTFS_ERR, "10001E", "xml_schema_to_file: alt creator string");
 		return -1;
@@ -286,7 +286,7 @@ int xml_schema_to_tape(char *reason, struct ltfs_volume *vol)
 		if (! vol->index->creator || strcmp(vol->creator, vol->index->creator)) {
 			if (vol->index->creator)
 				free(vol->index->creator);
-			vol->index->creator = strdup(vol->creator);
+			vol->index->creator = _strdup(vol->creator);
 			if (! vol->index->creator) {
 				ltfsmsg(LTFS_ERR, "10001E", "xml_schema_to_tape: new creator string");
 				return -1;

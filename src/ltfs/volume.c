@@ -315,7 +315,7 @@ void explorer_present(struct mount *m)
 	/* The drive icon is the first icon in ltfs.exe */
 	if (GetModuleFileNameW(NULL, icon, MAX_PATH) >= MAX_PATH)
 		icon[0] = L'\0';
-	wcscat(icon, L",0");
+	wcscat_s(icon, ARRAYSIZE(icon), L",0");
 
 	for (i = 0; i < ARRAYSIZE(drive_icon_roots); ++i) {
 		drive_icons_key(m->drive_letter, L"DefaultIcon", key, ARRAYSIZE(key));

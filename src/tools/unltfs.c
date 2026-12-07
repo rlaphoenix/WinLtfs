@@ -64,12 +64,12 @@ void show_usage(char *appname, struct config_file *config, bool full)
 
 	default_backend = config_file_get_default_plugin("driver", config);
 	if (default_backend && plugin_load(&backend, "driver", default_backend) == 0) {
-		devname = strdup(ltfs_default_device_name(backend.ops));
+		devname = _strdup(ltfs_default_device_name(backend.ops));
 		plugin_unload(&backend);
 	}
 
 	if (! devname)
-		devname = strdup("<devname>");
+		devname = _strdup("<devname>");
 
 	fprintf(stderr, "\n");
 	fprintf(stderr, "Usage: %s <options>\n", appname);
@@ -144,10 +144,10 @@ int main(int argc, char **argv)
 			break;
 		case 'b':
 			free(opt.backend_path);
-			opt.backend_path = strdup(optarg);
+			opt.backend_path = _strdup(optarg);
 			break;
 		case 'd':
-			opt.devname = strdup(optarg);
+			opt.devname = _strdup(optarg);
 			break;
 		case 'q':
 			opt.quiet = true;
@@ -179,7 +179,7 @@ int main(int argc, char **argv)
 			ltfsmsg(LTFS_ERR, "10009E");
 			return 1;
 		}
-		opt.backend_path = strdup(default_backend);
+		opt.backend_path = _strdup(default_backend);
 	}
 
 	/* Set the logging level */
@@ -217,7 +217,7 @@ int main(int argc, char **argv)
 
 		fflush(stdin);
 		/* EOF (no console input) answers no */
-		if (scanf("%c", &cmd_input) != 1)
+		if (scanf_s("%c", &cmd_input, 1) != 1)
 			cmd_input = 0;
 		for (int ch = cmd_input; ch != EOF && ch != '\n'; ch = getchar())
 			;

@@ -141,7 +141,8 @@ void percent_decode_name(char * name)
            break;
    }   
    
-   strcpy(name, destination_name);
+   /* Decoding never lengthens the name */
+   strcpy_s(name, strlen(name) + 1, destination_name);
    
 }
 
@@ -209,16 +210,12 @@ bool percent_encode_name(char * name)
    // Check the size of percent encoded name and truncate it to fit into the original structure that is passed in
    // This may not happen as the filename sizes are limited by the OS but best not to rely on that.
    
-   if ( ( strlen(destination_name) ) > (LTFS_FILENAME_MAX * 4) )
-   {
-      destination_name[LTFS_FILENAME_MAX * 4] = (char)NULL;
-      strncpy(name, destination_name, (LTFS_FILENAME_MAX * 4 + 1) );
+   /* Callers pass a LTFS_FILENAME_MAX * 4 + 1 byte buffer */
+   if (strlen(destination_name) > LTFS_FILENAME_MAX * 4) {
+      destination_name[LTFS_FILENAME_MAX * 4] = 0;
       ltfsmsg(LTFS_INFO, "17336I");
-   }       
-   else
-   {   
-      strcpy(name, destination_name);
-   }   
+   }
+   strcpy_s(name, LTFS_FILENAME_MAX * 4 + 1, destination_name);
    
    return percentencoded;
 
@@ -258,8 +255,8 @@ void update_xattr_safe_name(struct xattr_info* xattr)
    
    if (xattr->percentencoded) {
    
-       strcpy(source_name, xattr->percent_encoded_key);
-       strcpy(destination_name, source_name);
+       strcpy_s(source_name, sizeof(source_name), xattr->percent_encoded_key);
+       strcpy_s(destination_name, sizeof(destination_name), source_name);
        
        percent_decode_name(destination_name);
        
@@ -269,14 +266,14 @@ void update_xattr_safe_name(struct xattr_info* xattr)
    } 
    else
    {
-       strcpy(source_name, xattr->key);
-       strcpy(destination_name, source_name);
+       strcpy_s(source_name, sizeof(source_name), xattr->key);
+       strcpy_s(destination_name, sizeof(destination_name), source_name);
    }
 
     
    // Now everything is decoded put it in the decoded key.
                   
-   xattr->key = strdup(destination_name);
+   xattr->key = _strdup(destination_name);
 }   
 
 /**
@@ -295,8 +292,8 @@ void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char, 
    
    dentry->platform_safe_name = NULL;
    
-   strcpy(source_name, dentry->name);
-   strcpy(destination_name, source_name);
+   strcpy_s(source_name, sizeof(source_name), dentry->name);
+   strcpy_s(destination_name, sizeof(destination_name), source_name);
 
    // Check to see if the name needs decoding.
 
@@ -309,7 +306,7 @@ void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char, 
    }    
 
                   
-   strcpy(source_name, destination_name);  // This may or may not be actually encoded
+   strcpy_s(source_name, sizeof(source_name), destination_name);  // This may or may not be actually encoded
 
 	bool dosdev = false;
 	int suffix = 0;
@@ -433,7 +430,7 @@ char * _generate_target_file_name(const char *prefix, const char *extension, int
 	target = NULL;
 
 	if (suffix) {
-		sprintf( suffix_string, "~%d", suffix );
+		snprintf(suffix_string, sizeof(suffix_string), "~%d", suffix);
 
 		prefix_length    = prefix    ? _utf8_strlen(prefix)    : 0;
 		extension_length = extension ? _utf8_strlen(extension) : 0;
@@ -466,7 +463,7 @@ char * _generate_target_file_name(const char *prefix, const char *extension, int
 		if (extension)
 			ret = ltfs_asprintf(&target, "%s.%s", prefix, extension);
 		else {
-			target = strdup(prefix);
+			target = _strdup(prefix);
 			ret = target ? (int) strlen(target) : -1;
 		}
 	}
@@ -555,8 +552,8 @@ void perform_name_percent_encoding(struct dentry* dentry)
 
    dentry->name = NULL;
    
-   strcpy(source_name, dentry->platform_safe_name);
-   strcpy(destination_name, source_name);
+   strcpy_s(source_name, sizeof(source_name), dentry->platform_safe_name);
+   strcpy_s(destination_name, sizeof(destination_name), source_name);
 
    dentry->percentencoded =  percent_encode_name(destination_name);
    
@@ -568,7 +565,7 @@ void perform_name_percent_encoding(struct dentry* dentry)
       
    }
    
-   dentry->name = strdup(destination_name);  // This may or may not be actually encoded
+   dentry->name = _strdup(destination_name);  // This may or may not be actually encoded
 }
 
 //-Function------------------------------------------------------------------
@@ -602,8 +599,8 @@ void perform_xattr_percent_encoding(struct xattr_info* xattr)
    char source_name[LTFS_FILENAME_MAX * 4 + 1] = {0};      // To hold original file name
    char destination_name[LTFS_FILENAME_MAX * 4 + 1] = {0}; // To hold return filename may or may not be percent encoded
    
-   strcpy(source_name, xattr->key); // This is the unencoded key
-   strcpy(destination_name, source_name);
+   strcpy_s(source_name, sizeof(source_name), xattr->key); // This is the unencoded key
+   strcpy_s(destination_name, sizeof(destination_name), source_name);
 
    xattr->percentencoded =  percent_encode_name(destination_name);
    
@@ -616,6 +613,6 @@ void perform_xattr_percent_encoding(struct xattr_info* xattr)
       
    }
    
-   xattr->percent_encoded_key = strdup(destination_name);  // This is the name that will be written to the xml in the index.
+   xattr->percent_encoded_key = _strdup(destination_name);  // This is the name that will be written to the xml in the index.
 
 }

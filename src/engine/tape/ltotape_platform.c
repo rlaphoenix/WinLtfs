@@ -176,7 +176,7 @@ char *ltotape_printbytes (unsigned char *data, int num_bytes)
 
   } else {
      for (i = 0, len = 0; i < num_bytes; i++, len += 3) {
-        sprintf (pStr+len, "%2.2X ", *(data+i));
+        snprintf (pStr+len, (size_t)(num_bytes*4 - len), "%2.2X ", *(data+i));
      }
      return (pStr);
   }
@@ -514,7 +514,7 @@ int ltotape_open(const char *devname, void **handle)
 
 				if (ltotape_evpd_inquiry(device, VPD_PAGE_SERIAL_NUMBER, snvpdpage,
 						sizeof(snvpdpage)) < 0) {
-					strcpy(device->serialno, "Unknown");
+					strcpy_s(device->serialno, sizeof(device->serialno), "Unknown");
 				} else {
 					/* The drive reports the length: keep it inside both buffers */
 					size_t n = snvpdpage[3];
@@ -522,7 +522,7 @@ int ltotape_open(const char *devname, void **handle)
 						n = sizeof(snvpdpage) - 4;
 					if (n > sizeof(device->serialno) - 1)
 						n = sizeof(device->serialno) - 1;
-					strncpy(device->serialno, (const char*) (snvpdpage + 4), n);
+					strncpy_s(device->serialno, sizeof(device->serialno), (const char*) (snvpdpage + 4), n);
 				}
 
 				ltfsmsg(LTFS_INFO, "20013I", supported_devices[i].description, device->serialno);

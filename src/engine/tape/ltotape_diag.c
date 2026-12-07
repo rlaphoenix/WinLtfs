@@ -67,6 +67,12 @@ static int ltotape_sort_oldest (const void *pA, const void *pB);
 
 static char dirname[MAX_PATH];
 
+static const char *ltotape_strerror(int err, char *buf, size_t size)
+{
+	strerror_s(buf, size, err);
+	return buf;
+}
+
 /* A drive-dump log file found by ltotape_trim_logs */
 struct logfile {
   char     name[MAX_PATH];
@@ -104,7 +110,7 @@ char* ltotape_set_snapshotdir (char* newdir)
   if (dirname == newdir) {
     //    fprintf (stderr, "Nothing to do, pointing at same area of memory already\n");
   } else {
-    strncpy (dirname, newdir, slen);
+    strncpy_s (dirname, sizeof (dirname), newdir, _TRUNCATE);
     dirname[slen] = '\0';
     //    fprintf (stderr, "dirname is now %s\n", dirname);
   }
@@ -122,7 +128,7 @@ int ltotape_log_snapshot (void *device, int minidump)
 {
 	char       fname[1024];
 	time_t     now;
-	struct tm *tm_now;
+	struct tm  tm_buf, *tm_now;
 	int        status;
         unsigned char buf[4];
      	ltotape_scsi_io_type *sio = (ltotape_scsi_io_type*)device;
@@ -153,9 +159,11 @@ int ltotape_log_snapshot (void *device, int minidump)
  * Make a base filename
  */
 	time(&now);
-	tm_now = localtime(&now);
+	tm_now = localtime_s(&tm_buf, &now) ? NULL : &tm_buf;
+	if (tm_now == NULL)
+		return -1;
 
-	sprintf (fname, "%s/ltfs_%04d%02d%02d_%02d%02d%02d_%s.ltd", 
+	snprintf (fname, sizeof (fname), "%s/ltfs_%04d%02d%02d_%02d%02d%02d_%s.ltd", 
 		 dirname,
 		 tm_now->tm_year + 1900,
 		 tm_now->tm_mon + 1,
@@ -321,6 +329,7 @@ static int ltotape_read_drivedump (void *device, const char *fname)
 {
 	long long data_length, buf_offset;
 	FILE* dumpfd;
+	char errbuf[94];
 	int transfer_size, num_transfers, excess_transfer;
 	int rc = 0;
 	int i, bytes;
@@ -357,11 +366,11 @@ static int ltotape_read_drivedump (void *device, const char *fname)
 	data_length = (cap_buf[1] << 16) + (cap_buf[2] << 8) + (int) cap_buf[3];
 
 	/* Open dump file for write and append mode only */
-	dumpfd = (FILE*) fopen(fname, "ab");
+	fopen_s(&dumpfd, fname, "ab");
 	if (dumpfd == (FILE*)NULL) {
 		rc = -2;
 		free(dump_buf);
-		ltfsmsg(LTFS_WARN, "20090W", fname, strerror(errno));
+		ltfsmsg(LTFS_WARN, "20090W", fname, ltotape_strerror(errno, errbuf, sizeof(errbuf)));
 		return rc;
 	}
 
@@ -496,6 +505,7 @@ static int ltotape_read_mini_drivedump (void *device, const char *fname)
 {
 	long long data_length, buf_offset;
 	FILE*  dumpfd;
+	char errbuf[94];
 	int transfer_size, num_transfers, excess_transfer;
 	int rc = 0;
 	int i, bytes;
@@ -537,11 +547,11 @@ static int ltotape_read_mini_drivedump (void *device, const char *fname)
 	}
 
 	/* Open dump file for write and append mode only */
-	dumpfd = (FILE*)fopen (fname, "ab");
+	fopen_s(&dumpfd, fname, "ab");
 	if (dumpfd == (FILE*)NULL) {
 		rc = -2;
 		free(dump_buf);
-		ltfsmsg(LTFS_WARN, "20090W", fname, strerror(errno));
+		ltfsmsg(LTFS_WARN, "20090W", fname, ltotape_strerror(errno, errbuf, sizeof(errbuf)));
 		return rc;
 	}
 
@@ -684,6 +694,7 @@ static int ltotape_read_snapshot (void* device, char* fname)
 {
 	ltotape_scsi_io_type *sio = (ltotape_scsi_io_type*)device;
 	int                  status;
+	char                 errbuf[94];
 	unsigned char       *snapshot;
 	int                  datalen;
 	int                  writelength;
@@ -778,10 +789,10 @@ static int ltotape_read_snapshot (void* device, char* fname)
 		  snapshot [ LTOTAPE_LIBSN_OFFSET+j ] = (unsigned char) *(lsn+j);
 		}
 
-		fp = (FILE*)fopen (fname, "wb");
+		fopen_s(&fp, fname, "wb");
 
 		if (fp == (FILE*)NULL) {
-		   ltfsmsg(LTFS_WARN, "20090W", fname, strerror(errno));
+		   ltfsmsg(LTFS_WARN, "20090W", fname, ltotape_strerror(errno, errbuf, sizeof(errbuf)));
 		   status = -2;
 
 		} else {
@@ -846,7 +857,7 @@ static int ltotape_trim_logs (char* serialno)
       }
       logfiles = grown;
     }
-    strcpy (logfiles[numlogs].name, fd.cFileName);
+    strcpy_s (logfiles[numlogs].name, sizeof (logfiles[numlogs].name), fd.cFileName);
     logfiles[numlogs++].mtime = fd.ftLastWriteTime;
   } while (FindNextFileA (find, &fd));
   FindClose (find);

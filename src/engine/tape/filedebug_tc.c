@@ -254,8 +254,8 @@ int filedebug_open(const char *name, void **handle)
 
 		ltfsmsg(LTFS_INFO, "12259I", name);
 		/* Run on file mode: the file names the cartridge directory, relative to its own */
-		state->filename = strdup(name);
-		state->dirbase = strdup(name);
+		state->filename = _strdup(name);
+		state->dirbase = _strdup(name);
 		if (!state->filename || !state->dirbase) {
 			ltfsmsg(LTFS_ERR, "10001E", "filedebug_open: filename");
 			free(state->filename);
@@ -268,8 +268,16 @@ int filedebug_open(const char *name, void **handle)
 			slash = strrchr(state->dirbase, '\\');
 		if (slash)
 			*slash = '\0';
-		else
-			strcpy(state->dirbase, ".");
+		else {
+			free(state->dirbase);
+			state->dirbase = _strdup(".");
+			if (! state->dirbase) {
+				ltfsmsg(LTFS_ERR, "10001E", "filedebug_open: dirbase");
+				free(state->filename);
+				free(state);
+				return -EDEV_NO_MEMORY;
+			}
+		}
 	} else {
 		/* make sure directory exists */
 		ltfsmsg(LTFS_INFO, "12258I", name);
@@ -279,7 +287,7 @@ int filedebug_open(const char *name, void **handle)
 			return -LTFS_INVALID_SRC_PATH;
 		}
 
-		state->dirname = strdup(name);
+		state->dirname = _strdup(name);
 		if (!state->dirname) {
 			ltfsmsg(LTFS_ERR, "10001E", "filedebug_open: dirname");
 			free(state);
@@ -850,7 +858,7 @@ int filedebug_load(void *vstate, struct tc_position *pos)
 
 	if (state->filename) {
 		ltfsmsg(LTFS_INFO, "12261I", state->filename);
-		infile = fopen(state->filename, "rb");
+		fopen_s(&infile, state->filename, "rb");
 		if (!infile) {
 			ltfsmsg(LTFS_ERR, "12263E", state->filename);
 			return -EDEV_INTERNAL_ERROR;
@@ -1161,7 +1169,7 @@ static int filedebug_read_mam(void *vstate, const tape_partition_t part, uint8_t
             return -EDEV_CM_PERM;
         if (find != INVALID_HANDLE_VALUE) {
             do {
-                if (sscanf(fd.cFileName, "attr_%u_%x%c", &p, &a, &extra) != 2 ||
+                if (sscanf_s(fd.cFileName, "attr_%u_%x%c", &p, &a, &extra, 1) != 2 ||
                     p != part || a > 65535)
                     continue;
                 /* A zero-length write deletes the attribute, as on a real drive. */
@@ -1725,7 +1733,7 @@ int filedebug_get_device_list(struct tc_drive_info *buf, int count)
 		return -LTFS_NO_MEMORY;
 	}
 	ltfsmsg(LTFS_INFO, "12267I", filename);
-	infile = fopen(filename, "r");
+	fopen_s(&infile, filename, "r");
 	if (!infile) {
 		ltfsmsg(LTFS_INFO, "12268I", filename);
 		free(filename);

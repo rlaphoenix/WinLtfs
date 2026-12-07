@@ -86,7 +86,8 @@ static int convert_option(const unsigned char * const path, unsigned char **dk_l
 		return -LTFS_NO_MEMORY;
 	}
 
-	FILE *fp = fopen((const char *) path, "r");
+	FILE *fp = NULL;
+	fopen_s(&fp, (const char *) path, "r");
 	if (! fp) {
 		ret = -errno;
 		ltfsmsg(LTFS_ERR, "15513E", path, ret);
@@ -224,12 +225,12 @@ int flatfile_parse_opts(void *opt_args)
 	priv.dk_list = NULL;
 
 	v = ltfs_options_get(opts, "kmi_dk_list");
-	if (v && ! (priv.dk_list = (unsigned char *)strdup(v))) {
+	if (v && ! (priv.dk_list = (unsigned char *)_strdup(v))) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
 	v = ltfs_options_get(opts, "kmi_dki_for_format");
-	if (v && ! (priv.dki_for_format = (unsigned char *)strdup(v))) {
+	if (v && ! (priv.dki_for_format = (unsigned char *)_strdup(v))) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}

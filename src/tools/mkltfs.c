@@ -148,12 +148,12 @@ void show_usage(char *appname, struct config_file *config, bool full)
 
 	default_backend = config_file_get_default_plugin("driver", config);
 	if (default_backend && plugin_load(&backend, "driver", default_backend) == 0) {
-		devname = strdup(ltfs_default_device_name(backend.ops));
+		devname = _strdup(ltfs_default_device_name(backend.ops));
 		plugin_unload(&backend);
 	}
 
 	if (! devname)
-		devname = strdup("<devname>");
+		devname = _strdup("<devname>");
 
 	fprintf(stderr, "\n");
 	ltfsresult("15400I", appname);  /* Usage: %s <options> */
@@ -202,7 +202,8 @@ int main(int argc, char **argv)
 {
 	struct ltfs_volume *newvol;
 	struct other_format_opts opt;
-	int ret, log_level, syslog_level, i, c, cmd_args_len;
+	int ret, log_level, syslog_level, i, c;
+	size_t cmd_args_len;
 	char *cmd_args;
 	const char *config_file = NULL, *optarg;
 	void *message_handle;
@@ -263,29 +264,29 @@ int main(int argc, char **argv)
 				break;
 			case 'e':
 				free(opt.backend_path);
-				opt.backend_path = strdup(optarg);
+				opt.backend_path = _strdup(optarg);
 				break;
 			case 'd':
-				opt.devname = strdup(optarg);
+				opt.devname = _strdup(optarg);
 				break;
 			case 'b':
 				opt.blocksize = atoi(optarg);
 				break;
 			case 's':
-				opt.barcode = strdup(optarg);
+				opt.barcode = _strdup(optarg);
 				break;
 			case 'n':
-				opt.volume_name = strdup(optarg);
+				opt.volume_name = _strdup(optarg);
 				break;
 			case 'r':
-				opt.filterrules = strdup(optarg);
+				opt.filterrules = _strdup(optarg);
 				break;
 			case 'o':
 				if (ltfs_options_add(&backend_opts, optarg) < 0)
 					return MKLTFS_OPERATIONAL_ERROR;
 				break;
 			case OPT_KMI_BACKEND:
-				opt.kmi_backend_name = strdup(optarg);
+				opt.kmi_backend_name = _strdup(optarg);
 				break;
 			case 'c':
 				opt.enable_compression = false;
@@ -346,14 +347,14 @@ int main(int argc, char **argv)
 			ltfsmsg(LTFS_ERR, "10009E");
 			return MKLTFS_OPERATIONAL_ERROR;
 		}
-		opt.backend_path = strdup(default_backend);
+		opt.backend_path = _strdup(default_backend);
 	}
 	if (! opt.kmi_backend_name) {
 		const char *default_backend = config_file_get_default_plugin("kmi", opt.config);
 		if (default_backend)
-			opt.kmi_backend_name = strdup(default_backend);
+			opt.kmi_backend_name = _strdup(default_backend);
 		else
-			opt.kmi_backend_name = strdup("none");
+			opt.kmi_backend_name = _strdup("none");
 	}
 	if (opt.kmi_backend_name && strcmp(opt.kmi_backend_name, "none") == 0) {
 		free(opt.kmi_backend_name);
@@ -397,10 +398,10 @@ int main(int argc, char **argv)
 		ltfsmsg(LTFS_ERR, "10001E", "mkltfs (arguments)");
 		return MKLTFS_OPERATIONAL_ERROR;
 	}
-	strcat(cmd_args, argv[0]);
+	strcat_s(cmd_args, cmd_args_len + 1, argv[0]);
 	for (i = 1; i < argc; i++) {
-		strcat(cmd_args, " ");
-		strcat(cmd_args, argv[i]);
+		strcat_s(cmd_args, cmd_args_len + 1, " ");
+		strcat_s(cmd_args, cmd_args_len + 1, argv[i]);
 	}
 	ltfsmsg(LTFS_INFO, "15041I", cmd_args);
 	free(cmd_args);
@@ -457,7 +458,7 @@ int main(int argc, char **argv)
 
 		fflush(stdin);
 		/* EOF (no console input) answers no */
-		if (scanf("%c", &cmd_input) != 1)
+		if (scanf_s("%c", &cmd_input, 1) != 1)
 			cmd_input = 0;
 		for (int ch = cmd_input; ch != EOF && ch != '\n'; ch = getchar())
 			;

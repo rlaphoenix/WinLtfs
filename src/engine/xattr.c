@@ -118,7 +118,7 @@ int xattr_do_set(struct dentry *d, const char *name, const char *value, size_t s
 			ltfsmsg(LTFS_ERR, "10001E", "xattr_do_set: xattr");
 			return -LTFS_NO_MEMORY;
 		}
-		xattr->key = strdup(name);
+		xattr->key = _strdup(name);
 		perform_xattr_percent_encoding(xattr); // HPE MD 22.09.2017 added to support SNIA spec 2.4.0 sect 7.4
 		if (! xattr->key) {
 			ltfsmsg(LTFS_ERR, "10001E", "xattr_do_set: xattr key");
@@ -863,11 +863,10 @@ int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char 
 
 		if (vol->mam_attr.volumelockstate != NOLOCK_MAM) {
 			bitfield = ltfs_retreive_bitfield(vol);
-			sprintf(tempval, "%u", bitfield);
-			val = strdup(tempval);
+			snprintf(tempval, sizeof(tempval), "%u", bitfield);
+			val = _strdup(tempval);
 		} else {
-			sprintf(tempval, "%s", "");
-			val = strdup(tempval);
+			val = _strdup("");
 		}
 		ltfs_mutex_unlock(&vol->lockbits.lock_bitfield);
 	} else if (! strcmp(name, "ltfs.vendor.IBM.logLevel")) {
@@ -1563,7 +1562,7 @@ int _xattr_get_string(const char *val, char **outval, const char *msg)
 {
 	if (! val)
 		return 0;
-	*outval = strdup(val);
+	*outval = _strdup(val);
 	if (! (*outval)) {
 		ltfsmsg(LTFS_ERR, "10001E", msg);
 		return -LTFS_NO_MEMORY;
@@ -1606,7 +1605,7 @@ int _xattr_get_version(int version, char **outval, const char *msg)
 {
 	int ret;
 	if (version == 10000) {
-		*outval = strdup("1.0");
+		*outval = _strdup("1.0");
 		if (! (*outval)) {
 			ltfsmsg(LTFS_ERR, "10001E", msg);
 			return -LTFS_NO_MEMORY;

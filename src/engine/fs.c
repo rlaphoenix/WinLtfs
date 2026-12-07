@@ -199,7 +199,7 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 		d->name = NULL;
 		d->platform_safe_name = NULL;
 	} else if (name && !platform_safe_name) {
-		d->name = strdup(name);
+		d->name = _strdup(name);
 		update_platform_safe_name(d, FALSE, idx);
 		if (! d->name || ! d->platform_safe_name) {
 			ltfsmsg(LTFS_ERR, "10001E", "fs_allocate_dentry: name");
@@ -211,7 +211,7 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 			return NULL;
 		}
 	} else if(!name && platform_safe_name) {
-		d->platform_safe_name = strdup(platform_safe_name);
+		d->platform_safe_name = _strdup(platform_safe_name);
 		perform_name_percent_encoding(d);  // HPE MD added to support SNIA spec 2.4.0 sect 7.4
 		if (! d->name || ! d->platform_safe_name) {
 			ltfsmsg(LTFS_ERR, "10001E", "fs_allocate_dentry: name");
@@ -225,8 +225,8 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 	} else {
 		/* Currently, it can be assumed that one of these names should
 		   be NULL. The codes below are just in case. */
-		d->name = strdup(name);
-		d->platform_safe_name = strdup(platform_safe_name);
+		d->name = _strdup(name);
+		d->platform_safe_name = _strdup(platform_safe_name);
 		if (! d->name || ! d->platform_safe_name) {
 			ltfsmsg(LTFS_ERR, "10001E", "fs_allocate_dentry: name");
 			if (d->name)
@@ -355,7 +355,8 @@ uint64_t fs_allocate_uid(struct ltfs_index *idx)
 int fs_dentry_lookup(struct dentry *dentry, char **name)
 {
 	char **dentry_names = NULL, *tmp_name = NULL;
-	int i, names, namelen = 0, ret = 0;
+	int i, names, ret = 0;
+	size_t size, namelen = 0;
 	struct dentry *d, *parent;
 	const char *lookup_name;
 
@@ -383,7 +384,7 @@ int fs_dentry_lookup(struct dentry *dentry, char **name)
 		lookup_name = (const char *) d->platform_safe_name;
 		if (! lookup_name && ! d->deleted && ! d->parent)
 			lookup_name = "/";
-		dentry_names[i] = lookup_name ? strdup(lookup_name) : NULL;
+		dentry_names[i] = lookup_name ? _strdup(lookup_name) : NULL;
 
 		if (parent)
 			releaseread_mrsw(&parent->contents_lock);
@@ -405,7 +406,8 @@ int fs_dentry_lookup(struct dentry *dentry, char **name)
 		parent = d->parent;
 	}
 
-	tmp_name = calloc(namelen + names, sizeof(char));
+	size = namelen + names;
+	tmp_name = calloc(size, sizeof(char));
 	if (! tmp_name) {
 		ltfsmsg(LTFS_ERR, "10001E", "fs_dentry_lookup: tmp_name");
 		ret = -LTFS_NO_MEMORY;
@@ -413,9 +415,9 @@ int fs_dentry_lookup(struct dentry *dentry, char **name)
 	}
 
 	for (namelen=0, i=0; i<names; ++i) {
-		strcat(tmp_name, dentry_names[i]);
+		strcat_s(tmp_name, size, dentry_names[i]);
 		if (i > 0 && i < names-1)
-			strcat(tmp_name, "/");
+			strcat_s(tmp_name, size, "/");
 	}
 
 	ret = 0;
@@ -479,7 +481,7 @@ int fs_path_lookup(const char *path, int flags, struct dentry **dentry, struct l
 	CHECK_ARG_NULL(dentry, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(idx, -LTFS_NULL_ARG);
 
-	tmp_path = strdup(path);
+	tmp_path = _strdup(path);
 	if (! tmp_path) {
 		ltfsmsg(LTFS_ERR, "10001E", "fs_path_lookup: tmp_path");
 		return -LTFS_NO_MEMORY;

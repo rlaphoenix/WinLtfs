@@ -263,16 +263,16 @@ int index_criteria_parse_name(const char *criteria, size_t len, struct index_cri
 	for (i=0, delim=rule; *delim; delim++) {
 		if (*delim == ':') {
 			*delim = '\0';
-			ic->glob_patterns[i++] = strdup(rule);
+			ic->glob_patterns[i++] = _strdup(rule);
 			rule = delim+1;
 		} else if (*delim == '/') {
 			*delim = '\0';
-			ic->glob_patterns[i++] = strdup(rule);
+			ic->glob_patterns[i++] = _strdup(rule);
 		} else if (*(delim+1) == '\0')
-			ic->glob_patterns[i++] = strdup(rule);
+			ic->glob_patterns[i++] = _strdup(rule);
 	}
 	if (i == 0)
-		ic->glob_patterns[i++] = strdup(rule);
+		ic->glob_patterns[i++] = _strdup(rule);
 
 	/* Validate rules */
 	if (ret == 0) {
@@ -398,7 +398,7 @@ int index_criteria_dup_rules(struct index_criteria *dest_ic, struct index_criter
 			return -LTFS_NO_MEMORY;
 		}
 		for (i=0; i<counter; ++i) {
-			dest_ic->glob_patterns[i] = strdup(src_ic->glob_patterns[i]);
+			dest_ic->glob_patterns[i] = _strdup(src_ic->glob_patterns[i]);
 			if (! dest_ic->glob_patterns[i]) {
 				ltfsmsg(LTFS_ERR, "10001E", "index_criteria_dup_rules: glob pattern");
 				while (--i >= 0)

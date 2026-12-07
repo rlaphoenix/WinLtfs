@@ -129,27 +129,27 @@ int simple_parse_opts(void *opt_args)
 	priv.dk_list = NULL;
 
 	v = ltfs_options_get(opts, "kmi_dk");
-	if (v && ! (priv.dk = (unsigned char *)strdup(v))) {
+	if (v && ! (priv.dk = (unsigned char *)_strdup(v))) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
 	v = ltfs_options_get(opts, "kmi_dki");
-	if (v && ! (priv.dki = (unsigned char *)strdup(v))) {
+	if (v && ! (priv.dki = (unsigned char *)_strdup(v))) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
 	v = ltfs_options_get(opts, "kmi_dk_for_format");
-	if (v && ! (priv.dk_for_format = (unsigned char *)strdup(v))) {
+	if (v && ! (priv.dk_for_format = (unsigned char *)_strdup(v))) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
 	v = ltfs_options_get(opts, "kmi_dki_for_format");
-	if (v && ! (priv.dki_for_format = (unsigned char *)strdup(v))) {
+	if (v && ! (priv.dki_for_format = (unsigned char *)_strdup(v))) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
 	v = ltfs_options_get(opts, "kmi_dk_list");
-	if (v && ! (priv.dk_list = (unsigned char *)strdup(v))) {
+	if (v && ! (priv.dk_list = (unsigned char *)_strdup(v))) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
@@ -186,13 +186,8 @@ int simple_parse_opts(void *opt_args)
 			return -LTFS_NO_MEMORY;
 		}
 		priv.dk_list = grown;
-		*(priv.dk_list + original_dk_list_len) = '\0';
-
-		if (original_dk_list_len)
-			strcat((char *) priv.dk_list, "/");
-		strcat((char *) priv.dk_list, (char *) key[i].dk);
-		strcat((char *) priv.dk_list, ":");
-		strcat((char *) priv.dk_list, (char *) key[i].dki);
+		snprintf((char *) priv.dk_list + original_dk_list_len, dk_list_len - original_dk_list_len,
+			"%s%s:%s", original_dk_list_len ? "/" : "", (char *) key[i].dk, (char *) key[i].dki);
 	}
 
 	return 0;

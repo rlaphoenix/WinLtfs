@@ -463,8 +463,8 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
 	fs_split_path(to_norm, &to_filename, strlen(to_norm) + 1);
 
 	/* Allocate memory for new file name */
-	to_filename_copy = strdup(to_filename);
-	to_filename_copy2 = strdup(to_filename);
+	to_filename_copy = _strdup(to_filename);
+	to_filename_copy2 = _strdup(to_filename);
 	if (! to_filename_copy || ! to_filename_copy2) {
 		ltfsmsg(LTFS_ERR, "10001E", "ltfs_fsops_rename: file name copy");
 		ret = -LTFS_NO_MEMORY;
@@ -1172,7 +1172,7 @@ int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void 
 				++entry->d->numhandles;
 				releasewrite_mrsw(&entry->d->meta_lock);
 				list[count].d = entry->d;
-				list[count].name = strdup(entry->d->platform_safe_name);
+				list[count].name = _strdup(entry->d->platform_safe_name);
 				if (! list[count].name)
 					ret = -LTFS_NO_MEMORY;
 				_ltfs_fsops_copy_attr(entry->d, &list[count].attr, vol);
@@ -1433,7 +1433,7 @@ int ltfs_fsops_symlink_path(const char* to, const char* from, ltfs_file_id *id, 
 		if ( ltfs_asprintf( &d->target, "%s%s", vol->mountpoint, to ) < 0 )
 			d->target = NULL;
 	} else
-		d->target = strdup(to);
+		d->target = _strdup(to);
 	d->isslink = true;
 	if ( ! d->target ) {
 		ltfs_fsops_close(d, true, true, use_iosche, vol);
@@ -1498,7 +1498,7 @@ int ltfs_fsops_readlink_path(const char* path, char* buf, size_t size, ltfs_file
 		ltfs_fsops_close(d, false, false, use_iosche, vol);
 		return -LTFS_SMALL_BUFFER;
 	}
-	strncpy(buf, d->target, size);
+	strcpy_s(buf, size, d->target);
 
 	/*
 	 * Live link (symlink_type=live): Linux/macOS LTFS records the writer's mount
@@ -1511,12 +1511,11 @@ int ltfs_fsops_readlink_path(const char* path, char* buf, size_t size, ltfs_file
 		ret = xattr_get(d, LTFS_LIVELINK_EA_NAME, value, sizeof(value), vol);
 		if ( ret > 0 ) {
 			ltfsmsg(LTFS_DEBUG, "11323D", value);
-			ret = sscanf(value, "%d:%d", &num1, &num2);
+			ret = sscanf_s(value, "%d:%d", &num1, &num2);
 			/* num1 comes from tape: it must fall inside the target, on a '/' as when recorded */
 			if ( ( ret == 1 ) && ( num1 > 0 ) && ( (size_t)num1 < strlen(d->target) ) &&
 				 ( d->target[num1] == '/' ) ){
-				memset( buf, 0, size);
-				strcat(buf, d->target+num1 );
+				strcpy_s(buf, size, d->target + num1);
 				ltfsmsg(LTFS_DEBUG, "11324D", d->target, buf);
 			}
 		}

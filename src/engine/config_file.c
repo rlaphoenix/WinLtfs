@@ -99,7 +99,7 @@ const char *config_file_default_path(void)
 		wchar_t wide[MAX_PATH];
 		if (! ExpandEnvironmentStringsW(L"%ProgramData%\\WinLtfs\\ltfs.conf", wide, MAX_PATH) ||
 			! WideCharToMultiByte(CP_UTF8, 0, wide, -1, path, sizeof(path), NULL, NULL))
-			strcpy(path, "C:\\ProgramData\\WinLtfs\\ltfs.conf");
+			strcpy_s(path, sizeof(path), "C:\\ProgramData\\WinLtfs\\ltfs.conf");
 	}
 	return path;
 }
@@ -121,8 +121,8 @@ static int _config_list_add(struct config_list *l, const char *type, const char 
 	struct config_entry *e = calloc(1, sizeof(*e));
 
 	if (e) {
-		e->type = strdup(type);
-		e->value = strdup(value);
+		e->type = _strdup(type);
+		e->value = _strdup(value);
 	}
 	if (! e || ! e->type || ! e->value) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
@@ -176,10 +176,12 @@ static char *_rest(char **p)
 static int _config_file_parse(const char *path, bool ignore_error, struct config_file *config)
 {
 	wchar_t *wpath = utf8_to_wide(path);
-	FILE *f = wpath ? _wfopen(wpath, L"rb") : NULL;
+	FILE *f = NULL;
 	char line[65536], *p, *directive, *type, *value;
 	int ret = 0;
 
+	if (wpath)
+		_wfopen_s(&f, wpath, L"rb");
 	free(wpath);
 	if (! f) {
 		if (ignore_error)
@@ -317,7 +319,7 @@ char **config_file_get_options(const char *type, struct config_file *config)
 
 	TAILQ_FOREACH(entry, &config->options, list) {
 		if (! strcmp(entry->type, type)) {
-			list[pos] = strdup(entry->value);
+			list[pos] = _strdup(entry->value);
 			if (! list[pos]) {
 				ltfsmsg(LTFS_ERR, "10001E", "config_file_get_options: list entry");
 				while (pos)

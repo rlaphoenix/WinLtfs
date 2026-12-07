@@ -270,7 +270,7 @@ int _xml_parse_label(struct xml_reader *reader, struct ltfs_label *label)
 				free(label->creator); 
 				label->creator = NULL;
 			}
-			label->creator = strdup(value);
+			label->creator = _strdup(value);
 			if (! label->creator) {
 				ltfsmsg(LTFS_ERR, "10001E", name);
 				return -1;
@@ -447,7 +447,7 @@ int _xml_parse_schema(struct xml_reader *reader, struct ltfs_index *idx, struct 
 			get_tag_text();
 			if (idx->creator)
 				free(idx->creator);
-			idx->creator = strdup(value);
+			idx->creator = _strdup(value);
 			if (! idx->creator) {
 				ltfsmsg(LTFS_ERR, "10001E", name);
 				return -1;
@@ -524,7 +524,7 @@ int _xml_parse_schema(struct xml_reader *reader, struct ltfs_index *idx, struct 
 				ltfsmsg(LTFS_ERR, "17094E");
 				return -1;
 			}
-			idx->commit_message = strdup(value);
+			idx->commit_message = _strdup(value);
 			if (! idx->commit_message) {
 				ltfsmsg(LTFS_ERR, "10001E", "_xml_parse_schema: index comment");
 				return -1;
@@ -536,7 +536,7 @@ int _xml_parse_schema(struct xml_reader *reader, struct ltfs_index *idx, struct 
 			get_tag_text();
 			if (idx->volumelockstate)
 				free(idx->volumelockstate);
-			idx->volumelockstate = strdup(value);
+			idx->volumelockstate = _strdup(value);
 			if (! idx->volumelockstate) {
 				ltfsmsg(LTFS_ERR, "10001E", name);
 				return -1;
@@ -1108,7 +1108,7 @@ int _xml_parse_file(struct xml_reader *reader, struct ltfs_index *idx, struct de
         } else if (!strcmp(name, "symlink")) {
             check_optional_tag(3);
 			get_tag_text();
-			file->target = strdup(value);
+			file->target = _strdup(value);
 			file->isslink = true;
 			symlink_flag = true;
 
@@ -1430,7 +1430,7 @@ int _xml_parse_one_xattr(struct xml_reader *reader, struct dentry *d)
 					return -1;
 				}
 				if (! xattr_type || ! strcmp(xattr_type, "text")) {
-					xattr->value = strdup(value);
+					xattr->value = _strdup(value);
 					if (! xattr->value) {
 						ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 						free(xattr->key);

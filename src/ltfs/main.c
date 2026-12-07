@@ -103,7 +103,7 @@ static int parse_sync(struct mount *m, const char *value)
 	if (! value)
 		return 0;
 
-	type = strdup(value);
+	type = _strdup(value);
 	if (! type)
 		return -1;
 	at = strchr(type, '@');
@@ -198,8 +198,8 @@ static void log_command_line(int argc, char **argv)
 		return;
 	for (i = 0; i < argc; ++i) {
 		if (i)
-			strcat(line, " ");
-		strcat(line, argv[i]);
+			strcat_s(line, len, " ");
+		strcat_s(line, len, argv[i]);
 	}
 	for (p = line; (p = strstr(p, "kmi_dk")); ) {
 		p += strlen("kmi_dk");
@@ -408,7 +408,7 @@ static int run(struct mount *m)
 		letter[0] = (char)m->drive_letter;
 		letter[1] = ':';
 		letter[2] = '\0';
-		m->vol->mountpoint = strdup(letter);
+		m->vol->mountpoint = _strdup(letter);
 		m->vol->mountpoint_len = m->vol->mountpoint ? 2 : 0;
 	}
 	explorer_present(m);
@@ -566,7 +566,7 @@ int main(int argc, char **argv)
 	/* The work directory holds index backups and traces */
 	if (! m.work_directory) {
 		static char work[MAX_PATH * 3];
-		strcpy(work, config_file_default_path());
+		strcpy_s(work, sizeof(work), config_file_default_path());
 		*strrchr(work, '\\') = '\0';
 		m.work_directory = work;
 	}

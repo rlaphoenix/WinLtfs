@@ -216,12 +216,12 @@ void show_usage(char *appname, struct config_file *config, bool full)
 
 	default_backend = config_file_get_default_plugin("driver", config);
 	if (default_backend && plugin_load(&backend, "driver", default_backend) == 0) {
-		devname = strdup(ltfs_default_device_name(backend.ops));
+		devname = _strdup(ltfs_default_device_name(backend.ops));
 		plugin_unload(&backend);
 	}
 
 	if (! devname)
-		devname = strdup("<devname>");
+		devname = _strdup("<devname>");
 
 	ltfsresult("16400I", appname); /* Usage: %s [options] filesys */
 	fprintf(stderr, "\n");
@@ -271,7 +271,8 @@ int main(int argc, char **argv)
 {
 	struct ltfs_volume *vol;
 	struct other_check_opts opt;
-	int ret, log_level, syslog_level, i, cmd_args_len;
+	int ret, log_level, syslog_level, i;
+	size_t cmd_args_len;
 	char *cmd_args;
 	const char *config_file = NULL, *optarg;
 	void *message_handle;
@@ -334,7 +335,7 @@ int main(int argc, char **argv)
 					show_usage(argv[0], opt.config, false);
 					return LTFSCK_USAGE_SYNTAX_ERROR;
 				}
-				opt.devname = strdup(optarg);
+				opt.devname = _strdup(optarg);
 				break;
 			case OPT_SALVAGE:
 				opt.op_mode = MODE_LIST_POINT;
@@ -343,13 +344,13 @@ int main(int argc, char **argv)
 			case 'i':
 				break;
 			case 'e':
-				opt.backend_path = strdup(optarg);
+				opt.backend_path = _strdup(optarg);
 				break;
 			case 'g':
 				if(opt.op_mode == MODE_CHECK)
 					opt.op_mode = MODE_VERIFY;
 				opt.search_mode = SEARCH_BY_GEN;
-				opt.str_gen = strdup(optarg);
+				opt.str_gen = _strdup(optarg);
 				break;
 			case 'v':
 				if ( strcmp(optarg, "forward") == 0)
@@ -360,7 +361,7 @@ int main(int argc, char **argv)
 					opt.traverse_mode = TRAVERSE_UNKNOWN;
 				break;
 			case OPT_KMI_BACKEND:
-				opt.kmi_backend_name = strdup(optarg);
+				opt.kmi_backend_name = _strdup(optarg);
 				break;
 			case OPT_CAPTURE_INDEX:
 				opt.op_mode = MODE_LIST_POINT;
@@ -449,14 +450,14 @@ int main(int argc, char **argv)
 			ltfsmsg(LTFS_ERR, "10009E");
 			return LTFSCK_OPERATIONAL_ERROR;
 		}
-		opt.backend_path = strdup(default_backend);
+		opt.backend_path = _strdup(default_backend);
 	}
 	if (! opt.kmi_backend_name) {
 		const char *default_backend = config_file_get_default_plugin("kmi", opt.config);
 		if (default_backend)
-			opt.kmi_backend_name = strdup(default_backend);
+			opt.kmi_backend_name = _strdup(default_backend);
 		else
-			opt.kmi_backend_name = strdup("none");
+			opt.kmi_backend_name = _strdup("none");
 	}
 	if (opt.kmi_backend_name && strcmp(opt.kmi_backend_name, "none") == 0) {
 		free(opt.kmi_backend_name);
@@ -500,10 +501,10 @@ int main(int argc, char **argv)
 		ltfsmsg(LTFS_ERR, "10001E", "ltfsck (arguments)");
 		return LTFSCK_OPERATIONAL_ERROR;
 	}
-	strcat(cmd_args, argv[0]);
+	strcat_s(cmd_args, cmd_args_len + 1, argv[0]);
 	for (i = 1; i < argc; i++) {
-		strcat(cmd_args, " ");
-		strcat(cmd_args, argv[i]);
+		strcat_s(cmd_args, cmd_args_len + 1, " ");
+		strcat_s(cmd_args, cmd_args_len + 1, argv[i]);
 	}
 	ltfsmsg(LTFS_INFO, "16088I", cmd_args);
 	free(cmd_args);
@@ -523,7 +524,7 @@ int main(int argc, char **argv)
 		return LTFSCK_OPERATIONAL_ERROR;
 	}
 
-	opt.prg_name = strdup(argv[0]);
+	opt.prg_name = _strdup(argv[0]);
 
 	if (_ltfsck_validate_options(&opt)) {
 		ltfsmsg(LTFS_ERR, "16002E");

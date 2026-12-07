@@ -115,7 +115,7 @@ static bool link_is_directory(struct mount *m, const char *path)
 	if (ltfs_fsops_readlink_path(path, target, sizeof(target), &id, m->vol) < 0)
 		return false;
 	if (target[0] == '/')
-		resolved = strdup(target);
+		resolved = _strdup(target);
 	else if ((slash = strrchr(path, '/')))
 		ltfs_asprintf(&resolved, "%.*s/%s", (int)(slash - path), path, target);
 	if (resolved && normalize_path(resolved) &&
@@ -208,15 +208,16 @@ static NTSTATUS symlink_reparse_data(const char *path, const char *target, PVOID
 		for (p = path + 1; *p; ++p)
 			if (*p == '/')
 				++depth;
-		rel = malloc(depth * 3 + strlen(target) + 1);
+		need = depth * 3 + strlen(target) + 1;
+		rel = malloc(need);
 		if (! rel)
 			return STATUS_INSUFFICIENT_RESOURCES;
 		rel[0] = '\0';
 		while (depth--)
-			strcat(rel, "../");
-		strcat(rel, target + 1);
+			strcat_s(rel, need, "../");
+		strcat_s(rel, need, target + 1);
 	} else
-		rel = strdup(target);
+		rel = _strdup(target);
 	if (! rel)
 		return STATUS_INSUFFICIENT_RESOURCES;
 	for (c = rel; *c; ++c)
@@ -809,7 +810,7 @@ static NTSTATUS ReadDirectory(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR pattern,
 		/* "." and ".." for every directory but the root */
 		else if (strcmp(path, "/") && ltfs_fsops_getattr(f->d, &attr, m->vol) == 0 &&
 			add_dir_entry(&fill, ".", &attr, false)) {
-			parent = strdup(path);
+			parent = _strdup(path);
 			if (parent && (slash = strrchr(parent, '/'))) {
 				slash[slash == parent] = '\0';
 				if (ltfs_fsops_getattr_path(parent, &attr, &id, m->vol) == 0)

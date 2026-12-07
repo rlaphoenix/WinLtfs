@@ -1690,7 +1690,7 @@ int tape_set_cart_coherency(struct device_data *dev, const tape_partition_t part
 	/* APPLICATION CLIENT SPECIFIC INFORMATION LENGTH */
 	coh_data[30] = 0;  /* Size of APPLICATION CLIENT SPECIFIC INFORMATION (Byte 1) */
 	coh_data[31] = 43; /* Size of APPLICATION CLIENT SPECIFIC INFORMATION (Byte 0) */
-	strcpy((char *)coh_data + 32, "LTFS");
+	memcpy(coh_data + 32, "LTFS", sizeof("LTFS"));
 	memcpy(coh_data + 37, coh->uuid, 37);
 	/*
 	   Version field

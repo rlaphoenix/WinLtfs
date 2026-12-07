@@ -1000,7 +1000,7 @@ int ltfs_get_index_commit_message(char **msg, struct ltfs_volume *vol)
 	if (err < 0)
 		return err;
 	if (vol->index->commit_message) {
-		ret = strdup(vol->index->commit_message);
+		ret = _strdup(vol->index->commit_message);
 		if (! ret) {
 			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 			releaseread_mrsw(&vol->lock);
@@ -1025,7 +1025,7 @@ int ltfs_get_index_creator(char **msg, struct ltfs_volume *vol)
 	if (err < 0)
 		return err;
 	if (vol->index->creator) {
-		ret = strdup(vol->index->creator);
+		ret = _strdup(vol->index->creator);
 		if (! ret) {
 			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 			releaseread_mrsw(&vol->lock);
@@ -1050,7 +1050,7 @@ int ltfs_get_volume_name(char **msg, struct ltfs_volume *vol)
 	if (err < 0)
 		return err;
 	if (vol->index->volume_name) {
-		ret = strdup(vol->index->volume_name);
+		ret = _strdup(vol->index->volume_name);
 		if (! ret) {
 			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 			releaseread_mrsw(&vol->lock);
@@ -1992,7 +1992,7 @@ int ltfs_save_index_to_disk(const char *work_dir, char * reason, bool need_gen, 
 	ltfsmsg(LTFS_DEBUG, "17182D", vol->label->vol_uuid, vol->mam_attr.barcode);
 
 	if (vol->mam_attr.barcode) {
-		strncpy(barcode, vol->mam_attr.barcode, 6);
+		strncpy_s(barcode, sizeof(barcode), vol->mam_attr.barcode, 6);
 		barcode[6] = '\0';
 	}
 	if (need_gen) {
@@ -2116,9 +2116,9 @@ int ltfs_set_barcode(const char *barcode, struct ltfs_volume *vol)
 				return -LTFS_BARCODE_INVALID;
 			++tmp;
 		}
-		strcpy(vol->label->barcode, barcode);
+		strcpy_s(vol->label->barcode, sizeof(vol->label->barcode), barcode);
 	} else
-		strcpy(vol->label->barcode, "      ");
+		strcpy_s(vol->label->barcode, sizeof(vol->label->barcode), "      ");
 	return 0;
 }
 
@@ -2185,7 +2185,7 @@ int ltfs_set_volume_name(const char *volname, struct ltfs_volume *vol)
 	}
 
 	/* LTFS VOLUME is the default Volume Name */
-	name_dup = strdup(volname ? volname : "LTFS VOLUME");
+	name_dup = _strdup(volname ? volname : "LTFS VOLUME");
 	if (! name_dup) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
@@ -2224,7 +2224,7 @@ int ltfs_set_volume_lockstate(struct ltfs_volume *vol, mam_lockval vol_lockstate
 	free(vol->index->volumelockstate);
 	vol->index->volumelockstate = NULL;
 	if (state) {
-		vol->index->volumelockstate = strdup(state);
+		vol->index->volumelockstate = _strdup(state);
 		if (! vol->index->volumelockstate) {
 			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 			return -LTFS_NO_MEMORY;
@@ -2393,14 +2393,14 @@ int ltfs_format_tape(struct ltfs_volume *vol)
 	get_current_timespec(&vol->label->format_time);
 
 	/* Duplicate creator */
-	vol->label->creator = strdup(vol->creator);
+	vol->label->creator = _strdup(vol->creator);
 	if (!vol->label->creator) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
 
 	/* Set appropriate volume modification time, UUID, and root directory's uid */
-	strcpy(vol->index->vol_uuid, vol->label->vol_uuid);
+	strcpy_s(vol->index->vol_uuid, sizeof(vol->index->vol_uuid), vol->label->vol_uuid);
 	vol->index->mod_time = vol->label->format_time;
 	vol->index->root->creation_time = vol->index->mod_time;
 	vol->index->root->change_time = vol->index->mod_time;

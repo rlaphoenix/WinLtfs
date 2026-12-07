@@ -382,7 +382,7 @@ int ltfs_request_profiler_start(char *worK_dir)
 		return -LTFS_NO_MEMORY;
 	}
 
-	req_trace->profiler = fopen(path, PROFILER_FILE_MODE);
+	fopen_s(&req_trace->profiler, path, PROFILER_FILE_MODE);
 
 	free(path);
 
@@ -423,7 +423,7 @@ int iosched_profiler_start(char *worK_dir)
 		return -LTFS_NO_MEMORY;
 	}
 
-	ios_profiler = fopen(path, PROFILER_FILE_MODE);
+	fopen_s(&ios_profiler, path, PROFILER_FILE_MODE);
 
 	free(path);
 
@@ -464,7 +464,7 @@ int tape_profiler_start(char *worK_dir)
 		return -LTFS_NO_MEMORY;
 	}
 
-	bend_profiler = fopen(path, PROFILER_FILE_MODE);
+	fopen_s(&bend_profiler, path, PROFILER_FILE_MODE);
 
 	free(path);
 
@@ -496,7 +496,8 @@ int ltfs_header_init(void)
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
 	}
-	strncpy(trc_header->signature, LTFS_TRACE_SIGNATURE, strlen(LTFS_TRACE_SIGNATURE));
+	static_assert(sizeof(LTFS_TRACE_SIGNATURE) - 1 == sizeof(trc_header->signature));
+	memcpy(trc_header->signature, LTFS_TRACE_SIGNATURE, sizeof(trc_header->signature));
 	trc_header->header_size = sizeof(struct trace_header);
 	trc_header->req_header_offset = sizeof(struct trace_header);
 	trc_header->fn_header_offset = sizeof(struct trace_header) + sizeof(struct request_header) + REQ_TRACE_SIZE;
@@ -601,7 +602,7 @@ int ltfs_trace_dump(char *fname)
 		return -LTFS_NO_MEMORY;
 	}
 
-	fd = fopen(path, "wb");
+	fopen_s(&fd, path, "wb");
 	free(path);
 	if (! fd)
 		return -LTFS_FILE_ERR;
@@ -715,7 +716,7 @@ int ltfs_get_trace_status(char **val)
 		ltfsmsg(LTFS_ERR, "10001E", __FILE__);
 		return -LTFS_NO_MEMORY;
 	}
-	*val = strdup(trstat);
+	*val = _strdup(trstat);
 	if (! (*val)) {
 		ltfsmsg(LTFS_ERR, "10001E", __FILE__);
 		return -LTFS_NO_MEMORY;

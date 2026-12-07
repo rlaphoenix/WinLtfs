@@ -237,9 +237,11 @@ int ltfsmsg_internal(bool print_id, int level, const char *id, ...)
 	/* The prefix and the format string become one printf format */
 	if (print_id) {
 		if (ltfs_print_thread_id)
-			prefix_len = sprintf(format_buf, MSG_PREFIX_TID, (unsigned long)ltfs_get_thread_id(), id);
+			prefix_len = snprintf(format_buf, sizeof(format_buf), MSG_PREFIX_TID, (unsigned long)ltfs_get_thread_id(), id);
 		else
-			prefix_len = sprintf(format_buf, MSG_PREFIX, id);
+			prefix_len = snprintf(format_buf, sizeof(format_buf), MSG_PREFIX, id);
+		if (prefix_len < 0)
+			prefix_len = 0;
 	}
 	out_len = WideCharToMultiByte(CP_UTF8, 0, format, format_len, format_buf + prefix_len,
 		OUTPUT_BUF_SIZE - prefix_len - 1, NULL, NULL);
