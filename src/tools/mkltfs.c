@@ -105,8 +105,7 @@ struct other_format_opts {
 /* Forward declarations */
 int format_tape(struct ltfs_volume *vol, struct other_format_opts *opt, void *args);
 int unformat_tape(struct ltfs_volume *vol, struct other_format_opts *opt, void *args);
-int _mkltfs_validate_options(char *prg_name, struct ltfs_volume *vol,
-	struct other_format_opts *opt);
+static int _mkltfs_validate_options(struct other_format_opts *opt);
 
 /* Command line options */
 #define OPT_KMI_BACKEND 1000
@@ -244,7 +243,7 @@ int main(int argc, char **argv)
 	opt.interactive = false;
 
 	/* Check for a config file path given on the command line */
-	args = (struct ltfs_args){ argc, argv, 1 };
+	args = (struct ltfs_args){ .argc = argc, .argv = argv, .index = 1 };
 	while ((c = ltfs_args_next(&args, options, &optarg)) != LTFS_ARG_END)
 		if (c == 'i')
 			config_file = optarg;
@@ -257,7 +256,7 @@ int main(int argc, char **argv)
 	}
 
 	/* Parse all command line arguments */
-	args = (struct ltfs_args){ argc, argv, 1 };
+	args = (struct ltfs_args){ .argc = argc, .argv = argv, .index = 1 };
 	while ((c = ltfs_args_next(&args, options, &optarg)) != LTFS_ARG_END) {
 		switch (c) {
 			case 'i':
@@ -439,7 +438,7 @@ int main(int argc, char **argv)
 		return MKLTFS_USAGE_SYNTAX_ERROR;
 	}
 
-	if (_mkltfs_validate_options(argv[0], newvol, &opt)) {
+	if (_mkltfs_validate_options(&opt)) {
 		ltfsmsg(LTFS_ERR, "15002E");
 		show_usage(argv[0], opt.config, false);
 		return MKLTFS_USAGE_SYNTAX_ERROR;
@@ -868,8 +867,7 @@ out_unload_backend:
 	return ret;
 }
 
-int _mkltfs_validate_options(char *prg_name, struct ltfs_volume *vol,
-	struct other_format_opts *opt)
+static int _mkltfs_validate_options(struct other_format_opts *opt)
 {
 	int ret;
 	char *tmp;

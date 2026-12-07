@@ -219,7 +219,7 @@ int _ltfs_fsraw_write_data_unlocked(char partition, const char *buf, size_t coun
 			/* Passed ignore_nospc = true to allow retries for -ENOSPC */
 			nwrite_last = tape_write(vol->device, buf + write_count, to_write, is_index_part, false, true);
 			if (nwrite_last < 0) {
-				ret = nwrite_last;
+				ret = (int)nwrite_last;
 				ltfsmsg(LTFS_ERR, "11072E", ret);
 				goto out_unlock;
 			}
@@ -310,7 +310,7 @@ int _ltfs_fsraw_add_extent_unlocked(struct dentry *d, struct extent_info *ext, b
 					fileoffset_diff = ext_fileoffset_end - entry->fileoffset;
 					entry_byteoffset_mod = fileoffset_diff + entry->byteoffset;
 					entry->start.block += entry_byteoffset_mod / blocksize;
-					entry->byteoffset = entry_byteoffset_mod % blocksize;
+					entry->byteoffset = (uint32_t)(entry_byteoffset_mod % blocksize);
 					entry->bytecount -= fileoffset_diff;
 					entry->fileoffset += fileoffset_diff;
 					realsize_new -= fileoffset_diff;
@@ -341,7 +341,7 @@ int _ltfs_fsraw_add_extent_unlocked(struct dentry *d, struct extent_info *ext, b
 					splitentry->start.partition = entry->start.partition;
 					splitentry->start.block = entry->start.block +
 						(entry_byteoffset_mod / blocksize);
-					splitentry->byteoffset = entry_byteoffset_mod % blocksize;
+					splitentry->byteoffset = (uint32_t)(entry_byteoffset_mod % blocksize);
 					splitentry->bytecount = entry->bytecount - fileoffset_diff;
 					splitentry->fileoffset = ext_fileoffset_end;
 					TAILQ_INSERT_AFTER(&d->extentlist, entry, splitentry, list);
@@ -541,11 +541,11 @@ static int _ltfs_fsraw_read_block(const struct tape_offset *pos, bool partial,
 	nread = tape_read(vol->device, victim->buf, vol->label->blocksize, partial, vol->kmi_handle);
 	if (nread < 0) {
 		ltfsmsg(LTFS_ERR, "11088E", (int)nread);
-		return nread;
+		return (int)nread;
 	}
 
 	victim->pos = *pos;
-	victim->size = nread;
+	victim->size = (unsigned long)nread;
 	victim->content_gen = vol->device->content_gen;
 	victim->last_used = ++vol->read_cache_clock;
 	*out = victim;

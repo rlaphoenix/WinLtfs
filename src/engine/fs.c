@@ -97,7 +97,7 @@ struct name_list* fs_add_key_to_hash_table(struct name_list *list, struct dentry
 		errno = 0;
 		new_list->d = add_entry;
 		new_list->uid = add_entry->uid;
-		HASH_ADD_KEYPTR(hh, list, new_list->name, strlen(new_list->name), new_list);
+		HASH_ADD_KEYPTR(hh, list, new_list->name, (unsigned)strlen(new_list->name), new_list);
 		if (errno == ENOMEM) {
 			ltfsmsg(LTFS_ERR, "10001E", "fs_add_key_to_hash_table: add key");
 			*rc = -LTFS_NO_MEMORY;
@@ -200,7 +200,7 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 		d->platform_safe_name = NULL;
 	} else if (name && !platform_safe_name) {
 		d->name = _strdup(name);
-		update_platform_safe_name(d, FALSE, idx);
+		update_platform_safe_name(d, false);
 		if (! d->name || ! d->platform_safe_name) {
 			ltfsmsg(LTFS_ERR, "10001E", "fs_allocate_dentry: name");
 			if (d->name)
@@ -735,7 +735,7 @@ static struct name_list* fs_update_platform_safe_names_and_hash_table(struct den
 			}
 		}
 
-		update_platform_safe_name(list_ptr->d, handle_invalid_char, idx);
+		update_platform_safe_name(list_ptr->d, handle_invalid_char);
 
 		if (!list_ptr->d->platform_safe_name) {
 			/* invalid char is included. skip the operation. */

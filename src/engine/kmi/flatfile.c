@@ -78,8 +78,8 @@ static int convert_option(const unsigned char * const path, unsigned char **dk_l
 		const unsigned char separetor;
 	} tag[2] = { { "DK=", '/' }, { "DKi=", ':' } };
 	int ret = 0;
-	int dk_list_length = 1; /* for '\0' at the end of string */
-	int dk_list_offset = 0;
+	size_t dk_list_length = 1; /* for '\0' at the end of string */
+	size_t dk_list_offset = 0;
 	*dk_list = calloc(dk_list_length, sizeof(unsigned char));
 	if (! *dk_list) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);

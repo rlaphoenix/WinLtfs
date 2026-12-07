@@ -152,7 +152,7 @@ int xml_format_time(struct ltfs_timespec t, char** out);
 
 /* standard parser variables */
 #define declare_parser_vars(toptag) \
-	const char *name = NULL, *value = NULL, *parent_tag = (toptag); \
+	const char *name = NULL, *value [[maybe_unused]] = NULL, *parent_tag = (toptag); \
 	int i, type, empty;
 
 #define declare_parser_vars_symlinknode(toptag) \
@@ -170,9 +170,10 @@ int xml_format_time(struct ltfs_timespec t, char** out);
 
 /* generate required/optional tag tracking arrays for the parser */
 #define declare_tracking_arrays(num_req, num_opt) \
-	const int ntags_req = (num_req), ntags_opt = (num_opt); \
-	bool have_required_tags[(num_req) + 1] = { 0 }, have_optional_tags[(num_opt) + 1] = { 0 }; \
-	(void)ntags_opt;
+	const int ntags_req = (num_req); \
+	const int ntags_opt [[maybe_unused]] = (num_opt); \
+	bool have_required_tags[(num_req) + 1] = { 0 }; \
+	[[maybe_unused]] bool have_optional_tags[(num_opt) + 1] = { 0 };
 
 /* grab the next tag inside the given tag. It breaks if the end of the given tag is detected.
  * NOTE: in order for break to work correctly, this macro is not wrapped in a do { ... } while (0)

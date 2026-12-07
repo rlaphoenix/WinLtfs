@@ -96,7 +96,7 @@ typedef struct tc_position {
 	bool programmable_early_warning;
 } tape_position;
 
-#define TAPE_BLOCK_MAX (0xFFFFFFFFFFFFFFFFLL)
+#define TAPE_BLOCK_MAX UINT64_MAX
 
 struct tc_inq {
 	unsigned int  devicetype;

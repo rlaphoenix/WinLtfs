@@ -110,9 +110,9 @@ init_mrsw(MultiReaderSingleWriter *mrsw)
 }
 
 static inline void
-destroy_mrsw(MultiReaderSingleWriter *mrsw)
+destroy_mrsw([[maybe_unused]] MultiReaderSingleWriter *mrsw)
 {
-	(void)mrsw; /* SRW locks hold no resources */
+	/* SRW locks hold no resources */
 }
 
 static inline void

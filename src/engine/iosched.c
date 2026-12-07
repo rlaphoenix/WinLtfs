@@ -293,10 +293,11 @@ uint64_t iosched_get_filesize(struct dentry *d, struct ltfs_volume *vol)
 	uint64_t ret;
 	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
 	
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(priv, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(priv->ops, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(priv->ops->get_filesize, -LTFS_NULL_ARG);
+	/* A size cannot carry an error code */
+	CHECK_ARG_NULL(vol, 0);
+	CHECK_ARG_NULL(priv, 0);
+	CHECK_ARG_NULL(priv->ops, 0);
+	CHECK_ARG_NULL(priv->ops->get_filesize, 0);
 
 	ret = priv->ops->get_filesize(d, priv->backend_handle);
 	return ret;

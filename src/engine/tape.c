@@ -1438,7 +1438,6 @@ int tape_format(struct device_data *dev, tape_partition_t index_part,
 {
 	int ret, pagelen = 0;
 	unsigned char mp_medium_partition[TC_MP_MEDIUM_PARTITION_SIZE+4];
-	int page_length = TC_MP_MEDIUM_PARTITION_SIZE;
 
 	CHECK_ARG_NULL(dev, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(dev->backend, -LTFS_NULL_ARG);
@@ -1490,10 +1489,6 @@ int tape_format(struct device_data *dev, tape_partition_t index_part,
 		mp_medium_partition[25] = 1;    /* will round up to minimum partition size */
 		mp_medium_partition[26] = 0xFF; /* Set Partition1 Capacity */
 		mp_medium_partition[27] = 0xFF;
-	}
-
-	if (mp_medium_partition[17] > 0x0A) {
-		page_length += (mp_medium_partition[17] - 0x0A);
 	}
 
 	ret = dev->backend->modeselect(
@@ -1769,7 +1764,7 @@ int tape_recover_eod_status(struct device_data *dev, void * const kmi_handle)
 	ret = 0;
 	while ( ret >= 0) {
 		INTERRUPTED_RETURN();
-		ret = tape_read(dev, buf, (size_t)recover_block_size, true, kmi_handle);
+		ret = (int)tape_read(dev, buf, (size_t)recover_block_size, true, kmi_handle);
 		if(ret == -EDEV_EOD_DETECTED) {
 			ltfsmsg(LTFS_INFO, "17169I");
 		} else if (ret == -EDEV_READ_PERM)

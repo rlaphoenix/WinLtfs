@@ -406,7 +406,7 @@ static int _cdb_read(void *device, char *buf, size_t count, bool silion)
  * Set up the data part:
  */
   sio->data = (unsigned char*)buf;
-  sio->data_length = count;
+  sio->data_length = (int) count;
   sio->data_direction = HOST_READ;
 
 /*
@@ -460,7 +460,7 @@ static int _cdb_write(void *device, const char *buf, size_t count)
  * Set up the data part:
  */
   sio->data = (unsigned char*)buf;
-  sio->data_length = count;
+  sio->data_length = (int) count;
   sio->data_direction = HOST_WRITE;
 
 /*
@@ -629,7 +629,7 @@ int ltotape_write(void *device, const char *buf, size_t count, struct tc_positio
  * @param immed Set immediate bit on
  * @return 0 on success or a negative value on error
  */
-int ltotape_writefm(void *device, size_t count, struct tc_position *pos, bool immed)
+int ltotape_writefm(void *device, size_t count, struct tc_position *pos, [[maybe_unused]] bool immed)
 {
   int rc = 0;
   ltotape_scsi_io_type *sio = (ltotape_scsi_io_type*)device;
@@ -919,7 +919,7 @@ int ltotape_space(void *device, size_t count, TC_SPACE_TYPE type, struct tc_posi
  * @param pos a pointer to position data. This function will update position infomation.
  * @return 0 on success or a negative value on error
  */
-int ltotape_erase(void *device, struct tc_position *pos, bool long_erase)
+int ltotape_erase(void *device, struct tc_position *pos, [[maybe_unused]] bool long_erase)
 {
   ltotape_scsi_io_type *sio = (ltotape_scsi_io_type*)device;
   int                   status = 0;
@@ -1246,7 +1246,7 @@ int ltotape_readposition (void *device, struct tc_position *pos)
  * @param proportion Specify the proportion.
  * @return int DEVICE_GOOD on success, a -ve value on error.
  */
-int ltotape_setcap(void *device, uint16_t proportion)
+int ltotape_setcap(void *device, [[maybe_unused]] uint16_t proportion)
 {
   int                   rc = DEVICE_GOOD;
   ltotape_scsi_io_type *sio = (ltotape_scsi_io_type *) device;
@@ -1393,7 +1393,7 @@ int ltotape_logsense(void *device, const uint8_t page, unsigned char *buf, const
  * Set up the data part:
  */
   sio->data = buf;
-  sio->data_length = size;
+  sio->data_length = (int) size;
   sio->data_direction = HOST_READ;
 
 /*
@@ -1577,7 +1577,7 @@ int ltotape_modeselect(void *device, unsigned char *buf, const size_t size)
  * Set up the data part:
  */
   sio->data = buf;
-  sio->data_length = mysize;
+  sio->data_length = (int) mysize;
   sio->data_direction = HOST_WRITE;
 
 /*
@@ -1772,7 +1772,7 @@ static int ltotape_read_mam(void *device, const tape_partition_t part, uint8_t a
     sio->cdb[13] = (unsigned char)size;
     sio->cdb_length = 16;
     sio->data = buf;
-    sio->data_length = size;
+    sio->data_length = (int) size;
     sio->actual_data_length = 0;
     sio->data_direction = HOST_READ;
     sio->timeout_ms = LTO_READATTRIB_TIMEOUT;
@@ -1819,7 +1819,7 @@ int ltotape_read_attribute (void *device, const tape_partition_t part, const uin
 /*
  * Prepare a data buffer with space for the Available Data field as well:
  */
-   length = size + 4;
+   length = (int) size + 4;
    pRawData = (unsigned char*) calloc(1, length);
    if (pRawData == NULL) {
       ltfsmsg(LTFS_ERR, "10001E", "ltotape_read_attribute: data buffer");
@@ -1902,7 +1902,7 @@ int ltotape_write_attribute (void *device, const tape_partition_t part, const un
     return -1;
   }
 
-  length = size + 4;
+  length = (int) size + 4;
   pRawData = (unsigned char*) calloc (1, length);
   if (pRawData == NULL) {
     ltfsmsg (LTFS_ERR, "10001E", "ltotape_write_attribute: data buffer");
@@ -2082,7 +2082,7 @@ int ltotape_report_density(void *device, struct tc_density_report *rep, bool med
  * @param pos a pointer to position data. This function will update position infomation.
  * @return 0 on success or a negative value on error
  */
-int ltotape_set_compression(void *device, const bool enable_compression, struct tc_position *pos)
+int ltotape_set_compression(void *device, const bool enable_compression, [[maybe_unused]] struct tc_position *pos)
 {
   unsigned char modepage[32];
   int           status;
@@ -2536,7 +2536,7 @@ int ltotape_get_tape_alert (void *device, uint64_t* taflags)
  * @param tape_alert The tape alert to be cleared.
  * @return int DEVICE_GOOD on success, a -ve value on error.
  */
-int ltotape_clear_tape_alert(void *device, uint64_t tape_alert)
+int ltotape_clear_tape_alert(void *device, [[maybe_unused]] uint64_t tape_alert)
 {
     int                   rc  = DEVICE_GOOD;
     ltotape_scsi_io_type *sio = (ltotape_scsi_io_type *) device;
@@ -2687,7 +2687,7 @@ static int _cdb_security(void *device, unsigned char opcode, uint16_t sps, unsig
   sio->cdb_length = 12;         /* twelve-byte cdb */
 
   sio->data = buf;
-  sio->data_length = size;
+  sio->data_length = (int) size;
   sio->data_direction = (opcode == CMDsecurity_in) ? HOST_READ : HOST_WRITE;
 
   sio->timeout_ms = LTO_DEFAULT_TIMEOUT;
@@ -2814,7 +2814,7 @@ int ltotape_update_mam_attr (void *device, TC_FORMAT_TYPE format, const char *vo
  * @param is_worm Pointer to worm status.
  * @return 0 on success or a negative value on error.
  */
-int ltotape_get_worm_status(void *device, bool *is_worm)
+int ltotape_get_worm_status([[maybe_unused]] void *device, bool *is_worm)
 {
         int status = 0;
 

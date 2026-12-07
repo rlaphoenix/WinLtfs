@@ -581,8 +581,6 @@ int _xml_parse_policy(struct xml_reader *reader, struct ltfs_index *idx)
 	declare_parser_vars("dataplacementpolicy");
 	declare_tracking_arrays(1, 0);
 
-	/* get rid of unused variable warning */
-	(void) value;
 
 	/* parse the contents of the policy tag */
 	while (true) {
@@ -904,8 +902,6 @@ int _xml_parse_dir_contents(struct xml_reader *reader, struct dentry *dir, struc
 	declare_parser_vars("contents");
 	declare_tracking_arrays(0, 0);
 
-	/* get rid of unused variable warning */
-	(void) value;
 	errno = 0;
 
 	while (true) {
@@ -947,7 +943,7 @@ int _xml_parse_dir_contents(struct xml_reader *reader, struct dentry *dir, struc
 		}
 		if (entry_name && (!strcmp(name, "file") || (!strcmp(name, "directory") && !(!dir && idx->root)))) {
 			/* Make temporal hash table whose key is dentry name */
-			HASH_ADD_KEYPTR(hh, list, entry_name->name, strlen(entry_name->name), entry_name);
+			HASH_ADD_KEYPTR(hh, list, entry_name->name, (unsigned)strlen(entry_name->name), entry_name);
 			if (errno == ENOMEM) {
 				struct name_list *list_ptr, *list_tmp;
 
@@ -1190,8 +1186,6 @@ int _xml_parse_extents(struct xml_reader *reader, int idx_version, struct dentry
 	declare_parser_vars("extentinfo");
 	declare_tracking_arrays(0, 0);
 
-	/* get rid of unused variable warning */
-	(void) value;
 
 	while (true) {
 		get_next_tag();
@@ -1336,8 +1330,6 @@ int _xml_parse_xattrs(struct xml_reader *reader, struct dentry *d)
 	declare_parser_vars("extendedattributes");
 	declare_tracking_arrays(0, 0);
 
-	/* get rid of unused variable warning */
-	(void) value;
 
 	while (true) {
 		get_next_tag();

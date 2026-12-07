@@ -1331,7 +1331,7 @@ int ltfs_fsops_write(struct dentry *d, const char *buf, size_t count, int64_t of
 	}
 
 	if (ret < 0)
-		return ret;
+		return (int)ret;
 	else
 		return 0;
 }

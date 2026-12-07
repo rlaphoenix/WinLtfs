@@ -81,7 +81,6 @@ extern IMAGE_DOS_HEADER __ImageBase;  /* the engine DLL itself */
 int ltfs_log_level = LTFS_INFO;
 int ltfs_syslog_level = LTFS_WARN;
 bool ltfs_print_thread_id = false;
-static bool ltfs_use_syslog = false;
 static HANDLE event_log;
 
 /* Loaded message catalogs, most recently loaded first. */
@@ -114,7 +113,6 @@ int ltfsprintf_init(int log_level, bool use_syslog, bool print_thread_id)
 	}
 
 	ltfs_log_level = log_level;
-	ltfs_use_syslog = use_syslog;
 	ltfs_print_thread_id = print_thread_id;
 	if (use_syslog)
 		event_log = RegisterEventSourceW(NULL, EVENT_SOURCE);

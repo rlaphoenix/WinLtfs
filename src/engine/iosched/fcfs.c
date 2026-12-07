@@ -125,7 +125,7 @@ int fcfs_open(const char *path, bool open_write, struct dentry **dentry, void *i
  * @param iosched_handle the I/O scheduler handle
  * @return 0 on success or a negative value on error.
  */
-int fcfs_close(struct dentry *d, bool flush, void *iosched_handle)
+int fcfs_close(struct dentry *d, [[maybe_unused]] bool flush, void *iosched_handle)
 {
 	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(iosched_handle, -LTFS_NULL_ARG);
@@ -167,7 +167,7 @@ ptrdiff_t fcfs_read(struct dentry *d, char *buf, size_t size, int64_t offset, vo
  * @return the number of bytes enqueued for writing or a negative value on error
  */
 ptrdiff_t fcfs_write(struct dentry *d, const char *buf, size_t size, int64_t offset,
-				   bool isupdatetime, void *iosched_handle)
+				   [[maybe_unused]] bool isupdatetime, void *iosched_handle)
 {
 	struct fcfs_data *priv = (struct fcfs_data *) iosched_handle;
 
@@ -186,9 +186,8 @@ ptrdiff_t fcfs_write(struct dentry *d, const char *buf, size_t size, int64_t off
  * @param iosched_handle the I/O scheduler handle.
  * @return 0 on success or a negative value on error.
  */
-int fcfs_flush(struct dentry *d, bool closeflag, void *iosched_handle)
+int fcfs_flush(struct dentry *d, [[maybe_unused]] bool closeflag, void *iosched_handle)
 {
-	(void) closeflag;
 
 	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(iosched_handle, -LTFS_NULL_ARG);
@@ -215,8 +214,8 @@ int fcfs_truncate(struct dentry *d, int64_t length, void *iosched_handle)
  */
 uint64_t fcfs_get_filesize(struct dentry *d, void *iosched_handle)
 {
-	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(iosched_handle, -LTFS_NULL_ARG);
+	CHECK_ARG_NULL(d, 0);
+	CHECK_ARG_NULL(iosched_handle, 0);
 
 	return d->size;
 }

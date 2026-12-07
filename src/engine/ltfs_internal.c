@@ -314,7 +314,7 @@ int ltfs_read_one_label(tape_partition_t partition, struct ltfs_label *label,
 		if (nread == -EDEV_EOD_DETECTED || nread == -EDEV_RECORD_NOT_FOUND)
 			ret = -LTFS_LABEL_INVALID;
 		else
-			ret = nread;
+			ret = (int)nread;
 		goto out_free;
 	}
 	else if (nread != 80) {
@@ -341,7 +341,7 @@ int ltfs_read_one_label(tape_partition_t partition, struct ltfs_label *label,
 		if (nread == -EDEV_EOD_DETECTED)
 			ret = -LTFS_LABEL_INVALID;
 		else
-			ret = nread;
+			ret = (int)nread;
 		goto out_free;
 	} else if (nread > 0) {
 		/* no file mark after ANSI label */
@@ -357,10 +357,10 @@ int ltfs_read_one_label(tape_partition_t partition, struct ltfs_label *label,
 		if (nread == -EDEV_EOD_DETECTED)
 			ret = -LTFS_LABEL_INVALID;
 		else
-			ret = nread;
+			ret = (int)nread;
 		goto out_free;
 	}
-	ret = xml_label_from_mem(buf, nread, label);
+	ret = xml_label_from_mem(buf, (int)nread, label);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "11179E", ret);
 		goto out_free;
@@ -373,7 +373,7 @@ int ltfs_read_one_label(tape_partition_t partition, struct ltfs_label *label,
 		if (nread == -EDEV_EOD_DETECTED)
 			ret = -LTFS_LABEL_INVALID;
 		else
-			ret = nread;
+			ret = (int)nread;
 		goto out_free;
 	} else if (nread > 0) {
 		/* no file mark after XML label */
@@ -1321,7 +1321,7 @@ int ltfs_split_symlink( struct ltfs_volume *vol )
 			ret = xattr_set_mountpoint_length( workd, value, size );
 			if (ret<0)
 				goto err_out_func;
-			ret = xattr_do_remove(d, LTFS_LIVELINK_EA_NAME, true, vol);
+			ret = xattr_do_remove(d, LTFS_LIVELINK_EA_NAME, true);
 			if (ret<0)
 				goto err_out_func;
 			ret = ltfs_fsops_close( workd, true, true, use_iosche, vol);

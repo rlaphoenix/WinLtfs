@@ -231,7 +231,7 @@ int ltotape_scsiexec (ltotape_scsi_io_type *scsi_io)
  * Now start filling in the various structure members:
  */
   sptio.spt.Length             = sizeof(SCSI_PASS_THROUGH_DIRECT);
-  sptio.spt.CdbLength          = scsi_io->cdb_length;
+  sptio.spt.CdbLength          = (UCHAR) scsi_io->cdb_length;
   sptio.spt.SenseInfoLength    = SPT_SENSE_BUFFER_LENGTH;
   sptio.spt.DataTransferLength = scsi_io->data_length;
 
@@ -474,7 +474,7 @@ int ltotape_open(const char *devname, void **handle)
 
 	/* Data buffers must meet the adapter's alignment; if it can't be read,
 	 * assume 16 bytes, which malloc'd buffers already satisfy. */
-	STORAGE_PROPERTY_QUERY query = { StorageAdapterProperty, PropertyStandardQuery };
+	STORAGE_PROPERTY_QUERY query = { .PropertyId = StorageAdapterProperty, .QueryType = PropertyStandardQuery };
 	STORAGE_ADAPTER_DESCRIPTOR adapter = { 0 };
 	device->align_mask = DeviceIoControl(tape_handle, IOCTL_STORAGE_QUERY_PROPERTY,
 			&query, sizeof(query), &adapter, sizeof(adapter), &returned, NULL)
@@ -578,7 +578,7 @@ int ltotape_open(const char *devname, void **handle)
  * @return DEVICE_GOOD on success, else a negative value indicating the status
  * is returned.
  */
-int ltotape_reopen(const char *devname, void *handle)
+int ltotape_reopen([[maybe_unused]] const char *devname, [[maybe_unused]] void *handle)
 {
 	int		ret = DEVICE_GOOD;
 

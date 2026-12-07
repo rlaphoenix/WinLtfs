@@ -313,7 +313,7 @@ int main(int argc, char **argv)
 	opt.format_for_pipe = false;
 
 	/* Check for a config file path given on the command line */
-	args = (struct ltfs_args){ argc, argv, 1 };
+	args = (struct ltfs_args){ .argc = argc, .argv = argv, .index = 1 };
 	while ((c = ltfs_args_next(&args, options, &optarg)) != LTFS_ARG_END)
 		if (c == 'i')
 			config_file = optarg;
@@ -326,7 +326,7 @@ int main(int argc, char **argv)
 	}
 
 	/* Parse all command line arguments */
-	args = (struct ltfs_args){ argc, argv, 1 };
+	args = (struct ltfs_args){ .argc = argc, .argv = argv, .index = 1 };
 	while ((c = ltfs_args_next(&args, options, &optarg)) != LTFS_ARG_END) {
 		switch (c) {
 			case LTFS_ARG_OPERAND:
@@ -1007,18 +1007,18 @@ void _print_index(struct ltfs_volume *vol, struct index_info *list, struct other
 	t_st = get_localtime(&list->mod_time.tv_sec);
 
 	if (list->generation == (unsigned int)-1){
-		printf("%s: %04d-%02d-%02d %02d:%02d:%02d.%09ld %s      (%d, %"PRIu64")->(\?\?, \?\?)\n",
+		printf("%s: %04d-%02d-%02d %02d:%02d:%02d.%09ld %s      (%u, %"PRIu64")->(\?\?, \?\?)\n",
 			   " WRONG VER", 0, 0, 0,
-			   0, 0, 0, (unsigned long) 0, "---",
+			   0, 0, 0, 0L, "---",
 			   ltfs_part_id2num(list->selfptr.partition, vol), list->selfptr.block);
 	} else if(list->backptr.partition == 0 &&
 		list->backptr.block == 0) {
-		printf("%10d: %04d-%02d-%02d %02d:%02d:%02d.%09ld %s      (%d, %"PRIu64") <<Initial Index>>\n",
+		printf("%10u: %04d-%02d-%02d %02d:%02d:%02d.%09ld %s      (%u, %"PRIu64") <<Initial Index>>\n",
 			   list->generation, t_st->tm_year+1900, t_st->tm_mon+1, t_st->tm_mday,
 			   t_st->tm_hour, t_st->tm_min, t_st->tm_sec, list->mod_time.tv_nsec, "   ",
 			   ltfs_part_id2num(list->selfptr.partition, vol), list->selfptr.block);
 	} else {
-		printf("%10d: %04d-%02d-%02d %02d:%02d:%02d.%09ld %s      (%d, %"PRIu64")->(%d, %"PRIu64")\n",
+		printf("%10u: %04d-%02d-%02d %02d:%02d:%02d.%09ld %s      (%u, %"PRIu64")->(%u, %"PRIu64")\n",
 			   list->generation, t_st->tm_year+1900, t_st->tm_mon+1, t_st->tm_mday,
 			   t_st->tm_hour, t_st->tm_min, t_st->tm_sec, list->mod_time.tv_nsec, "   ",
 			   ltfs_part_id2num(list->selfptr.partition, vol), list->selfptr.block,
@@ -1029,7 +1029,7 @@ void _print_index(struct ltfs_volume *vol, struct index_info *list, struct other
 	if (list->generation == (unsigned int)-1) {
 		printf("           (%04d-%02d-%02d %02d:%02d:%02d.%09ld %s)\n",
 			   0, 0, 0,
-			   0, 0, 0, (unsigned long) 0, "---");
+			   0, 0, 0, 0L, "---");
 	} else if (! local_time_is_utc()) {
 		t_st = get_gmtime(&list->mod_time.tv_sec);
 		printf("           (%04d-%02d-%02d %02d:%02d:%02d.%09ld)\n",
@@ -1124,7 +1124,7 @@ void _print_index_for_pipe (struct ltfs_volume *vol, struct index_info *list, st
     // Start with the basics about the index: generation & timestamp...
     t_st = get_localtime(&list->mod_time.tv_sec);
     
-    printf ("%10d | %04d-%02d-%02d %02d:%02d:%02d.%09ld %s | ",
+    printf ("%10u | %04d-%02d-%02d %02d:%02d:%02d.%09ld %s | ",
             list->generation, t_st->tm_year+1900, t_st->tm_mon+1, t_st->tm_mday,
             t_st->tm_hour, t_st->tm_min, t_st->tm_sec, list->mod_time.tv_nsec, "   ");
     
@@ -1154,7 +1154,7 @@ void _print_index_for_pipe (struct ltfs_volume *vol, struct index_info *list, st
     return;
 }
 
-int print_a_index_noheader(struct ltfs_volume *vol, unsigned int target, void **list, void * priv)
+int print_a_index_noheader(struct ltfs_volume *vol, [[maybe_unused]] unsigned int target, [[maybe_unused]] void **list, void * priv)
 {
 	struct index_info *new;
 	struct other_check_opts *opt = priv;
@@ -1256,7 +1256,7 @@ void print_criteria_info(struct ltfs_volume *vol)
 	return;
 }
 
-int search_index_by_gen(struct ltfs_volume *vol, unsigned int target, void **list, void *priv)
+int search_index_by_gen(struct ltfs_volume *vol, unsigned int target, void **list, [[maybe_unused]] void *priv)
 {
 	struct index_info *new;
 
@@ -1310,7 +1310,7 @@ int num_of_index(struct index_info *index)
 	return num;
 }
 
-int _erase_history(struct ltfs_volume *vol, struct other_check_opts *opt, struct tape_offset *position)
+static int _erase_history(struct ltfs_volume *vol, struct tape_offset *position)
 {
 	int ret;
 	struct tc_position pos;
@@ -1355,7 +1355,7 @@ int _rollback_ip(struct ltfs_volume *vol, struct other_check_opts *opt, struct t
 		ltfsmsg(LTFS_DEBUG, "16046D", "IP", position->partition, position->block);
 
 	if(opt->erase_history && position) {
-		ret = _erase_history(vol, opt, position);
+		ret = _erase_history(vol, position);
 		if (ret != LTFSCK_NO_ERRORS)
 			ltfsmsg(LTFS_ERR, "16059E", ret);
 	} else {
@@ -1376,7 +1376,7 @@ int _rollback_dp(struct ltfs_volume *vol, struct other_check_opts *opt, struct t
 	ltfsmsg(LTFS_DEBUG, "16046D", "DP", position->partition, position->block);
 
 	if(opt->erase_history && position) {
-		ret = _erase_history(vol, opt, position);
+		ret = _erase_history(vol, position);
 		if (ret != LTFSCK_NO_ERRORS)
 			ltfsmsg(LTFS_ERR, "16055E", ret);
 	} else {

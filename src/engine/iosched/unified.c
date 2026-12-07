@@ -899,7 +899,7 @@ out:
  * @param iosched_handle the I/O scheduler handle.
  * @return 0 on success or a negative value on error.
  */
-int unified_flush(struct dentry *d, bool closeflag, void *iosched_handle)
+int unified_flush(struct dentry *d, [[maybe_unused]] bool closeflag, void *iosched_handle)
 {
 	int ret;
 	struct unified_data *priv = iosched_handle;
@@ -1023,10 +1023,10 @@ uint64_t unified_get_filesize(struct dentry *d, void *iosched_handle)
 {
 	struct unified_data *priv = iosched_handle;
 	struct dentry_priv *dentry_priv;
-	uint64_t size;
+	uint64_t size = 0;
 
-	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(iosched_handle, -LTFS_NULL_ARG);
+	CHECK_ARG_NULL(d, 0);
+	CHECK_ARG_NULL(iosched_handle, 0);
 	ltfs_profiler_add_entry(ios_profiler, &ios_profiler_lock, IOSCHED_REQ_ENTER(REQ_IOS_GETFSIZE));
 
 	/* Try to get the file size from the dentry_priv */
@@ -1218,7 +1218,7 @@ void _unified_process_data_queue(enum request_state queue, struct unified_data *
 	struct writequeue_struct *dq = &priv->dp_queue;
 	char partition_id = ltfs_dp_id(priv->vol);
 	uint32_t count, i;
-	ptrdiff_t ret;
+	ptrdiff_t ret = 0;
 
 	acquireread_mrsw(&priv->lock);
 	ltfs_thread_mutex_lock(&priv->queue_lock);
@@ -1488,7 +1488,7 @@ void _unified_update_alt_extentlist(struct extent_info *newext, struct dentry_pr
 			fileoffset_diff = newext_fileoffset_end - entry->fileoffset;
 			entry_byteoffset_mod = fileoffset_diff + entry->byteoffset;
 			entry->start.block += entry_byteoffset_mod / blocksize;
-			entry->byteoffset = entry_byteoffset_mod % blocksize;
+			entry->byteoffset = (uint32_t)(entry_byteoffset_mod % blocksize);
 			entry->bytecount -= fileoffset_diff;
 			entry->fileoffset += fileoffset_diff;
 
@@ -1948,7 +1948,7 @@ int _unified_flush_unlocked(struct dentry *d, struct unified_data *priv)
 	/* Check for previous write errors */
 	ret = _unified_get_write_error(dpr);
 	if (ret < 0)
-		return ret;
+		return (int)ret;
 
     /* 
      * OSR
@@ -1998,7 +1998,7 @@ int _unified_flush_unlocked(struct dentry *d, struct unified_data *priv)
 	ltfs_mutex_unlock(&dpr->io_lock);
 
 	ret = _unified_get_write_error(dpr);
-	return (ret < 0) ? ret : 0;
+	return (ret < 0) ? (int)ret : 0;
 }
 
 /**
@@ -2201,7 +2201,7 @@ void _unified_handle_write_error(ptrdiff_t write_ret, struct write_request *fail
 	if (! (failed_req->state == REQUEST_IP && (write_ret == -LTFS_NO_SPACE || write_ret == -LTFS_LESS_SPACE))) {
 		ltfs_mutex_lock(&dpr->write_error_lock);
 		if (dpr->write_error == 0)
-			dpr->write_error = write_ret;
+			dpr->write_error = (int)write_ret;
 		ltfs_mutex_unlock(&dpr->write_error_lock);
 	}
 

@@ -75,7 +75,7 @@ struct tc_coherency {
 };
 
 /* Structure of cartridge health */
-#define UNSUPPORTED_CARTRIDGE_HEALTH ((int64_t)(-1))
+#define UNSUPPORTED_CARTRIDGE_HEALTH UINT64_MAX
 
 typedef struct tc_cartridge_health {
 	int64_t  mounts;           /* Total number of mount in the volume lifetime */

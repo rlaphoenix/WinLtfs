@@ -132,7 +132,7 @@ static int get_num_of_keys(const unsigned char * const dk_list)
 	CHECK_ARG_NULL(dk_list, -LTFS_NULL_ARG);
 
 	if (key_length + SEPARATOR_LENGTH + keyalias_length <= length) {
-		unsigned int i = 0;
+		size_t i = 0;
 		do {
 			if (num_of_keys)
 				i += SEPARATOR_LENGTH; /* skip DK and DKi pair's separator '/'. */
@@ -195,7 +195,7 @@ static void convert_keyalias(const unsigned char * const ascii_and_hex, unsigned
 		unsigned char tmp[3] = {0};
 		tmp[0] = *(ascii_and_hex + DKI_ASCII_LENGTH + i * 2);
 		tmp[1] = *(ascii_and_hex + DKI_ASCII_LENGTH + i * 2 + 1);
-		*(bin + DKI_ASCII_LENGTH + i) = strtoul((char *) tmp, NULL, 0x10);
+		*(bin + DKI_ASCII_LENGTH + i) = (unsigned char) strtoul((char *) tmp, NULL, 0x10);
 	}
 }
 

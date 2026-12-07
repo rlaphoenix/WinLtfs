@@ -250,15 +250,15 @@ static int ltotape_readbuffer (void *device, int id, unsigned char *buf, size_t 
 	int                   status;
 
 	/* Prepare Data Buffer */
-	sio->data_length = len;
+	sio->data_length = (int)len;
 	sio->data = (unsigned char *) buf;
 	memset(sio->data, 0, sio->data_length);
 
 	/* Prepare CDB */
 	sio->cdb_length = 10;
 	sio->cdb[0] = CMDread_buffer;			/* SCSI ReadBuffer(10) Code */
-	sio->cdb[1] = type;
-	sio->cdb[2] = id;
+	sio->cdb[1] = (unsigned char) type;
+	sio->cdb[2] = (unsigned char) id;
 	sio->cdb[3] = (unsigned char) (offset >> 16);
 	sio->cdb[4] = (unsigned char) (offset >> 8);
 	sio->cdb[5] = (unsigned char) (offset & 0xFF);
@@ -332,7 +332,7 @@ static int ltotape_read_drivedump (void *device, const char *fname)
 	char errbuf[94];
 	int transfer_size, num_transfers, excess_transfer;
 	int rc = 0;
-	int i, bytes;
+	int bytes;
 	int buf_id;
 	unsigned char cap_buf[DUMP_HEADER_SIZE];
 	unsigned char *dump_buf;
@@ -375,18 +375,15 @@ static int ltotape_read_drivedump (void *device, const char *fname)
 	}
 
 	/* get the total number of transfers */
-	num_transfers = data_length / transfer_size;
+	num_transfers = (int)(data_length / transfer_size);
 	excess_transfer = data_length % transfer_size;
 	if (excess_transfer)
 		num_transfers += 1;
 
 	/* start to transfer data */
 	buf_offset = 0;
-	i = 0;
 	while (num_transfers) {
 		int length;
-
-		i++;
 
 		/* Allocation Length is transfer_size or excess_transfer */
 		if (excess_transfer && num_transfers == 1)
@@ -425,13 +422,7 @@ static int ltotape_read_drivedump (void *device, const char *fname)
 		}
 
 		/* write buffer data into dump file */
-		bytes = fwrite (dump_buf, sizeof(unsigned char), length, dumpfd);
-		if (bytes == -1) {
-			rc = -2;
-			free(dump_buf);
-			fclose(dumpfd);
-			return rc;
-		}
+		bytes = (int)fwrite (dump_buf, sizeof(unsigned char), length, dumpfd);
 
 		if (bytes != length) {
 			ltfsmsg(LTFS_WARN, "20081W", bytes, length);
@@ -508,7 +499,7 @@ static int ltotape_read_mini_drivedump (void *device, const char *fname)
 	char errbuf[94];
 	int transfer_size, num_transfers, excess_transfer;
 	int rc = 0;
-	int i, bytes;
+	int bytes;
 	int buf_id;
 	unsigned char cap_buf[MINI_DUMP_HEADER_SIZE];
 	unsigned char *dump_buf;
@@ -556,18 +547,15 @@ static int ltotape_read_mini_drivedump (void *device, const char *fname)
 	}
 
 	/* get the total number of transfers */
-	num_transfers = data_length / transfer_size;
+	num_transfers = (int)(data_length / transfer_size);
 	excess_transfer = data_length % transfer_size;
 	if (excess_transfer)
 		num_transfers += 1;
 
 	/* start to transfer data */
 	buf_offset = 0;
-	i = 0;
 	while (num_transfers) {
 		int length;
-
-		i++;
 
 		/* Allocation Length is transfer_size or excess_transfer */
 		if (excess_transfer && num_transfers == 1)
@@ -606,13 +594,7 @@ static int ltotape_read_mini_drivedump (void *device, const char *fname)
 		}
 
 		/* write buffer data into dump file */
-		bytes = fwrite (dump_buf, sizeof(unsigned char), length, dumpfd);
-		if (bytes == -1) {
-			rc = -2;
-			free(dump_buf);
-			fclose(dumpfd);
-			return rc;
-		}
+		bytes = (int)fwrite (dump_buf, sizeof(unsigned char), length, dumpfd);
 
 		if (bytes != length) {
 			ltfsmsg(LTFS_WARN, "20081W", bytes, length);
@@ -671,7 +653,7 @@ static int ltotape_snapshot_dump(void* device, int diagid) {
 	sio->data[2] = 0x00;
 	sio->data[3] = 0x04;   /* page length     */
 	sio->data[4] = 0x01;   /* diag id ms byte */
-	sio->data[5] = diagid; /* diagnostic id   */
+	sio->data[5] = (unsigned char) diagid; /* diagnostic id   */
 
 	sio->data_direction = HOST_WRITE;
 
@@ -796,7 +778,7 @@ static int ltotape_read_snapshot (void* device, char* fname)
 		   status = -2;
 
 		} else {
-		   writelength = fwrite (snapshot, sizeof(unsigned char), sio->actual_data_length, fp);
+		   writelength = (int)fwrite (snapshot, sizeof(unsigned char), sio->actual_data_length, fp);
 
 		   if (writelength != sio->actual_data_length) {
 			   ltfsmsg(LTFS_WARN, "20081W", writelength, sio->actual_data_length);

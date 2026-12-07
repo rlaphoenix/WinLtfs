@@ -362,7 +362,7 @@ static void ltfs_function_trace_destroy(void)
 	}
 }
 
-int ltfs_request_profiler_start(char *worK_dir)
+static int ltfs_request_profiler_start(void)
 {
 	int ret;
 	char *path;
@@ -406,7 +406,7 @@ int ltfs_request_profiler_stop(void)
 	return 0;
 }
 
-int iosched_profiler_start(char *worK_dir)
+static int iosched_profiler_start(void)
 {
 	int ret;
 	char *path;
@@ -447,7 +447,7 @@ int iosched_profiler_stop(void)
 	return 0;
 }
 
-int tape_profiler_start(char *worK_dir)
+static int tape_profiler_start(void)
 {
 	int ret;
 	char *path;
@@ -745,7 +745,7 @@ int ltfs_profiler_set(uint64_t source)
 
 	/* Set request profiler */
 	if (source & PROF_REQ)
-		ret = ltfs_request_profiler_start(work_dir);
+		ret = ltfs_request_profiler_start();
 	else
 		ret = ltfs_request_profiler_stop();
 
@@ -754,7 +754,7 @@ int ltfs_profiler_set(uint64_t source)
 
 	/* Set ioscheduler profiler */
 	if (source & PROF_IOSCHED)
-		ret = iosched_profiler_start(work_dir);
+		ret = iosched_profiler_start();
 	else
 		ret = iosched_profiler_stop();
 
@@ -763,7 +763,7 @@ int ltfs_profiler_set(uint64_t source)
 
 	/* Set tape backend or changer profiler */
 	if (source & PROF_DRIVER || source & PROF_CHANGER)
-		ret = tape_profiler_start(work_dir);
+		ret = tape_profiler_start();
 	else
 		ret = tape_profiler_stop();
 

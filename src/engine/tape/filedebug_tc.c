@@ -77,7 +77,7 @@ const char *filedebug_default_device = "c:\\tmp\\ltfs\\tape";
 #define GB   (MB * 1024)
 #define FILE_DEBUG_MAX_BLOCK_SIZE (4 * MB)
 
-#define MISSING_EOD (0xFFFFFFFFFFFFFFFFLL)
+#define MISSING_EOD UINT64_MAX
 
 /* For drive link feature */
 #define DRIVE_LIST_DIR    "ltfs"
@@ -226,7 +226,7 @@ static int _fd_delete(const char *path)
 	return ok ? 0 : -1;
 }
 
-void filedebug_help_message(const char *progname)
+void filedebug_help_message([[maybe_unused]] const char *progname)
 {
 	ltfsresult("12272I", filedebug_default_device);
 }
@@ -301,7 +301,7 @@ int filedebug_open(const char *name, void **handle)
 	return 0;
 }
 
-int filedebug_reopen(const char *name, void *vstate)
+int filedebug_reopen([[maybe_unused]] const char *name, [[maybe_unused]] void *vstate)
 {
 	/* Do nothing */
 	return 0;
@@ -324,17 +324,17 @@ int filedebug_close(void *vstate)
 	return 0;
 }
 
-int filedebug_close_raw(void *vstate)
+int filedebug_close_raw([[maybe_unused]] void *vstate)
 {
 	return 0;
 }
 
-int filedebug_is_connected(const char *devname)
+int filedebug_is_connected([[maybe_unused]] const char *devname)
 {
 	return 0;
 }
 
-int filedebug_inquiry(void *vstate, struct tc_inq *inq)
+int filedebug_inquiry([[maybe_unused]] void *vstate, struct tc_inq *inq)
 {
 	memset(inq, 0, sizeof(struct tc_inq));
 	return DEVICE_GOOD;
@@ -351,7 +351,7 @@ int filedebug_test_unit_ready(void *vstate)
 }
 
 int filedebug_read(void *vstate, char *buf, size_t count, struct tc_position *pos,
-	const bool unusual_size)
+	[[maybe_unused]] const bool unusual_size)
 {
 	struct filedebug_data *state = (struct filedebug_data *)vstate;
 	char *fname;
@@ -438,7 +438,7 @@ int filedebug_read(void *vstate, char *buf, size_t count, struct tc_position *po
 		pos->block = state->current_position.block;
 
 		ltfsmsg(LTFS_DEBUG, "12169D", bytes_read);
-		return bytes_read;
+		return (int)bytes_read;
 	}
 
 	/* couldn't find any records?! something is corrupted */
@@ -550,7 +550,7 @@ int filedebug_write(void *vstate, const char *buf, size_t count, struct tc_posit
 	return rc;
 }
 
-int filedebug_writefm(void *vstate, size_t count, struct tc_position *pos, bool immed)
+int filedebug_writefm(void *vstate, size_t count, struct tc_position *pos, [[maybe_unused]] bool immed)
 {
 	int rc = -1;
 	struct filedebug_data *state = (struct filedebug_data *)vstate;
@@ -683,7 +683,6 @@ int filedebug_locate(void *vstate, struct tc_position dest, struct tc_position *
 
 	for(i = 0; i < state->current_position.block; ++i) {
 		char *fname;
-		size_t fname_len;
 
 		fname = _filedebug_make_filename(state, state->current_position.partition,
 										 i, rec_suffixes[SUFFIX_FILEMARK]);
@@ -692,7 +691,6 @@ int filedebug_locate(void *vstate, struct tc_position dest, struct tc_position *
 			rc = -EDEV_NO_MEMORY;
 			return rc;
 		}
-		fname_len = strlen(fname);
 
 		rc = _filedebug_check_file(fname);
 		if (rc == 1)
@@ -785,7 +783,6 @@ int filedebug_space(void *vstate, size_t count, TC_SPACE_TYPE type, struct tc_po
 
 	for(i = 0; i < state->current_position.block; ++i) {
 		char *fname;
-		size_t fname_len;
 
 		fname = _filedebug_make_filename(state, state->current_position.partition,
 										 i, rec_suffixes[SUFFIX_FILEMARK]);
@@ -794,7 +791,6 @@ int filedebug_space(void *vstate, size_t count, TC_SPACE_TYPE type, struct tc_po
 			rc = -EDEV_NO_MEMORY;
 			return rc;
 		}
-		fname_len = strlen(fname);
 
 		ret_fm = _filedebug_check_file(fname);
 		if (ret_fm == 1)
@@ -825,7 +821,7 @@ int filedebug_space(void *vstate, size_t count, TC_SPACE_TYPE type, struct tc_po
  * partition. The erase function is unused externally, but this implementation will need to be
  * fixed if it is ever needed.
  */
-int filedebug_erase(void *vstate, struct tc_position *pos, bool long_erase)
+int filedebug_erase(void *vstate, struct tc_position *pos, [[maybe_unused]] bool long_erase)
 {
 	int ret;
 	struct filedebug_data *state = (struct filedebug_data *)vstate;
@@ -965,7 +961,7 @@ int filedebug_readpos(void *vstate, struct tc_position *pos)
 	return DEVICE_GOOD;
 }
 
-int filedebug_setcap(void *vstate, uint16_t proportion)
+int filedebug_setcap(void *vstate, [[maybe_unused]] uint16_t proportion)
 {
 	struct filedebug_data *state = (struct filedebug_data *)vstate;
 	struct tc_position pos;
@@ -990,7 +986,7 @@ int filedebug_setcap(void *vstate, uint16_t proportion)
 	return DEVICE_GOOD;
 }
 
-int filedebug_format(void *vstate, TC_FORMAT_TYPE format, const char *vol_name, const char *barcode_name, const char *vol_mam_uuid)
+int filedebug_format(void *vstate, TC_FORMAT_TYPE format, [[maybe_unused]] const char *vol_name, [[maybe_unused]] const char *barcode_name, [[maybe_unused]] const char *vol_mam_uuid)
 {
 	struct filedebug_data *state = (struct filedebug_data *)vstate;
 	struct tc_position pos;
@@ -1049,7 +1045,7 @@ int filedebug_remaining_capacity(void *vstate, struct tc_remaining_cap *cap)
 	return DEVICE_GOOD;
 }
 
-int filedebug_get_cartridge_health(void *device, struct tc_cartridge_health *cart_health)
+int filedebug_get_cartridge_health([[maybe_unused]] void *device, struct tc_cartridge_health *cart_health)
 {
 	cart_health->mounts           = UNSUPPORTED_CARTRIDGE_HEALTH;
 	cart_health->written_ds       = UNSUPPORTED_CARTRIDGE_HEALTH;
@@ -1069,13 +1065,13 @@ int filedebug_get_cartridge_health(void *device, struct tc_cartridge_health *car
 	return DEVICE_GOOD;
 }
 
-int filedebug_get_tape_alert(void *device, uint64_t *tape_alert)
+int filedebug_get_tape_alert([[maybe_unused]] void *device, uint64_t *tape_alert)
 {
 	*tape_alert = 0;
 	return DEVICE_GOOD;
 }
 
-int filedebug_clear_tape_alert(void *device, uint64_t tape_alert)
+int filedebug_clear_tape_alert([[maybe_unused]] void *device, [[maybe_unused]] uint64_t tape_alert)
 {
 	return DEVICE_GOOD;
 }
@@ -1084,20 +1080,20 @@ int filedebug_clear_tape_alert(void *device, uint64_t tape_alert)
 
 
 
-int filedebug_logsense(void *device, const uint8_t page, unsigned char *buf, const size_t size)
+int filedebug_logsense([[maybe_unused]] void *device, [[maybe_unused]] const uint8_t page, [[maybe_unused]] unsigned char *buf, [[maybe_unused]] const size_t size)
 {
 	ltfsmsg(LTFS_ERR, "10007E", __FUNCTION__);
 	return -EDEV_UNSUPPORTED_FUNCTION;
 }
 
-int filedebug_modesense(void *device, const uint8_t page, const TC_MP_PC_TYPE pc, const uint8_t subpage, unsigned char *buf, const size_t size)
+int filedebug_modesense([[maybe_unused]] void *device, [[maybe_unused]] const uint8_t page, [[maybe_unused]] const TC_MP_PC_TYPE pc, [[maybe_unused]] const uint8_t subpage, unsigned char *buf, const size_t size)
 {
 	/* Only clear buffer */
 	memset(buf, 0, size);
 	return DEVICE_GOOD;
 }
 
-int filedebug_modeselect(void *device, unsigned char *buf, const size_t size)
+int filedebug_modeselect([[maybe_unused]] void *device, [[maybe_unused]] unsigned char *buf, [[maybe_unused]] const size_t size)
 {
 	/* Do nothing */
 	return DEVICE_GOOD;
@@ -1288,12 +1284,12 @@ int filedebug_write_attribute(void *vstate, const tape_partition_t part
 	return DEVICE_GOOD;
 }
 
-int filedebug_allow_overwrite(void *device, const struct tc_position pos)
+int filedebug_allow_overwrite([[maybe_unused]] void *device, [[maybe_unused]] const struct tc_position pos)
 {
 	return DEVICE_GOOD;
 }
 
-int filedebug_report_density(void *device, struct tc_density_report *rep, bool medium)
+int filedebug_report_density([[maybe_unused]] void *device, struct tc_density_report *rep, [[maybe_unused]] bool medium)
 {
 	/* Always return LTO5 */
 	rep->size = 1;
@@ -1312,7 +1308,7 @@ int filedebug_get_eod_status(void *vstate, int partition)
 		return EOD_GOOD;
 }
 
-int filedebug_set_compression(void *vstate, bool enable_compression, struct tc_position *pos)
+int filedebug_set_compression(void *vstate, [[maybe_unused]] bool enable_compression, struct tc_position *pos)
 {
 	struct filedebug_data *state = (struct filedebug_data *)vstate;
 	if (!state->ready) {
@@ -1324,7 +1320,7 @@ int filedebug_set_compression(void *vstate, bool enable_compression, struct tc_p
 	return DEVICE_GOOD;
 }
 
-int filedebug_set_default(void *device)
+int filedebug_set_default([[maybe_unused]] void *device)
 {
 	return DEVICE_GOOD;
 }
@@ -1813,7 +1809,7 @@ int filedebug_get_keyalias(void *device, unsigned char **keyalias)
 	return DEVICE_GOOD;
 }
 
-int filedebug_takedump_drive(void *device)
+int filedebug_takedump_drive([[maybe_unused]] void *device)
 {
 	/* Do nothing */
 	return DEVICE_GOOD;
@@ -1821,7 +1817,7 @@ int filedebug_takedump_drive(void *device)
 
 
 
-int filedebug_get_worm_status(void *device, bool *is_worm)
+int filedebug_get_worm_status([[maybe_unused]] void *device, bool *is_worm)
 {
 	*is_worm = false;
 	return DEVICE_GOOD;
@@ -1829,9 +1825,8 @@ int filedebug_get_worm_status(void *device, bool *is_worm)
 
 /* LTFS 2.4/3.4.2 added a combined load/unload op; delegate to the existing
  * load/unload paths (the file emulator ignores the "hold" flag). */
-int filedebug_loadunload(void *device, struct tc_position *pos, bool load, bool hold)
+int filedebug_loadunload(void *device, struct tc_position *pos, bool load, [[maybe_unused]] bool hold)
 {
-	(void)hold;
 	return load ? filedebug_load(device, pos) : filedebug_unload(device, pos);
 }
 
@@ -1887,8 +1882,8 @@ struct tape_ops filedebug_handler = {
 	.update_mam_attr        = filedebug_update_mam_attr,
 };
 
-int filedebug_update_mam_attr(void *device, TC_FORMAT_TYPE format,
-	const char *vol_name, unsigned int attribute_id, const char *barcode_name, mam_lockval lockbit)
+int filedebug_update_mam_attr([[maybe_unused]] void *device, [[maybe_unused]] TC_FORMAT_TYPE format,
+	[[maybe_unused]] const char *vol_name, [[maybe_unused]] unsigned int attribute_id, [[maybe_unused]] const char *barcode_name, [[maybe_unused]] mam_lockval lockbit)
 {
 	/* MAM (cartridge memory) attributes don't exist in the file emulator;
 	 * succeed as a no-op so format/mount flows continue. */

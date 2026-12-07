@@ -290,16 +290,14 @@ static char *symlink_target(struct mount *m, const REPARSE_DATA_BUFFER *r, SIZE_
 	return target;
 }
 
-static NTSTATUS get_reparse_by_name(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name,
-	BOOLEAN is_directory, PVOID buf, PSIZE_T psize)
+static NTSTATUS get_reparse_by_name([[maybe_unused]] FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name,
+	[[maybe_unused]] BOOLEAN is_directory, PVOID buf, PSIZE_T psize)
 {
 	struct mount *m = context;
 	char *path = to_path(name), target[4096];
 	ltfs_file_id id;
 	NTSTATUS status;
 
-	(void)fs;
-	(void)is_directory;
 	if (! path)
 		return STATUS_OBJECT_NAME_INVALID;
 	if (ltfs_fsops_readlink_path(path, target, sizeof(target), &id, m->vol) < 0)
@@ -382,12 +380,11 @@ static NTSTATUS GetSecurityByName(FSP_FILE_SYSTEM *fs, PWSTR name, PUINT32 pattr
 	return STATUS_SUCCESS;
 }
 
-static NTSTATUS GetSecurity(FSP_FILE_SYSTEM *fs, PVOID context, PSECURITY_DESCRIPTOR sd,
+static NTSTATUS GetSecurity(FSP_FILE_SYSTEM *fs, [[maybe_unused]] PVOID context, PSECURITY_DESCRIPTOR sd,
 	SIZE_T *psd_size)
 {
 	struct mount *m = mount_of(fs);
 
-	(void)context;
 	if (*psd_size < m->security_size) {
 		*psd_size = m->security_size;
 		return STATUS_BUFFER_OVERFLOW;
@@ -399,10 +396,9 @@ static NTSTATUS GetSecurity(FSP_FILE_SYSTEM *fs, PVOID context, PSECURITY_DESCRI
 }
 
 /* LTFS keeps no permissions: accept and drop them, so copies that carry an ACL still succeed */
-static NTSTATUS SetSecurity(FSP_FILE_SYSTEM *fs, PVOID context, SECURITY_INFORMATION what,
-	PSECURITY_DESCRIPTOR sd)
+static NTSTATUS SetSecurity([[maybe_unused]] FSP_FILE_SYSTEM *fs, [[maybe_unused]] PVOID context, [[maybe_unused]] SECURITY_INFORMATION what,
+	[[maybe_unused]] PSECURITY_DESCRIPTOR sd)
 {
-	(void)fs; (void)context; (void)what; (void)sd;
 	return STATUS_SUCCESS;
 }
 
@@ -435,13 +431,12 @@ static NTSTATUS open_file(struct mount *m, const char *path, bool write, PVOID *
 	return STATUS_SUCCESS;
 }
 
-static NTSTATUS Open(FSP_FILE_SYSTEM *fs, PWSTR name, UINT32 options, UINT32 access,
+static NTSTATUS Open(FSP_FILE_SYSTEM *fs, PWSTR name, [[maybe_unused]] UINT32 options, UINT32 access,
 	PVOID *pcontext, FSP_FSCTL_FILE_INFO *fi)
 {
 	char *path = to_path(name);
 	NTSTATUS status;
 
-	(void)options;
 	if (! path)
 		return STATUS_OBJECT_NAME_INVALID;
 	status = open_file(mount_of(fs), path, access & (FILE_WRITE_DATA | FILE_APPEND_DATA), pcontext, fi);
@@ -456,8 +451,8 @@ static NTSTATUS create_symlink(struct mount *m, const char *path, const char *ta
 	return errormap_ntstatus(ltfs_fsops_symlink_path(target, path, &id, m->vol));
 }
 
-static NTSTATUS CreateEx(FSP_FILE_SYSTEM *fs, PWSTR name, UINT32 options, UINT32 access,
-	UINT32 attributes, PSECURITY_DESCRIPTOR sd, UINT64 allocation, PVOID extra, ULONG extra_len,
+static NTSTATUS CreateEx(FSP_FILE_SYSTEM *fs, PWSTR name, UINT32 options, [[maybe_unused]] UINT32 access,
+	UINT32 attributes, [[maybe_unused]] PSECURITY_DESCRIPTOR sd, [[maybe_unused]] UINT64 allocation, PVOID extra, ULONG extra_len,
 	BOOLEAN extra_is_reparse, PVOID *pcontext, FSP_FSCTL_FILE_INFO *fi)
 {
 	struct mount *m = mount_of(fs);
@@ -467,7 +462,6 @@ static NTSTATUS CreateEx(FSP_FILE_SYSTEM *fs, PWSTR name, UINT32 options, UINT32
 	NTSTATUS status;
 	int ret;
 
-	(void)access; (void)sd; (void)allocation;
 	path = to_path(name);
 	if (! path)
 		return STATUS_OBJECT_NAME_INVALID;
@@ -497,13 +491,12 @@ static NTSTATUS CreateEx(FSP_FILE_SYSTEM *fs, PWSTR name, UINT32 options, UINT32
 }
 
 static NTSTATUS Overwrite(FSP_FILE_SYSTEM *fs, PVOID context, UINT32 attributes, BOOLEAN replace,
-	UINT64 allocation, FSP_FSCTL_FILE_INFO *fi)
+	[[maybe_unused]] UINT64 allocation, FSP_FSCTL_FILE_INFO *fi)
 {
 	struct mount *m = mount_of(fs);
 	struct file *f = context;
 	int ret;
 
-	(void)allocation;
 	ret = ltfs_fsops_truncate(f->d, 0, m->vol);
 	if (ret == 0 && (replace || (attributes & FILE_ATTRIBUTE_READONLY)))
 		ret = ltfs_fsops_set_readonly(f->d, attributes & FILE_ATTRIBUTE_READONLY, m->vol);
@@ -513,13 +506,13 @@ static NTSTATUS Overwrite(FSP_FILE_SYSTEM *fs, PVOID context, UINT32 attributes,
 	return file_info(m, f, fi);
 }
 
-static VOID Cleanup(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, ULONG flags)
+static VOID Cleanup(FSP_FILE_SYSTEM *fs, PVOID context, [[maybe_unused]] PWSTR name, ULONG flags)
 {
 	struct mount *m = mount_of(fs);
 	ltfs_file_id id;
 	char *path;
 
-	(void)name; /* upper case on this case-insensitive volume */
+	/* upper case on this case-insensitive volume */
 	if ((flags & FspCleanupDelete) && (path = path_of(m, context))) {
 		ltfs_fsops_unlink(path, &id, m->vol);
 		free(path);
@@ -691,21 +684,19 @@ static NTSTATUS SetFileSize(FSP_FILE_SYSTEM *fs, PVOID context, UINT64 size, BOO
  * Directories
  */
 
-static int dir_has_entry(void *priv, const char *name, const struct dentry_attr *attr)
+static int dir_has_entry(void *priv, [[maybe_unused]] const char *name, [[maybe_unused]] const struct dentry_attr *attr)
 {
-	(void)name; (void)attr;
 	*(bool *)priv = true;
 	return 1;
 }
 
-static NTSTATUS CanDelete(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name)
+static NTSTATUS CanDelete(FSP_FILE_SYSTEM *fs, PVOID context, [[maybe_unused]] PWSTR name)
 {
 	struct mount *m = mount_of(fs);
 	struct file *f = context;
 	bool has_entry = false;
 	int ret;
 
-	(void)name;
 	if (f->d == m->vol->index->root)
 		return STATUS_CANNOT_DELETE;
 	if (! f->d->isdir)
@@ -716,7 +707,7 @@ static NTSTATUS CanDelete(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name)
 	return has_entry ? STATUS_DIRECTORY_NOT_EMPTY : STATUS_SUCCESS;
 }
 
-static NTSTATUS Rename(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, PWSTR new_name,
+static NTSTATUS Rename(FSP_FILE_SYSTEM *fs, PVOID context, [[maybe_unused]] PWSTR name, PWSTR new_name,
 	BOOLEAN replace)
 {
 	struct mount *m = mount_of(fs);
@@ -727,7 +718,6 @@ static NTSTATUS Rename(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, PWSTR new
 	NTSTATUS status = STATUS_SUCCESS;
 	int ret;
 
-	(void)name;
 	if (! from || ! to) {
 		free(from);
 		free(to);
@@ -791,7 +781,7 @@ static int fill_dir_entry(void *priv, const char *name, const struct dentry_attr
 	return add_dir_entry(fill, name, attr, link_to_dir) ? 0 : 1;
 }
 
-static NTSTATUS ReadDirectory(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR pattern, PWSTR marker,
+static NTSTATUS ReadDirectory(FSP_FILE_SYSTEM *fs, PVOID context, [[maybe_unused]] PWSTR pattern, PWSTR marker,
 	PVOID buf, ULONG length, PULONG transferred)
 {
 	struct mount *m = mount_of(fs);
@@ -802,7 +792,6 @@ static NTSTATUS ReadDirectory(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR pattern,
 	ltfs_file_id id;
 	int ret;
 
-	(void)pattern;
 	if (FspFileSystemAcquireDirectoryBuffer(&f->dir_buffer, marker == NULL, &fill.status)) {
 		fill.path = path = path_of(m, f);
 		if (! path)
@@ -844,7 +833,7 @@ static NTSTATUS ResolveReparsePoints(FSP_FILE_SYSTEM *fs, PWSTR name, UINT32 ind
 		resolve_last, iosb, buf, psize);
 }
 
-static NTSTATUS GetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, PVOID buf,
+static NTSTATUS GetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, [[maybe_unused]] PWSTR name, PVOID buf,
 	PSIZE_T psize)
 {
 	struct mount *m = mount_of(fs);
@@ -853,7 +842,6 @@ static NTSTATUS GetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, 
 	ltfs_file_id id;
 	NTSTATUS status = STATUS_NOT_A_REPARSE_POINT;
 
-	(void)name;
 	if (! f->d->isslink || ! (path = path_of(m, f)))
 		return STATUS_NOT_A_REPARSE_POINT;
 	if (ltfs_fsops_readlink_path(path, target, sizeof(target), &id, m->vol) == 0)
@@ -863,7 +851,7 @@ static NTSTATUS GetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, 
 }
 
 /* Turning an existing (empty) file into a link: Windows creates links this way */
-static NTSTATUS SetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, PVOID buf,
+static NTSTATUS SetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, [[maybe_unused]] PWSTR name, PVOID buf,
 	SIZE_T size)
 {
 	struct mount *m = mount_of(fs);
@@ -874,7 +862,6 @@ static NTSTATUS SetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, 
 	NTSTATUS status;
 	int ret;
 
-	(void)name;
 	path = path_of(m, f);
 	target = symlink_target(m, buf, size);
 	if (! path || ! target) {
@@ -906,10 +893,9 @@ static NTSTATUS SetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, 
 	return status;
 }
 
-static NTSTATUS DeleteReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, PWSTR name, PVOID buf,
-	SIZE_T size)
+static NTSTATUS DeleteReparsePoint([[maybe_unused]] FSP_FILE_SYSTEM *fs, [[maybe_unused]] PVOID context, [[maybe_unused]] PWSTR name, [[maybe_unused]] PVOID buf,
+	[[maybe_unused]] SIZE_T size)
 {
-	(void)fs; (void)context; (void)name; (void)buf; (void)size;
 	return STATUS_INVALID_DEVICE_REQUEST;
 }
 
@@ -1062,7 +1048,7 @@ NTSTATUS fs_create(struct mount *m)
 		return status;
 	m->fs->UserContext = m;
 	if (m->debug)
-		FspFileSystemSetDebugLog(m->fs, -1);
+		FspFileSystemSetDebugLog(m->fs, UINT32_MAX);
 
 	if (strcmp(m->mountpoint, "*")) {
 		if (! MultiByteToWideChar(CP_UTF8, 0, m->mountpoint, -1, mountpoint, MAX_PATH)) {

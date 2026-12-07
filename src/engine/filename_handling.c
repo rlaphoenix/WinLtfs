@@ -283,7 +283,7 @@ void update_xattr_safe_name(struct xattr_info* xattr)
  * if TRUE. otherwise the name is skipped withour updating
  * platform_safe_name field.
  */
-void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char, struct ltfs_index *idx)
+void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char)
 {
    // HPE MD 22.09.2017 Added to original function to allow decoding of any percent encoded names.
    
@@ -312,7 +312,7 @@ void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char, 
 	int suffix = 0;
 	char *source_file_name_prefix, *source_file_name_extension;
 	char *target_file_name;
-	struct dentry *d;
+	struct dentry *d = NULL;
 	int ret;
 
 	if (_replace_invalid_chars(source_name, &dosdev)) {

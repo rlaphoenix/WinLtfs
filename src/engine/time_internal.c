@@ -255,9 +255,9 @@ struct tm *ltfs_gmtime(const ltfs_time_t *timep, struct tm *result)
 		nDaysOfYear = ltfs_get_days_of_year((--nYears) + 2000);
 		nYday += nDaysOfYear;
 	}
-	result->tm_yday = nYday;
-	result->tm_mday = ltfs_get_mday_from_yday((nYears + 2000), nYday, &(result->tm_mon));
-	result->tm_year = nYears + 2000 - 1900;
+	result->tm_yday = (int)nYday;
+	result->tm_mday = ltfs_get_mday_from_yday((int)(nYears + 2000), (int)nYday, &(result->tm_mon));
+	result->tm_year = (int)(nYears + 2000 - 1900);
 	result->tm_isdst = -1;
 	return result;
 }

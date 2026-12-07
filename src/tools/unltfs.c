@@ -40,7 +40,7 @@ struct other_format_opts {
 
 /* Forward declarations */
 int unformat_tape(struct other_format_opts *opt);
-int _unltfs_validate_options(char *prg_name, struct other_format_opts *opt);
+static int _unltfs_validate_options(struct other_format_opts *opt);
 
 /* Command line options */
 static const struct ltfs_arg options[] = {
@@ -56,7 +56,7 @@ static const struct ltfs_arg options[] = {
 	{ 0 }
 };
 
-void show_usage(char *appname, struct config_file *config, bool full)
+static void show_usage(char *appname, struct config_file *config)
 {
 	struct libltfs_plugin backend;
 	const char *default_backend;
@@ -121,7 +121,7 @@ int main(int argc, char **argv)
 	opt.eject = false;
 
 	/* Check for a config file path given on the command line */
-	args = (struct ltfs_args){ argc, argv, 1 };
+	args = (struct ltfs_args){ .argc = argc, .argv = argv, .index = 1 };
 	while ((c = ltfs_args_next(&args, options, &optarg)) != LTFS_ARG_END)
 		if (c == 'i')
 			config_file = optarg;
@@ -134,7 +134,7 @@ int main(int argc, char **argv)
 	}
 
 	/* Parse all command line arguments */
-	args = (struct ltfs_args){ argc, argv, 1 };
+	args = (struct ltfs_args){ .argc = argc, .argv = argv, .index = 1 };
 	while ((c = ltfs_args_next(&args, options, &optarg)) != LTFS_ARG_END) {
 		switch (c) {
 		case 'i':
@@ -162,12 +162,12 @@ int main(int argc, char **argv)
 			opt.noask = true;
 			break;
 		case 'h':
-			show_usage(argv[0], opt.config, false);
+			show_usage(argv[0], opt.config);
 			return 0;
 		default:
 			if (c == LTFS_ARG_INVALID)
 				ltfsmsg(LTFS_ERR, "9010E", optarg);
-			show_usage(argv[0], opt.config, false);
+			show_usage(argv[0], opt.config);
 			return 1;
 		}
 	}
@@ -185,7 +185,7 @@ int main(int argc, char **argv)
 	/* Set the logging level */
 	if (opt.quiet && (opt.trace || opt.fulltrace)) {
 		ltfsmsg(LTFS_ERR, "9012E");
-		show_usage(argv[0], opt.config, false);
+		show_usage(argv[0], opt.config);
 		return 1;
 	} else if (opt.quiet)
 		log_level = LTFS_WARN;
@@ -200,9 +200,9 @@ int main(int argc, char **argv)
 	ltfsmsg(LTFS_INFO, "15059I", LTFS_VENDOR_NAME SOFTWARE_PRODUCT_NAME, PACKAGE_VERSION);
 	ltfsmsg(LTFS_INFO, "15495I");
 
-	if (_unltfs_validate_options(argv[0], &opt)) {
+	if (_unltfs_validate_options(&opt)) {
 		ltfsmsg(LTFS_ERR, "15002E");
-		show_usage(argv[0], opt.config, false);
+		show_usage(argv[0], opt.config);
 		return 1;
 	}
 
@@ -375,7 +375,7 @@ int unformat_tape(struct other_format_opts *opt)
 	}
 }
 
-int _unltfs_validate_options(char *prg_name, struct other_format_opts *opt)
+static int _unltfs_validate_options(struct other_format_opts *opt)
 {
 	ltfsmsg(LTFS_DEBUG, "15025D");
 

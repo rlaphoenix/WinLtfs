@@ -175,9 +175,8 @@ void ltfs_set_syslog_level(int syslog_level)
  */
 static volatile LONG interrupted;
 
-static BOOL WINAPI _ltfs_console_ctrl(DWORD type)
+static BOOL WINAPI _ltfs_console_ctrl([[maybe_unused]] DWORD type)
 {
-	(void)type;
 	InterlockedExchange(&interrupted, 1);
 	return TRUE;
 }
@@ -2299,7 +2298,7 @@ int ltfs_write_label(tape_partition_t partition, struct ltfs_volume *vol)
 	nw = tape_write(vol->device, ansi_label, sizeof(ansi_label), is_index_part, true, false);
 	if (nw < 0) {
 		ltfsmsg(LTFS_ERR, "11102E", (int)nw, partition);
-		return nw;
+		return (int)nw;
 	}
 
 	ret = tape_write_filemark(vol->device, 1, true, false, true);
@@ -2962,7 +2961,7 @@ int ltfs_traverse_index_no_eod(struct ltfs_volume *vol, char partition, unsigned
 			if (ret < 0)
 				return ret;
 
-			vol->index->generation = -1;
+			vol->index->generation = UINT_MAX;
 			vol->index->selfptr.block = vol->device->position.block - 1;
 			vol->index->selfptr.partition =
 				vol->label->part_num2id[vol->device->position.partition];
@@ -3044,7 +3043,7 @@ int ltfs_traverse_index_forward(struct ltfs_volume *vol, char partition, unsigne
 			ret = tape_spacefm(vol->device, 1);
 			if (ret < 0)
 				return ret;
-			vol->index->generation = -1;
+			vol->index->generation = UINT_MAX;
 			vol->index->selfptr.block = vol->device->position.block - 1;
 			vol->index->selfptr.partition =
 				vol->label->part_num2id[vol->device->position.partition];
@@ -3120,7 +3119,7 @@ int ltfs_traverse_index_backward(struct ltfs_volume *vol, char partition, unsign
 			ret = tape_spacefm(vol->device, 1);
 			if (ret < 0)
 				return ret;
-			vol->index->generation = -1;
+			vol->index->generation = UINT_MAX;
 			vol->index->selfptr.block = vol->device->position.block - 1;
 			vol->index->selfptr.partition =
 				vol->label->part_num2id[vol->device->position.partition];
@@ -3229,14 +3228,14 @@ int ltfs_check_eod_status(struct ltfs_volume *vol)
  *            When this function is successed, this stricture shows the final record of IP.
  * @return 0 on success or a negative value on error.
  */
-static int _ltfs_detect_final_rec_dp(struct ltfs_volume *vol, struct tc_position *pos)
+static int _ltfs_detect_final_rec_dp(struct ltfs_volume *vol)
 {
 	tape_block_t end_pos, index_end_pos;
 	bool fm_after, blocks_after;
 	struct tc_position seekpos;
 	int ret;
-	unsigned int ip_coh_gen = vol->ip_coh.count;
-	unsigned int dp_coh_gen = vol->dp_coh.count;
+	unsigned int ip_coh_gen = (unsigned int)vol->ip_coh.count;
+	unsigned int dp_coh_gen = (unsigned int)vol->dp_coh.count;
 
 	/* Read the final index of IP */
 	INTERRUPTED_RETURN();
@@ -3299,7 +3298,7 @@ static int _ltfs_detect_final_rec_dp(struct ltfs_volume *vol, struct tc_position
  *            When this function is successed, this stricture shows the final record of IP.
  * @return 0 on success or a negative value on error.
  */
-int _ltfs_detect_final_rec_ip(struct ltfs_volume *vol, struct tc_position *pos)
+static int _ltfs_detect_final_rec_ip(struct ltfs_volume *vol)
 {
 	tape_block_t end_pos, index_end_pos, dp_last = 0, ip_last = 0;
 	bool fm_after, blocks_after;
@@ -3415,11 +3414,11 @@ int ltfs_recover_eod(struct ltfs_volume *vol)
 		if(no_eod_part_id == vol->label->partid_dp) {
 			/* Go to the end of final index of corrupted data partition */
 			ltfsmsg(LTFS_INFO, "17112I");
-			ret = _ltfs_detect_final_rec_dp(vol, &seekpos);
+			ret = _ltfs_detect_final_rec_dp(vol);
 		} else if(no_eod_part_id == vol->label->partid_ip) {
 			/* Go to the end of final record of corrupted index partition */
 			ltfsmsg(LTFS_INFO, "17112I");
-			ret = _ltfs_detect_final_rec_ip(vol, &seekpos);
+			ret = _ltfs_detect_final_rec_ip(vol);
 		} else {
 			ltfsmsg(LTFS_ERR, "17108E", no_eod_part_id, no_eod_part_id);
 			return -LTFS_UNEXPECTED_VALUE;

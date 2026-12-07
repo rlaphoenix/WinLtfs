@@ -221,13 +221,13 @@ void *cache_manager_allocate_object(void *cache)
 		new_size = pool->max_capacity;
 
 	for (i=pool->current_capacity; i<new_size; ++i) {
-		struct cache_object *object = _cache_manager_create_object(pool);
-		if (! object) {
+		struct cache_object *created = _cache_manager_create_object(pool);
+		if (! created) {
 			/* Luckily we might have increased the size of the cache by a few entries.. */
 			ltfsmsg(LTFS_WARN, "11115W");
 			break;
 		}
-		last_object = object;
+		last_object = created;
 		pool->current_capacity++;
 	}
 

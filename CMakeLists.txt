@@ -30,8 +30,9 @@ add_compile_definitions(
 	PACKAGE_VERSION="${WINLTFS_VERSION}"
 	WINLTFS_FILE_VERSION_COMMAS=${WINLTFS_FILE_VERSION_COMMAS})
 add_compile_options(
-	"$<$<COMPILE_LANGUAGE:C>:/utf-8;/W3;/guard:cf;/Gy;/Gw;/Zi>"
+	"$<$<COMPILE_LANGUAGE:C>:/utf-8;/W4;/guard:cf;/Gy;/Gw;/Zi>"
 	"$<$<COMPILE_LANGUAGE:RC>:/nologo>")
+set(CMAKE_COMPILE_WARNING_AS_ERROR ON CACHE BOOL "Treat compiler warnings as errors")
 add_link_options(/DEBUG /OPT:REF /OPT:ICF /guard:cf /CETCOMPAT /INCREMENTAL:NO)
 
 include_directories("${CMAKE_SOURCE_DIR}/src")
@@ -41,7 +42,7 @@ find_path(WINFSP_DIR inc/winfsp/winfsp.h
 	PATHS "[HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\WinFsp;InstallDir]" "C:/Program Files (x86)/WinFsp"
 	NO_DEFAULT_PATH REQUIRED)
 add_library(winfsp INTERFACE)
-target_include_directories(winfsp INTERFACE "${WINFSP_DIR}/inc")
+target_include_directories(winfsp SYSTEM INTERFACE "${WINFSP_DIR}/inc")
 target_link_libraries(winfsp INTERFACE "${WINFSP_DIR}/lib/winfsp-x64.lib" delayimp)
 target_link_options(winfsp INTERFACE /DELAYLOAD:winfsp-x64.dll)
 

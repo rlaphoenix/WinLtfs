@@ -128,7 +128,7 @@ bool index_criteria_find_option(const char *str, const char *substr,
 {
 	const char *str_start = NULL, *str_end = NULL;
 	const char *next_start = NULL, *next_end = NULL;
-	int substr_len = strlen(substr);
+	int substr_len = (int)strlen(substr);
 	bool next_error;
 
 	if (strlen(str) < 5)

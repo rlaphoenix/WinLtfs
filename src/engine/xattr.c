@@ -72,8 +72,8 @@
 #include "engine/periodic_sync.h"
 
 int _xattr_seek(struct xattr_info **out, struct dentry *d, const char *name);
-int _xattr_lock_dentry(const char *name, bool modify, struct dentry *d, struct ltfs_volume *vol);
-void _xattr_unlock_dentry(const char *name, bool modify, struct dentry *d, struct ltfs_volume *vol);
+static int _xattr_lock_dentry(const char *name, struct dentry *d);
+static void _xattr_unlock_dentry(const char *name, struct dentry *d);
 int _xattr_list_physicals(struct dentry *d, char *list, size_t size);
 bool _xattr_is_virtual(struct dentry *d, const char *name, struct ltfs_volume *vol);
 int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char *name,
@@ -189,7 +189,7 @@ int xattr_set(struct dentry *d, const char *name, const char *value, size_t size
 	replace = flags & XATTR_REPLACE;
 	create = flags & XATTR_CREATE;
 
-	ret = _xattr_lock_dentry(name, true, d, vol);
+	ret = _xattr_lock_dentry(name, d);
 	if (ret < 0)
 		return ret;
 
@@ -245,7 +245,7 @@ int xattr_set(struct dentry *d, const char *name, const char *value, size_t size
 	ret = 0;
 
 out_unlock:
-	_xattr_unlock_dentry(name, true, d, vol);
+	_xattr_unlock_dentry(name, d);
 	return ret;
 }
 
@@ -275,7 +275,7 @@ int xattr_get(struct dentry *d, const char *name, char *value, size_t size,
 		return -LTFS_BAD_ARG;
 	}
 
-	ret = _xattr_lock_dentry(name, false, d, vol);
+	ret = _xattr_lock_dentry(name, d);
 	if (ret < 0)
 		return ret;
 
@@ -283,16 +283,16 @@ int xattr_get(struct dentry *d, const char *name, char *value, size_t size,
 	if (_xattr_is_virtual(d, name, vol)) {
 		ret = _xattr_get_virtual(d, value, size, name, vol);
 		if (ret == -LTFS_DEVICE_FENCED) {
-			_xattr_unlock_dentry(name, false, d, vol);
+			_xattr_unlock_dentry(name, d);
 			ret = ltfs_wait_revalidation(vol);
 			return (ret == 0) ? -LTFS_RESTART_OPERATION : ret;
 		} else if (NEED_REVAL(ret)) {
-			_xattr_unlock_dentry(name, false, d, vol);
+			_xattr_unlock_dentry(name, d);
 			ret = ltfs_revalidate(false, vol);
 			return (ret == 0) ? -LTFS_RESTART_OPERATION : ret;
 		} else if (IS_UNEXPECTED_MOVE(ret)) {
 			vol->reval = -LTFS_REVAL_FAILED;
-			_xattr_unlock_dentry(name, false, d, vol);
+			_xattr_unlock_dentry(name, d);
 			return ret;
 		}else if (ret != -LTFS_NO_XATTR) {
 			/* if ltfs.sync is specified, don't print any message */
@@ -323,16 +323,16 @@ int xattr_get(struct dentry *d, const char *name, char *value, size_t size,
 	} else if (size) {
 		/* Copy the extended attribute to the requester */
 		memcpy(value, xattr->value, xattr->size);
-		ret = xattr->size;
+		ret = (int)xattr->size;
 	} else /* size is zero */ {
 		/* Return how many bytes will be necessary to read this xattr */
-		ret = xattr->size;
+		ret = (int)xattr->size;
 	}
 
 	releaseread_mrsw(&d->meta_lock);
 
 out_unlock:
-	_xattr_unlock_dentry(name, false, d, vol);
+	_xattr_unlock_dentry(name, d);
 	return ret;
 }
 
@@ -379,7 +379,7 @@ int xattr_list(struct dentry *d, char *list, size_t size, struct ltfs_volume *vo
 			length = strlen(attr_ioctls[i].name) + 1;
 			if (size && (size_t)nbytes + length <= size)
 				memcpy(list + nbytes, attr_ioctls[i].name, length);
-			nbytes += length;
+			nbytes += (int)length;
 		}
 	}
 
@@ -410,7 +410,7 @@ out:
  * @param vol LTFS volume
  * @return 0 on success or a negative value on error
  */
-int xattr_do_remove(struct dentry *d, const char *name, bool force, struct ltfs_volume *vol)
+int xattr_do_remove(struct dentry *d, const char *name, bool force)
 {
 	int ret;
 	struct xattr_info *xattr;
@@ -467,7 +467,7 @@ int xattr_remove(struct dentry *d, const char *name, struct ltfs_volume *vol)
 	CHECK_ARG_NULL(name, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
-	ret = _xattr_lock_dentry(name, true, d, vol);
+	ret = _xattr_lock_dentry(name, d);
 	if (ret < 0)
 		return ret;
 
@@ -479,12 +479,12 @@ int xattr_remove(struct dentry *d, const char *name, struct ltfs_volume *vol)
 		goto out_dunlk;
 	}
 
-	ret = xattr_do_remove(d, name, false, vol);
+	ret = xattr_do_remove(d, name, false);
 
 	ltfs_set_index_dirty(true, false, vol->index);
 
 out_dunlk:
-	_xattr_unlock_dentry(name, true, d, vol);
+	_xattr_unlock_dentry(name, d);
 	return ret;
 }
 
@@ -557,7 +557,7 @@ int _xattr_seek(struct xattr_info **out, struct dentry *d, const char *name)
  * @param vol LTFS volume.
  * @return 0 on success or -LTFS_REVAL_FAILED if the medium is invalid.
  */
-int _xattr_lock_dentry(const char *name, bool modify, struct dentry *d, struct ltfs_volume *vol)
+static int _xattr_lock_dentry(const char *name, struct dentry *d)
 {
 	/* EAs that read the extent list need to take the contents_lock */
 	if (! strcmp(name, "ltfs.startblock")
@@ -577,7 +577,7 @@ int _xattr_lock_dentry(const char *name, bool modify, struct dentry *d, struct l
  * @param d Dentry under consideration.
  * @param vol LTFS volume.
  */
-void _xattr_unlock_dentry(const char *name, bool modify, struct dentry *d, struct ltfs_volume *vol)
+static void _xattr_unlock_dentry(const char *name, struct dentry *d)
 {
 	/* EAs that read the extent list need to take the contents_lock */
 	if (! strcmp(name, "ltfs.startblock")
@@ -608,7 +608,7 @@ int _xattr_list_physicals(struct dentry *d, char *list, size_t size)
 
 		/* Names are listed as stored in the index (UTF-8), as WinFsp's FUSE layer expects */
 		if(strncmp(entry->key, LTFS_LIVELINK_EA_NAME, strlen(LTFS_LIVELINK_EA_NAME) + 1)) {
-			namelen = strlen(entry->key);
+			namelen = (int)strlen(entry->key);
 
 			nbytes += prefixlen + namelen + 1;
 			if (size && (size_t)nbytes <= size) {
@@ -1050,7 +1050,7 @@ int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char 
 	}
 
 	if (val) {
-		ret = strlen(val);
+		ret = (int)strlen(val);
 		if (buf_size) {
 			if (buf_size < (size_t)ret)
 				ret = -LTFS_SMALL_BUFFER;
@@ -1499,7 +1499,7 @@ int _xattr_get_cartridge_health_u64(cartridge_health_info *h, uint64_t *val, cha
 	const char *msg, struct ltfs_volume *vol)
 {
 	int ret = ltfs_get_cartridge_health(h, vol);
-	if (ret == 0 && (int64_t)(*val) != UNSUPPORTED_CARTRIDGE_HEALTH) {
+	if (ret == 0 && *val != UNSUPPORTED_CARTRIDGE_HEALTH) {
 		ret = ltfs_asprintf(outval, "%"PRIu64, *val);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", msg);
@@ -1507,7 +1507,7 @@ int _xattr_get_cartridge_health_u64(cartridge_health_info *h, uint64_t *val, cha
 			ret = -LTFS_NO_MEMORY;
 		}
 	} else if (ret == 0) {
-		ret = ltfs_asprintf(outval, "%"PRId64, UNSUPPORTED_CARTRIDGE_HEALTH);
+		ret = ltfs_asprintf(outval, "%"PRId64, (int64_t)UNSUPPORTED_CARTRIDGE_HEALTH);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", msg);
 			*outval = NULL;

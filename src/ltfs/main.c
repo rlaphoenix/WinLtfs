@@ -322,12 +322,11 @@ static LRESULT CALLBACK shutdown_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM 
 	return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-static DWORD WINAPI shutdown_watch(LPVOID unused)
+static DWORD WINAPI shutdown_watch([[maybe_unused]] LPVOID unused)
 {
 	WNDCLASSW wc = { .lpfnWndProc = shutdown_wndproc, .lpszClassName = L"WinLtfsShutdownWatch" };
 	MSG msg;
 
-	(void)unused;
 	wc.hInstance = GetModuleHandleW(NULL);
 	RegisterClassW(&wc);
 	if (! CreateWindowExW(0, wc.lpszClassName, L"WinLtfs", 0, 0, 0, 0, 0, NULL, NULL, wc.hInstance, NULL))
@@ -433,7 +432,7 @@ int main(int argc, char **argv)
 {
 	struct mount m = { 0 };
 	struct ltfs_options cmdline = { 0 };
-	struct ltfs_args args = { argc, argv, 1 };
+	struct ltfs_args args = { .argc = argc, .argv = argv, .index = 1 };
 	const char *value, *config_path;
 	char **config_options;
 	bool help = false, advanced = false;

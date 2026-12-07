@@ -86,7 +86,7 @@ size_t base64_decode(const unsigned char *enc, size_t nbytes_in, unsigned char *
 	/* prepare the decode map */
 	memset(base64_dec,UCHAR_MAX,256);
 	for (i=0; i<64; ++i)
-		base64_dec[(size_t)base64_enc[i]] = i;
+		base64_dec[(size_t)base64_enc[i]] = (unsigned char)i;
 
 	/* check for out-of-place '=' and invalid characters */
 	nequal = 0;

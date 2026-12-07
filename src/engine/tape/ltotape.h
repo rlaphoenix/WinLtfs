@@ -96,7 +96,7 @@ typedef struct {
    unsigned char           cdb[16];
    int                     cdb_length;
    unsigned char          *data;
-   int                     data_length;
+   int                     data_length;      /* bounded by the drive's block size limit */
    direction               data_direction;
    int                     actual_data_length;
    unsigned char           sensedata[128];

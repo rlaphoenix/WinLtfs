@@ -141,7 +141,7 @@ NTSYSAPI LONG NTAPI RtlGetVersion(PRTL_OSVERSIONINFOW info);
 
 void show_runtime_system_info(void)
 {
-	RTL_OSVERSIONINFOW v = { sizeof(v) };
+	RTL_OSVERSIONINFOW v = { .dwOSVersionInfoSize = sizeof(v) };
 
 	ltfsmsg(LTFS_INFO, "17086I", _MSC_VER / 100, _MSC_VER % 100, _MSC_FULL_VER % 100000);
 	if (RtlGetVersion(&v) == 0)

@@ -72,9 +72,9 @@ static inline int ltfs_thread_mutex_init(ltfs_thread_mutex_t *mutex)
 	return 0;
 }
 
-static inline int ltfs_thread_mutex_destroy(ltfs_thread_mutex_t *mutex)
+static inline int ltfs_thread_mutex_destroy([[maybe_unused]] ltfs_thread_mutex_t *mutex)
 {
-	(void)mutex; /* SRW locks hold no resources */
+	/* SRW locks hold no resources */
 	return 0;
 }
 
@@ -96,9 +96,9 @@ static inline int ltfs_thread_cond_init(ltfs_thread_cond_t *cond)
 	return 0;
 }
 
-static inline int ltfs_thread_cond_destroy(ltfs_thread_cond_t *cond)
+static inline int ltfs_thread_cond_destroy([[maybe_unused]] ltfs_thread_cond_t *cond)
 {
-	(void)cond; /* condition variables hold no resources */
+	/* condition variables hold no resources */
 	return 0;
 }
 

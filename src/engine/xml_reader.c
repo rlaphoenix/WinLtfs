@@ -474,12 +474,12 @@ int xml_input_tape_read_callback(void *context, char *buffer, int len)
 			/* Fill the output buffer (and the cache, if there are bytes left over). */
 			if (bytes_remaining > nread) {
 				memcpy(buffer + bytes_saved, ctx->buf, nread);
-				bytes_saved += nread;
-				bytes_remaining -= nread;
+				bytes_saved += (int)nread;
+				bytes_remaining -= (int)nread;
 			} else {
 				memcpy(buffer + bytes_saved, ctx->buf, bytes_remaining);
 				ctx->buf_start = bytes_remaining;
-				ctx->buf_used = nread - bytes_remaining;
+				ctx->buf_used = (uint32_t)(nread - bytes_remaining);
 				bytes_saved = len;
 				bytes_remaining = 0;
 			}
