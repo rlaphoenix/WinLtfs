@@ -108,6 +108,7 @@ BEGIN
 	14441,	"    -o verbose=<num>          Override output verbosity directly (default: %d)"	// 14441I
 	14443,	"    -o force_mount_no_eod     Skip EOD existence check when mounting (read-only mount)\n                              Only use for a CM corrupted medium"	// 14443I
 	14448,	"    -o release_device         Unload the cartridge and clear device reservation, then exit (use with -o devname)"	// 14448I
+	14449,	"    -o device_list            List the tape drives, then exit"	// 14449I
 	14455,	"    -o kmi_backend=<name>     Key manager interface implementation to use (default: %s, use ""none"" to disable)"	// 14455I
 	14456,	"    -o nocapture_index        Do not back up the index to <work directory>\\Indexes at mount and unmount"	// 14456I
 	14461,	"    -o symlink_type=<type>    Specify symbolic link type (default: posix)\n                              <type> should be specified with one of the following values:\n                              posix:  LTFS behavior is same as standard symbolic link\n                              live:   LTFS replaces mount point path by current mount point"	// 14461I

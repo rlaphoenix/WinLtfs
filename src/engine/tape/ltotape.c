@@ -109,6 +109,7 @@ extern int ltotape_open(const char *devname, void **handle);
 extern int ltotape_reopen(const char *devname, void *handle);
 extern int ltotape_close(void *device);
 extern int ltotape_close_raw(void *device);
+extern int ltotape_get_device_list(struct tc_drive_info *buf, int count);
 extern const char *ltotape_default_device;
 
 /*
@@ -2258,20 +2259,6 @@ int ltotape_get_parameters (void *device, struct tc_drive_param *drive_param)
   }
 
   return (status);
-}
-
-/**
- * Get a list of available tape devices for LTFS found in the host.
- * When buf is NULL, this function just returns an available tape device count.
- * @param[out] buf Pointer to tc_drive_info structure array.
- * The backend must fill this structure when this paramater is not NULL.
- * @param count size of array in buf.
- * @return on success, available device count on this system or a negative
- * value on error.
- */
-int ltotape_get_device_list (struct tc_drive_info *buf, int count)
-{
-  return 0;
 }
 
 /*

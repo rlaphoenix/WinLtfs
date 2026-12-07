@@ -20,6 +20,7 @@
 #include "engine/errormap.h"
 #include "engine/ltfs_fsops.h"
 #include "engine/tape.h"
+#include "engine/tape_ops.h"
 
 static const struct ltfs_arg arguments[] = {
 	{ 'o', NULL,            true,  'o' },
@@ -60,6 +61,7 @@ static void usage(const char *prog, struct mount *m, bool advanced)
 	ltfsresult("14443I");                             /* -o force_mount_no_eod */
 	ltfsresult("14437I");                             /* -o rollback_mount=<gen> */
 	ltfsresult("14448I");                             /* -o release_device */
+	ltfsresult("14449I");                             /* -o device_list */
 	ltfsresult("14461I");                             /* -o symlink_type=<type> */
 	ltfsresult("14406I");                             /* -a */
 	ltfsresult("14407I");                             /* -V, --version */
@@ -335,6 +337,22 @@ static DWORD WINAPI shutdown_watch(LPVOID unused)
 	return 0;
 }
 
+/* -o device_list: the tape drives the backend finds, one line each */
+static int list_devices(struct mount *m)
+{
+	struct tc_drive_info drives[16];
+	const struct tape_ops *ops = m->driver_plugin.ops;
+	int count = ops->get_device_list(drives, ARRAYSIZE(drives));
+
+	if (count < 0)
+		return 1;
+	ltfsmsg(LTFS_INFO, "17073I", count);
+	for (int i = 0; i < count && i < (int)ARRAYSIZE(drives); ++i)
+		ltfsmsg(LTFS_INFO, "17074I", drives[i].name, drives[i].vendor, drives[i].model,
+			drives[i].revision, drives[i].serial_number, drives[i].bus);
+	return 0;
+}
+
 /* -o release_device: unload any cartridge, clear the medium lock and the reservation (after a
  * crashed mount, for example), then exit without mounting */
 static int release_device(struct mount *m)
@@ -514,6 +532,10 @@ int main(int argc, char **argv)
 		}
 	}
 
+	if (ltfs_options_get(&m.opts, "device_list")) {
+		ret = list_devices(&m);
+		goto out;
+	}
 	if (ltfs_options_get(&m.opts, "release_device")) {
 		ret = release_device(&m);
 		goto out;

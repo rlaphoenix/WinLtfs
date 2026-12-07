@@ -80,6 +80,86 @@ extern int ltotape_test_unit_ready (void *device);
  */
 const char *ltotape_default_device = "TAPE0";
 
+/* STORAGE_BUS_TYPE names */
+static const char *const ltotape_bus_types[] = {
+  "Unknown", "SCSI", "ATAPI", "ATA", "IEEE 1394", "SSA", "Fibre Channel", "USB", "RAID",
+  "iSCSI", "SAS", "SATA", "SD", "MMC", "Virtual", "File-backed virtual", "Storage Spaces", "NVMe",
+};
+
+/* A string at offset in a storage device descriptor, trimmed of padding */
+static void ltotape_descriptor_string(char *out, size_t size, const unsigned char *desc, DWORD len, DWORD offset)
+{
+  const char *s;
+  size_t n;
+
+  out[0] = '\0';
+  if (offset == 0 || offset >= len)
+    return;
+  s = (const char *)desc + offset;
+  n = strnlen(s, len - offset);
+  while (n && *s == ' ') {
+    ++s;
+    --n;
+  }
+  while (n && s[n - 1] == ' ')
+    --n;
+  if (n >= size)
+    n = size - 1;
+  memcpy(out, s, n);
+  out[n] = '\0';
+}
+
+/*
+ * The tape drives present, TAPE0 to TAPE9, as the storage stack describes them. The DOS device
+ * name tells which exist without opening anything, and a handle with no access rights is enough
+ * for IOCTL_STORAGE_QUERY_PROPERTY even while another program or a mount has the drive open.
+ * Fills up to count entries of buf (which may be NULL) and returns how many drives there are.
+ */
+int ltotape_get_device_list(struct tc_drive_info *buf, int count)
+{
+  int found = 0;
+
+  for (int i = 0; i < 10; ++i) {
+    wchar_t name[16], path[24], target[MAX_PATH];
+
+    swprintf(name, ARRAYSIZE(name), L"TAPE%d", i);
+    if (! QueryDosDeviceW(name, target, ARRAYSIZE(target)))
+      continue;
+
+    if (buf && found < count) {
+      struct tc_drive_info *info = &buf[found];
+      HANDLE h;
+
+      memset(info, 0, sizeof(*info));
+      snprintf(info->name, sizeof(info->name), "TAPE%d", i);
+      swprintf(path, ARRAYSIZE(path), L"\\\\.\\%s", name);
+      h = CreateFileW(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+      if (h != INVALID_HANDLE_VALUE) {
+        STORAGE_PROPERTY_QUERY query = { .PropertyId = StorageDeviceProperty, .QueryType = PropertyStandardQuery };
+        union {
+          STORAGE_DEVICE_DESCRIPTOR d;
+          unsigned char raw[1024];
+        } desc = { 0 };
+        DWORD len = 0;
+
+        if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query), &desc, sizeof(desc), &len, NULL)) {
+          ltotape_descriptor_string(info->vendor, sizeof(info->vendor), desc.raw, len, desc.d.VendorIdOffset);
+          ltotape_descriptor_string(info->model, sizeof(info->model), desc.raw, len, desc.d.ProductIdOffset);
+          ltotape_descriptor_string(info->revision, sizeof(info->revision), desc.raw, len, desc.d.ProductRevisionOffset);
+          ltotape_descriptor_string(info->serial_number, sizeof(info->serial_number), desc.raw, len, desc.d.SerialNumberOffset);
+          if ((size_t)desc.d.BusType < ARRAYSIZE(ltotape_bus_types))
+            strcpy_s(info->bus, sizeof(info->bus), ltotape_bus_types[desc.d.BusType]);
+          else
+            snprintf(info->bus, sizeof(info->bus), "Bus type %d", (int)desc.d.BusType);
+        }
+        CloseHandle(h);
+      }
+    }
+    ++found;
+  }
+  return found;
+}
+
 /*****************************************************************************
  * Utility function to generate a hex representation of some data.
  *  Caller must free returned pointer after use.

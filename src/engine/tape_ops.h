@@ -75,13 +75,15 @@
 #define TAPE_VENDORUNQ_DATA_LEN_MAX (20)
 #define TAPE_DEVNAME_LEN_MAX        (1023)
 #define TAPE_SERIAL_LEN_MAX         (32)
+#define TAPE_REVISION_LEN_MAX       (8)
 
 struct tc_drive_info {
 	char name[TAPE_DEVNAME_LEN_MAX + 1];           /* Device name like "TAPE0" */
 	char vendor[TAPE_VENDOR_NAME_LEN_MAX + 1];     /* Vendor code "IBM" */
 	char model[TAPE_MODEL_NAME_LEN_MAX + 1];       /* Device identifier */
-	char serial_number[TAPE_SERIAL_LEN_MAX + 1];   /* Serial number of the drvice */
-	char product_name[PRODUCT_NAME_LENGTH + 1];    /* Product name like " [ULTRIUM-TD5]" */
+	char serial_number[TAPE_SERIAL_LEN_MAX + 1];   /* Serial number of the device */
+	char revision[TAPE_REVISION_LEN_MAX + 1];      /* Firmware revision */
+	char bus[24];                                  /* Bus type, like "SAS" */
 };
 
 typedef uint64_t tape_filemarks_t;
