@@ -1394,7 +1394,7 @@ int ltfs_start_mount(bool trial, struct ltfs_volume *vol)
  * @return 0 on success or a negative value on error.
  */
 int ltfs_mount(bool force_full, bool deep_recovery, bool recover_extra, bool recover_symlink,
-			   unsigned short gen, struct ltfs_volume *vol)
+			   unsigned int gen, struct ltfs_volume *vol)
 {
 	int ret = 0;
 	uint64_t volume_change_ref;

@@ -567,7 +567,7 @@ bool ltfs_get_criteria_allow_update(struct ltfs_volume *vol);
 
 int ltfs_start_mount(bool trial, struct ltfs_volume *vol);
 int ltfs_mount(bool force_full, bool deep_recovery, bool recover_extra, bool recover_symlink,
-			   unsigned short gen, struct ltfs_volume *vol);
+			   unsigned int gen, struct ltfs_volume *vol);
 int ltfs_unmount(char *reason, struct ltfs_volume *vol);
 void ltfs_dump_tree_unlocked(struct ltfs_index *index);
 void ltfs_dump_tree(struct ltfs_volume *vol);
