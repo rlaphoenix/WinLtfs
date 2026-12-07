@@ -33,6 +33,7 @@ add_compile_options(
 	"$<$<COMPILE_LANGUAGE:C>:/utf-8;/W4;/guard:cf;/Gy;/Gw;/Zi>"
 	"$<$<COMPILE_LANGUAGE:RC>:/nologo>")
 set(CMAKE_COMPILE_WARNING_AS_ERROR ON CACHE BOOL "Treat compiler warnings as errors")
+set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 add_link_options(/DEBUG /OPT:REF /OPT:ICF /guard:cf /CETCOMPAT /INCREMENTAL:NO)
 
 include_directories("${CMAKE_SOURCE_DIR}/src")
