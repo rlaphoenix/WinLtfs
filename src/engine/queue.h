@@ -484,10 +484,25 @@ struct {								\
 		panic("Bad link elm %p prev->next != elm", (elm));	\
 } while (0)
 #else
+#include <intrin.h>
+#ifndef FAST_FAIL_CORRUPT_LIST_ENTRY
+#define FAST_FAIL_CORRUPT_LIST_ENTRY 3
+#endif
 #define	QMD_TAILQ_CHECK_HEAD(head, field)
 #define	QMD_TAILQ_CHECK_TAIL(head, headname)
-#define	QMD_TAILQ_CHECK_NEXT(elm, field)
-#define	QMD_TAILQ_CHECK_PREV(elm, field)
+/* Safe unlinking, as Windows' RemoveEntryList does: a broken link ends the process instead of corrupting memory */
+#define	QMD_TAILQ_CHECK_NEXT(elm, field) do {				\
+	if (TAILQ_NEXT((elm), field) != NULL &&				\
+	    TAILQ_NEXT((elm), field)->field.tqe_prev !=			\
+	     &((elm)->field.tqe_next))					\
+		__fastfail(FAST_FAIL_CORRUPT_LIST_ENTRY);		\
+} while (0)
+
+#define	QMD_TAILQ_CHECK_PREV(elm, field) do {				\
+	if ((elm)->field.tqe_prev == NULL ||				\
+	    *(elm)->field.tqe_prev != (elm))				\
+		__fastfail(FAST_FAIL_CORRUPT_LIST_ENTRY);		\
+} while (0)
 #endif /* (_KERNEL && INVARIANTS) */
 
 #define	TAILQ_CONCAT(head1, head2, field) do {				\
