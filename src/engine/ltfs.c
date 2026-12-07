@@ -670,15 +670,15 @@ int ltfs_capacity_data_unlocked(struct device_capacity *cap, struct ltfs_volume 
 		}
 
 		if (vol->label->part_num2id[1] == vol->label->partid_ip) {
-			cap->remaining_dp = phys_cap.remaining_p0 * cap_scale;
-			cap->remaining_ip = phys_cap.remaining_p1 * cap_scale;
-			cap->total_dp = phys_cap.max_p0 * cap_scale;
-			cap->total_ip = phys_cap.max_p1 * cap_scale;
+			cap->remaining_dp = (uint64_t)(phys_cap.remaining_p0 * cap_scale);
+			cap->remaining_ip = (uint64_t)(phys_cap.remaining_p1 * cap_scale);
+			cap->total_dp = (uint64_t)(phys_cap.max_p0 * cap_scale);
+			cap->total_ip = (uint64_t)(phys_cap.max_p1 * cap_scale);
 		} else {
-			cap->remaining_ip = phys_cap.remaining_p0 * cap_scale;
-			cap->remaining_dp = phys_cap.remaining_p1 * cap_scale;
-			cap->total_ip = phys_cap.max_p0 * cap_scale;
-			cap->total_dp = phys_cap.max_p1 * cap_scale;
+			cap->remaining_ip = (uint64_t)(phys_cap.remaining_p0 * cap_scale);
+			cap->remaining_dp = (uint64_t)(phys_cap.remaining_p1 * cap_scale);
+			cap->total_ip = (uint64_t)(phys_cap.max_p0 * cap_scale);
+			cap->total_dp = (uint64_t)(phys_cap.max_p1 * cap_scale);
 		}
 
 		if (cap->total_dp <= cap->total_ip / 2)

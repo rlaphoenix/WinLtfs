@@ -87,7 +87,7 @@ int _xattr_get_cartridge_health(cartridge_health_info *h, int64_t *val, char **o
 	const char *msg, struct ltfs_volume *vol);
 int _xattr_get_cartridge_health_u64(cartridge_health_info *h, uint64_t *val, char **outval,
 	const char *msg, struct ltfs_volume *vol);
-int _xattr_get_cartridge_capacity(struct device_capacity *cap, unsigned long *val, char **outval,
+int _xattr_get_cartridge_capacity(struct device_capacity *cap, uint64_t *val, char **outval,
 	const char *msg, struct ltfs_volume *vol);
 int _xattr_get_time(struct ltfs_timespec *val, char **outval, const char *msg);
 int _xattr_get_dentry_time(struct dentry *d, struct ltfs_timespec *val, char **outval,
@@ -1527,13 +1527,13 @@ int _xattr_get_cartridge_health_u64(cartridge_health_info *h, uint64_t *val, cha
 	return ret;
 }
 
-int _xattr_get_cartridge_capacity(struct device_capacity *cap, unsigned long *val, char **outval,
+int _xattr_get_cartridge_capacity(struct device_capacity *cap, uint64_t *val, char **outval,
 	const char *msg, struct ltfs_volume *vol)
 {
 	double scale = vol->label->blocksize / 1048576.0;
 	int ret = ltfs_capacity_data_unlocked(cap, vol);
 	if (ret == 0) {
-		ret = ltfs_asprintf(outval, "%lu", (unsigned long)((*val) * scale));
+		ret = ltfs_asprintf(outval, "%" PRIu64, (uint64_t)((*val) * scale));
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", msg);
 			*outval = NULL;

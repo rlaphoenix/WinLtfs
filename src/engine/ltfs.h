@@ -172,10 +172,11 @@ typedef int (*ltfs_dir_filler) (void *buf, const char *name, void *priv);
  * All capacities are relative to filesystem block size.
  */
 struct device_capacity {
-    unsigned long remaining_ip; /**< Remaining capacity of index partition */
-    unsigned long remaining_dp; /**< Remaining capacity of data partition */
-    unsigned long total_ip;     /**< Total capacity of index partition */
-    unsigned long total_dp;     /**< Total capacity of data partition */
+    /* In blocks: a 4 KiB block size puts a large cartridge past 32 bits */
+    uint64_t remaining_ip; /**< Remaining capacity of index partition */
+    uint64_t remaining_dp; /**< Remaining capacity of data partition */
+    uint64_t total_ip;     /**< Total capacity of index partition */
+    uint64_t total_dp;     /**< Total capacity of data partition */
 };
 
 struct tape_offset {
