@@ -314,11 +314,11 @@ int _xml_parse_label(struct xml_reader *reader, struct ltfs_label *label)
 		} else if (! strcmp(name, "blocksize")) {
 			check_required_tag(5);
 			get_tag_text();
-			if (xml_parse_ull(&value_int, value) < 0 || value_int == 0) {
+			if (xml_parse_ull(&value_int, value) < 0 || value_int == 0 || value_int > UINT32_MAX) {
 				ltfsmsg(LTFS_ERR, "17022E", value);
 				return -1;
 			}
-			label->blocksize = value_int;
+			label->blocksize = (unsigned long)value_int;
 			check_tag_end("blocksize");
 
 		} else if (! strcmp(name, "compression")) {
@@ -469,11 +469,11 @@ int _xml_parse_schema(struct xml_reader *reader, struct ltfs_index *idx, struct 
 		} else if (! strcmp(name, "generationnumber")) {
 			check_required_tag(2);
 			get_tag_text();
-			if (xml_parse_ull(&value_int, value) < 0) {
+			if (xml_parse_ull(&value_int, value) < 0 || value_int > UINT_MAX) {
 				ltfsmsg(LTFS_ERR, "17023E", value);
 				return -1;
 			}
-			idx->generation = value_int;
+			idx->generation = (unsigned int)value_int;
 			check_tag_end("generationnumber");
 
 		} else if (! strcmp(name, "updatetime")) {
@@ -1255,11 +1255,11 @@ int _xml_parse_one_extent(struct xml_reader *reader, int idx_version, struct den
 		} else if (! strcmp(name, "byteoffset")) {
 			check_required_tag(2);
 			get_tag_text();
-			if (xml_parse_ull(&value_int, value) < 0) {
+			if (xml_parse_ull(&value_int, value) < 0 || value_int > UINT32_MAX) {
 				free(xt);
 				return -1;
 			}
-			xt->byteoffset = value_int;
+			xt->byteoffset = (uint32_t)value_int;
 			check_tag_end("byteoffset");
 
 		} else if (! strcmp(name, "bytecount")) {
