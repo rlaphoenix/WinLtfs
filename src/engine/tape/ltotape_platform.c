@@ -192,9 +192,9 @@ int ltotape_scsiexec (ltotape_scsi_io_type *scsi_io)
     sptio.spt.Cdb[i] = scsi_io->cdb[i];
   }
 
-  pString = ltotape_printbytes (scsi_io->cdb, scsi_io->cdb_length);
-  ltfsmsg(LTFS_DEBUG, "20010D", pString, scsi_io->data_length);
-  if (pString != (char*)NULL) {
+  if (ltfs_log_level >= LTFS_DEBUG) {
+    pString = ltotape_printbytes (scsi_io->cdb, scsi_io->cdb_length);
+    ltfsmsg(LTFS_DEBUG, "20010D", pString, scsi_io->data_length);
     free (pString);
   }
 
@@ -322,12 +322,10 @@ int ltotape_scsiexec (ltotape_scsi_io_type *scsi_io)
   }
 
   ltfsmsg(LTFS_DEBUG, "20011D", driver_status, scsi_status, scsi_io->actual_data_length);
-  if (scsi_status == S_CHECK_CONDITION) {
+  if (scsi_status == S_CHECK_CONDITION && ltfs_log_level >= LTFS_DEBUG) {
     pString = ltotape_printbytes (scsi_io->sensedata, scsi_io->sense_length);
     ltfsmsg(LTFS_DEBUG, "20012D", pString);
-    if (pString != (char*)NULL) {
-      free (pString);
-    }
+    free (pString);
   }
 
   return (retval);
