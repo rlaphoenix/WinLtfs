@@ -1600,6 +1600,9 @@ int rollback(struct ltfs_volume *vol, struct other_check_opts *opt)
 		vol->index = r.current;
 		ltfs_set_index_dirty(true, false, vol->index);
 		ret = _rollback_dp(vol, opt, &selfptr);
+		/* Without the current index saved, rolling back would lose it */
+		if (ret != LTFSCK_NO_ERRORS)
+			goto out_destroy;
 	}
 
 	/* Roll back */
