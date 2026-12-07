@@ -596,11 +596,14 @@ cmake --build --preset release
 
 ### Checks
 
-- **`analyze`** builds with MSVC's static analyzer (`/analyze`) and reports what it finds without
-  failing the build.
-- **`asan`** builds with AddressSanitizer: every memory access is checked, and a buffer overrun,
-  use-after-free or double free stops the program with a report. Run its programs from the Developer
-  PowerShell, which puts the sanitizer's runtime DLL on `PATH`. The file backend needs no drive:
+- **`analyze`** runs clang-tidy, with the Clang Static Analyzer, on every file as it builds, and
+  reports what it finds without failing the build. The checks are listed in `.clang-tidy`.
+- **`asan`** builds with AddressSanitizer and UndefinedBehaviorSanitizer: every memory access is
+  checked, and a buffer overrun, use-after-free or double free stops the program with a report;
+  undefined behaviour, such as a call through the wrong function type, is reported where it
+  happens. Its programs need the sanitizer runtime on `PATH`
+  (`$env:PATH = "C:\Program Files\LLVM\lib\clang\<version>\lib\windows;$env:PATH"`). The file
+  backend needs no drive:
 
   ```powershell
   build\asan\bin\mkltfs.exe -e file -d C:\faketape -s TEST01 -n DEMO -f

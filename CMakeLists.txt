@@ -37,7 +37,8 @@ set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 # Debug info in each object; the linker writes one PDB per binary, in every configuration
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded)
 # /Brepro and /PDBALTPATH: the same sources and toolchain give byte-identical binaries
-add_link_options(/DEBUG /OPT:REF /OPT:ICF /guard:cf /CETCOMPAT /INCREMENTAL:NO /Brepro /PDBALTPATH:%_PDB%)
+add_link_options(/DEBUG /OPT:REF "$<$<CONFIG:Release>:/OPT:ICF>" /guard:cf /CETCOMPAT /INCREMENTAL:NO
+	/Brepro /PDBALTPATH:%_PDB%)
 
 include_directories("${CMAKE_SOURCE_DIR}/src")
 
