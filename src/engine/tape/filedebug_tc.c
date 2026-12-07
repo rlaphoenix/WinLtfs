@@ -332,11 +332,7 @@ int filedebug_inquiry(void *vstate, struct tc_inq *inq)
 	return DEVICE_GOOD;
 }
 
-int filedebug_inquiry_page(void *vstate, unsigned char page, struct tc_inq_page *inq)
-{
-	memset(inq, 0, sizeof(struct tc_inq_page));
-	return DEVICE_GOOD;
-}
+
 
 int filedebug_test_unit_ready(void *vstate)
 {
@@ -1076,15 +1072,9 @@ int filedebug_clear_tape_alert(void *device, uint64_t tape_alert)
 	return DEVICE_GOOD;
 }
 
-int filedebug_get_xattr(void *device, const char *name, char **buf)
-{
-	return -LTFS_NO_XATTR;
-}
 
-int filedebug_set_xattr(void *device, const char *name, const char *buf, size_t size)
-{
-	return -LTFS_NO_XATTR;
-}
+
+
 
 int filedebug_logsense(void *device, const uint8_t page, unsigned char *buf, const size_t size)
 {
@@ -1821,11 +1811,7 @@ int filedebug_takedump_drive(void *device)
 	return DEVICE_GOOD;
 }
 
-bool filedebug_is_mountable(void *device, const char *barcode, const unsigned char density_code)
-{
-	/* Do nothing */
-	return true;
-}
+
 
 int filedebug_get_worm_status(void *device, bool *is_worm)
 {
@@ -1849,7 +1835,6 @@ struct tape_ops filedebug_handler = {
 	.close_raw              = filedebug_close_raw,
 	.is_connected           = filedebug_is_connected,
 	.inquiry                = filedebug_inquiry,
-	.inquiry_page           = filedebug_inquiry_page,
 	.test_unit_ready        = filedebug_test_unit_ready,
 	.read                   = filedebug_read,
 	.write                  = filedebug_write,
@@ -1881,8 +1866,6 @@ struct tape_ops filedebug_handler = {
 	.get_cartridge_health   = filedebug_get_cartridge_health,
 	.get_tape_alert         = filedebug_get_tape_alert,
 	.clear_tape_alert       = filedebug_clear_tape_alert,
-	.get_xattr              = filedebug_get_xattr,
-	.set_xattr              = filedebug_set_xattr,
 	.get_parameters         = filedebug_get_parameters,
 	.get_eod_status         = filedebug_get_eod_status,
 	.get_device_list        = filedebug_get_device_list,
@@ -1892,7 +1875,6 @@ struct tape_ops filedebug_handler = {
 	.set_key                = filedebug_set_key,
 	.get_keyalias           = filedebug_get_keyalias,
 	.takedump_drive         = filedebug_takedump_drive,
-	.is_mountable           = filedebug_is_mountable,
 	.get_worm_status        = filedebug_get_worm_status,
 	.update_mam_attr        = filedebug_update_mam_attr,
 };

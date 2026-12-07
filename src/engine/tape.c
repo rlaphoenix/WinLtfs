@@ -210,7 +210,6 @@ static struct tape_ops  prof_ops;
 	X(int, close_raw, REQ_TC_CLOSERAW, (void *d), (d)) \
 	X(int, is_connected, REQ_TC_ISCONNECTED, (const char *devname), (devname)) \
 	X(int, inquiry, REQ_TC_INQUIRY, (void *d, struct tc_inq *inq), (d, inq)) \
-	X(int, inquiry_page, REQ_TC_INQUIRYPAGE, (void *d, unsigned char page, struct tc_inq_page *inq), (d, page, inq)) \
 	X(int, test_unit_ready, REQ_TC_TUR, (void *d), (d)) \
 	X(int, read, REQ_TC_READ, (void *d, char *buf, size_t count, struct tc_position *pos, const bool unusual_size), \
 		(d, buf, count, pos, unusual_size)) \
@@ -249,15 +248,11 @@ static struct tape_ops  prof_ops;
 	X(int, get_cartridge_health, REQ_TC_GETCARTHLTH, (void *d, struct tc_cartridge_health *h), (d, h)) \
 	X(int, get_tape_alert, REQ_TC_GETTAPEALT, (void *d, uint64_t *tape_alert), (d, tape_alert)) \
 	X(int, clear_tape_alert, REQ_TC_CLRTAPEALT, (void *d, uint64_t tape_alert), (d, tape_alert)) \
-	X(int, get_xattr, REQ_TC_GETXATTR, (void *d, const char *name, char **buf), (d, name, buf)) \
-	X(int, set_xattr, REQ_TC_SETXATTR, (void *d, const char *name, const char *buf, size_t size), (d, name, buf, size)) \
 	X(int, get_parameters, REQ_TC_GETPARAM, (void *d, struct tc_drive_param *p), (d, p)) \
 	X(int, get_eod_status, REQ_TC_GETEODSTAT, (void *d, int part), (d, part)) \
 	X(int, set_key, REQ_TC_SETKEY, (void *d, const unsigned char *keyalias, const unsigned char *key), (d, keyalias, key)) \
 	X(int, get_keyalias, REQ_TC_GETKEYALIAS, (void *d, unsigned char **keyalias), (d, keyalias)) \
 	X(int, takedump_drive, REQ_TC_TAKEDUMPDRV, (void *d), (d)) \
-	X(bool, is_mountable, REQ_TC_ISMOUNTABLE, (void *d, const char *barcode, const unsigned char density_code), \
-		(d, barcode, density_code)) \
 	X(int, get_worm_status, REQ_TC_GETWORMSTAT, (void *d, bool *is_worm), (d, is_worm)) \
 	X(int, update_mam_attr, REQ_TC_UPDMAMATTR, (void *d, TC_FORMAT_TYPE format, const char *vol_name, \
 		unsigned int attribute_id, const char *barcode_name, mam_lockval lockbit), \
@@ -2002,45 +1997,7 @@ int tape_clear_tape_alert(struct device_data *dev, uint64_t tape_alert)
 	return ret;
 }
 
-/**
- * Get vendor unique (backend unique) xattribute
- * @param device handle to tape device
- * @param name pointer to vendor unique xattr name
- * @param buf pointer to vendor unique xattr value
- * @return 0 on success or a negative value on error
- */
-int tape_get_vendorunique_xattr(struct device_data *dev, const char *name, char **buf)
-{
-	int ret;
 
-	CHECK_ARG_NULL(dev, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev->backend, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev->backend_data, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(name, -LTFS_NULL_ARG);
-
-	ret = dev->backend->get_xattr(dev->backend_data, name, buf);
-	return ret;
-}
-
-/**
- * Set vendor unique (backend unique) xattribute
- * @param device handle to tape device
- * @param name pointer to vendor unique xattr name
- * @param buf pointer to vendor unique xattr value
- * @return 0 on success or a negative value on error
- */
-int tape_set_vendorunique_xattr(struct device_data *dev, const char *name, const char *value, size_t size)
-{
-	int ret;
-
-	CHECK_ARG_NULL(dev, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev->backend, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev->backend_data, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(name, -LTFS_NULL_ARG);
-
-	ret = dev->backend->set_xattr(dev->backend_data, name, value, size);
-	return ret;
-}
 
 /**
  * Set PEWS field of Device Configuration Extention Mode Page to enable programmable

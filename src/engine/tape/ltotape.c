@@ -337,23 +337,6 @@ int ltotape_inquiry (void *device, struct tc_inq *inq)
   return status;
 }
 
-/**
- * Request a specific inquiry page.
- *
- * @param device The device that's mounted.
- * @param page The page code.
- * @param inq The inquiry data.
- * @return int DEVICE_GOOD on success, a -ve error on failure.
- */
-int ltotape_inquiry_page(void *device, unsigned char page, struct tc_inq_page *inq)
-{
-  int                   rc = DEVICE_GOOD;
-  ltotape_scsi_io_type *sio = (ltotape_scsi_io_type *) device;
-
-  CHECK_ARG_NULL(sio, -EDEV_INVALID_ARG);
-
-  return rc;
-}
 
 /**
  * Get VPD inquiry page data.
@@ -2576,33 +2559,7 @@ int ltotape_clear_tape_alert(void *device, uint64_t tape_alert)
     return rc;
 }
 
-/**
- * Get vendor unique backend xattr
- * @param device A pointer to the ltotape backend.
- * @param name Name of xattr
- * @param buf On success, fill this value with the pointer of data buffer for
- * xattr
- * @return DEVICE_GOOD on success or a negative value on error.
- */
-int ltotape_get_xattr(void *device, const char *name, char **buf)
-{
-        /* At this time, no vendor unique xattr is supported for read */
-        return -LTFS_NO_XATTR;
-}
 
-/**
- * Get vendor unique backend xattr
- * @param device Device handle returned by the backend's open().
- * @param name Name of xattr
- * @param buf Data buffer to set the value
- * @param size Length of data buffer
- * @return DEVICE_GOOD on success or a negative value on error.
- */
-int ltotape_set_xattr(void *device, const char *name, const char *buf, size_t size)
-{
-        /* At this time, no vendor unique xattr is supported for write */
-        return -LTFS_NO_XATTR;
-}
 
 /**------------------------------------------------------------------------**
  * Try to determine the status of EOD in the specified partition
@@ -2845,10 +2802,7 @@ int ltotape_takedump_drive(void *device)
         return ltotape_log_snapshot (device, FALSE); // FALSE = not a minidump
 }
 
-bool ltotape_is_mountable(void *device, const char *barcode, const unsigned char density_code)
-{
-        return true;
-}
+
 
 /**
  * Updating the MAM attributes.
@@ -2893,7 +2847,6 @@ struct tape_ops ltotape_drive_handler = {
         .close_raw              = ltotape_close_raw,
         .is_connected           = ltotape_is_connected,
         .inquiry                = ltotape_inquiry,
-        .inquiry_page           = ltotape_inquiry_page,
         .test_unit_ready        = ltotape_test_unit_ready,
         .read                   = ltotape_read,
         .write                  = ltotape_write,
@@ -2926,8 +2879,6 @@ struct tape_ops ltotape_drive_handler = {
         .get_cartridge_health   = ltotape_get_cartridge_health,
         .get_tape_alert         = ltotape_get_tape_alert,
         .clear_tape_alert       = ltotape_clear_tape_alert,
-        .get_xattr              = ltotape_get_xattr,
-        .set_xattr              = ltotape_set_xattr,
         .get_eod_status         = ltotape_get_eod_status,
         .get_parameters         = ltotape_get_parameters,
         .get_device_list        = ltotape_get_device_list,
@@ -2937,7 +2888,6 @@ struct tape_ops ltotape_drive_handler = {
         .set_key                = ltotape_set_key,
         .get_keyalias           = ltotape_get_keyalias,
         .takedump_drive         = ltotape_takedump_drive,
-        .is_mountable           = ltotape_is_mountable,
         .update_mam_attr        = ltotape_update_mam_attr,
         .get_worm_status        = ltotape_get_worm_status,
 };

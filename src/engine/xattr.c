@@ -100,8 +100,6 @@ int _xattr_get_version(int version, char **outval, const char *msg);
 int _xattr_set_time(struct dentry *d, struct ltfs_timespec *out, const char *value, size_t size,
 	const char *msg, struct ltfs_volume *vol);
 
-int _xattr_get_vendorunique_xattr(char **outval, const char *msg, struct ltfs_volume *vol);
-int _xattr_set_vendorunique_xattr(const char *name, const char *value, size_t size, struct ltfs_volume *vol);
 
 int xattr_do_set(struct dentry *d, const char *name, const char *value, size_t size,
 	struct xattr_info *xattr)
@@ -1045,9 +1043,8 @@ int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char 
 				ret = -LTFS_NO_MEMORY;
 			}
 		} else if (! strncmp(name, "ltfs.vendor", strlen("ltfs.vendor"))) {
-			if (! strncmp(name + strlen("ltfs.vendor."), LTFS_VENDOR_NAME, strlen(LTFS_VENDOR_NAME))) {
-				ret = _xattr_get_vendorunique_xattr(&val, name, vol);
-			}
+			/* No drive-specific attributes beyond those above */
+			ret = -LTFS_NO_XATTR;
 		} else if (! strcmp(name, "ltfs.sync")) {
 			ret = -LTFS_RDONLY_XATTR;
 		}
@@ -1438,12 +1435,7 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 		} else
 			ret = -LTFS_STRING_CONVERSION;
 		free(v);
-	} else if (! strncmp(name, "ltfs.vendor", strlen("ltfs.vendor"))) {
-			if (! strncmp(name + strlen("ltfs.vendor."), LTFS_VENDOR_NAME, strlen(LTFS_VENDOR_NAME))) {
-				ret = _xattr_set_vendorunique_xattr(name, value, size, vol);
-			}
-	} 
-	else
+	} else
 		ret = -LTFS_NO_XATTR;
 
 	return ret;
@@ -1657,22 +1649,6 @@ int _xattr_set_time(struct dentry *d, struct ltfs_timespec *out, const char *val
 	return ret;
 }
 
-int _xattr_get_vendorunique_xattr(char **outval, const char *msg, struct ltfs_volume *vol)
-{
-	int ret;
 
-	ret = ltfs_get_vendorunique_xattr(msg, outval, vol);
-	if (ret != 0)
-		*outval = NULL;
 
-	return ret;
-}
 
-int _xattr_set_vendorunique_xattr(const char *name, const char *value, size_t size, struct ltfs_volume *vol)
-{
-	int ret;
-
-	ret = ltfs_set_vendorunique_xattr(name, value, size, vol);
-
-	return ret;
-}

@@ -105,13 +105,6 @@ struct tc_inq {
 	unsigned char vendor[20 + 1];
 };
 
-struct tc_inq_page {
-	unsigned char page_code;
-	unsigned char data[255];
-};
-
-#define TC_INQ_PAGE_DRVSERIAL (0x80)
-
 struct tc_drive_param {
 	unsigned int max_blksize;           /* maximum block size    */
 	bool         write_protect;         /* Write Protect         */
@@ -316,15 +309,6 @@ struct tape_ops {
 	 */
 	int   (*inquiry)(void *device, struct tc_inq *inq);
 
-	/**
-	 * Retrieve inquiry data from a specific page.
-	 * @param device Device handle returned by the backend's open().
-	 * @param page Page to inquiry data from
-	 * @param inq Pointer to a tc_inq_page structure. On success, this structure's fields will
-	 *            be filled using data from the device.
-	 * @return 0 on success or negative value on error
-	 */
-	int   (*inquiry_page)(void *device, unsigned char page, struct tc_inq_page *inq);
 
 	/**
 	 * Check whether a device is ready to accept commands.
@@ -740,24 +724,7 @@ struct tape_ops {
 	 */
 	int   (*clear_tape_alert)(void *device, uint64_t tape_alert);
 
-	/**
-	 * Get vendor unique backend xattr
-	 * @param device Device handle returned by the backend's open().
-	 * @param name   Name of xattr
-	 * @param buf    On success, the backend must fill this value with the pointer of data buffer for xattr
-	 * @return 0 on success or a negative value on error.
-	 */
-	int   (*get_xattr)(void *device, const char *name, char **buf);
 
-	/**
-	 * Get vendor unique backend xattr
-	 * @param device Device handle returned by the backend's open().
-	 * @param name   Name of xattr
-	 * @param buf    Data buffer to set the value
-	 * @param size   Length of data buffer
-	 * @return 0 on success or a negative value on error.
-	 */
-	int   (*set_xattr)(void *device, const char *name, const char *buf, size_t size);
 
 	/**
 	 * Get operational parameters of a device. These parameters include such things as the
@@ -843,13 +810,6 @@ struct tape_ops {
 	 */
 	int   (*takedump_drive)(void *device);
 
-	/**
-	 * Check if the tape drive can mount the medium.
-	 * @param device Device handle returned by the backend's open().
-	 * @param barcode Bar code of the medium
-	 * @param density_code Density code of the medium
-	 */
-	bool   (*is_mountable)(void *device, const char *barcode, const unsigned char density_code);
 
 	/**
 	 * Check if the loaded carridge is WORM.
@@ -939,7 +899,6 @@ struct tape_ops *filedebug_get_ops(void);
 #define REQ_TC_CLOSERAW    0003	/**< close_raw */
 #define REQ_TC_ISCONNECTED 0004	/**< is_connected */
 #define REQ_TC_INQUIRY     0005	/**< inquiry */
-#define REQ_TC_INQUIRYPAGE 0006	/**< inquiry_page */
 #define REQ_TC_TUR         0007	/**< test_unit_ready */
 #define REQ_TC_READ        0008	/**< read */
 #define REQ_TC_WRITE       0009	/**< write */
@@ -970,8 +929,6 @@ struct tape_ops *filedebug_get_ops(void);
 #define REQ_TC_GETCARTHLTH 0022	/**< get_cartridge_health */
 #define REQ_TC_GETTAPEALT  0023	/**< get_tape_alert */
 #define REQ_TC_CLRTAPEALT  0024	/**< clear_tape_alert */
-#define REQ_TC_GETXATTR    0025	/**< getxattr */
-#define REQ_TC_SETXATTR    0026	/**< setxattr */
 #define REQ_TC_GETPARAM    0027	/**< get_parameters */
 #define REQ_TC_GETEODSTAT  0028	/**< get_eod_status */
 #define REQ_TC_GETDLIST    0029	/**< get_device_list */
@@ -981,7 +938,6 @@ struct tape_ops *filedebug_get_ops(void);
 #define REQ_TC_SETKEY      002d	/**< set_key */
 #define REQ_TC_GETKEYALIAS 002e	/**< get_keyalias */
 #define REQ_TC_TAKEDUMPDRV 002f	/**< takedump_drive */
-#define REQ_TC_ISMOUNTABLE 0030	/**< is_mountable */
 #define REQ_TC_GETWORMSTAT 0031	/**< get_worm_status */
 
 #define REQ_TC_GETSLOTS    0032	/**< getslots */

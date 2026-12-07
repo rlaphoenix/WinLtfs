@@ -184,8 +184,6 @@ int tape_locate_last_index(struct device_data *dev, tape_partition_t partition);
 int tape_get_cartridge_health(struct device_data *dev, cartridge_health_info *hlt);
 int tape_get_tape_alert(struct device_data *dev, uint64_t *tape_alert);
 int tape_clear_tape_alert(struct device_data *dev, uint64_t tape_alert);
-int tape_get_vendorunique_xattr(struct device_data *dev, const char *name, char **buf);
-int tape_set_vendorunique_xattr(struct device_data *dev, const char *name, const char *value, size_t size);
 
 int tape_set_pews(struct device_data *dev, bool set_value);
 int tape_get_pews(struct device_data *dev, uint16_t *pews);

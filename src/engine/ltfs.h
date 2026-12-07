@@ -527,8 +527,6 @@ int ltfs_get_cartridge_health(cartridge_health_info *h, struct ltfs_volume *vol)
 int ltfs_get_tape_alert_unlocked(uint64_t *tape_alert, struct ltfs_volume *vol);
 int ltfs_clear_tape_alert(uint64_t tape_alert, struct ltfs_volume *vol);
 int ltfs_get_append_position(uint64_t *pos, struct ltfs_volume *vol);
-int ltfs_get_vendorunique_xattr(const char *name, char **buf, struct ltfs_volume *vol);
-int ltfs_set_vendorunique_xattr(const char *name, const char *value, size_t size, struct ltfs_volume *vol);
 tape_partition_t ltfs_part_id2num(char id, struct ltfs_volume *vol);
 
 int ltfs_volume_alloc(const char *execname, struct ltfs_volume **volume);
