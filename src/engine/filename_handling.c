@@ -468,7 +468,11 @@ char * _generate_target_file_name(const char *prefix, const char *extension, int
 		}
 	}
 
-	return ret > 0 ? target : nullptr;
+	if (ret <= 0) {
+		free(target);
+		return nullptr;
+	}
+	return target;
 }
 
 /**

@@ -102,7 +102,8 @@ struct name_list* fs_add_key_to_hash_table(struct name_list *list, struct dentry
 			ltfsmsg(LTFS_ERR, "10001E", "fs_add_key_to_hash_table: add key");
 			*rc = -LTFS_NO_MEMORY;
 		}
-	}
+	} else
+		free(new_list);
 
 	return list;
 }

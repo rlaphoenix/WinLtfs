@@ -219,6 +219,7 @@ void *key_format_ltfs_init(struct ltfs_volume *vol, const char *id)
 	priv->data = calloc(1, sizeof(struct key_format_ltfs));
 	if (! priv->data) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
+		free(priv);
 		return nullptr;
 	}
 
