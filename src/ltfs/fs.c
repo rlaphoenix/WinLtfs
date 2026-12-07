@@ -107,7 +107,7 @@ static bool normalize_path(char *path)
 /* Whether the symbolic link at path points at a directory. Windows marks directory links. */
 static bool link_is_directory(struct mount *m, const char *path)
 {
-	char target[4096], *resolved = NULL, *slash;
+	char target[4096], *resolved = nullptr, *slash;
 	struct dentry_attr attr;
 	ltfs_file_id id;
 	bool isdir = false;
@@ -160,7 +160,7 @@ static void fill_info(const struct dentry_attr *a, bool link_to_dir, FSP_FSCTL_F
 /* The path of an open file now: another handle may have renamed it or a directory above it */
 static char *path_of(struct mount *m, struct file *f)
 {
-	char *path = NULL;
+	char *path = nullptr;
 
 	if (f->d && ! f->d->deleted && ltfs_get_volume_lock(false, m->vol) == 0) {
 		fs_dentry_lookup(f->d, &path);
@@ -197,7 +197,7 @@ static NTSTATUS file_info(struct mount *m, struct file *f, FSP_FSCTL_FILE_INFO *
 static NTSTATUS symlink_reparse_data(const char *path, const char *target, PVOID buf, PSIZE_T psize)
 {
 	REPARSE_DATA_BUFFER *r = buf;
-	char *rel = NULL, *c;
+	char *rel = nullptr, *c;
 	wchar_t *wide;
 	size_t depth = 0, len, need;
 	const char *p;
@@ -261,12 +261,12 @@ static char *symlink_target(struct mount *m, const REPARSE_DATA_BUFFER *r, SIZE_
 
 	if (size < FIELD_OFFSET(REPARSE_DATA_BUFFER, SymbolicLinkReparseBuffer.PathBuffer) ||
 		r->ReparseTag != IO_REPARSE_TAG_SYMLINK)
-		return NULL;
+		return nullptr;
 	name = (const WCHAR *)((const char *)r->SymbolicLinkReparseBuffer.PathBuffer +
 		r->SymbolicLinkReparseBuffer.SubstituteNameOffset);
 	len = r->SymbolicLinkReparseBuffer.SubstituteNameLength / sizeof(WCHAR);
 	if ((const char *)(name + len) > (const char *)r + size)
-		return NULL;
+		return nullptr;
 
 	/* An absolute link into this drive becomes volume-relative ("\??\T:\a" -> "\a") */
 	if (! (r->SymbolicLinkReparseBuffer.Flags & SYMLINK_FLAG_RELATIVE) && len >= 6 &&
@@ -278,7 +278,7 @@ static char *symlink_target(struct mount *m, const REPARSE_DATA_BUFFER *r, SIZE_
 
 	wide = malloc(((size_t)len + 1) * sizeof(wchar_t));
 	if (! wide)
-		return NULL;
+		return nullptr;
 	memcpy(wide, name, len * sizeof(wchar_t));
 	wide[len] = L'\0';
 	target = wide_to_utf8(wide);
@@ -318,7 +318,7 @@ static NTSTATUS GetVolumeInfo(FSP_FILE_SYSTEM *fs, FSP_FSCTL_VOLUME_INFO *info)
 {
 	struct mount *m = mount_of(fs);
 	struct device_capacity cap = { 0 };
-	char *name = NULL;
+	char *name = nullptr;
 	wchar_t *wname;
 	uint64_t bs = m->vol->label->blocksize;
 	size_t len;
@@ -524,7 +524,7 @@ static VOID Close(FSP_FILE_SYSTEM *fs, PVOID context)
 	struct mount *m = mount_of(fs);
 	struct file *f = context;
 	bool written = f->d && f->open_write && ! f->d->isdir;
-	char *path = f->dirty ? path_of(m, f) : NULL; /* for a message; the close may free the dentry */
+	char *path = f->dirty ? path_of(m, f) : nullptr; /* for a message; the close may free the dentry */
 	int ret = 0;
 
 	/* Once its data is on the medium the file is no longer open for write in the index. The
@@ -610,7 +610,7 @@ static NTSTATUS Flush(FSP_FILE_SYSTEM *fs, PVOID context, FSP_FSCTL_FILE_INFO *f
 
 	/* Flushing the volume writes everything buffered, then an index, so the tape is consistent */
 	if (! f) {
-		ret = ltfs_fsops_flush(NULL, false, m->vol);
+		ret = ltfs_fsops_flush(nullptr, false, m->vol);
 		if (ret == 0)
 			ret = ltfs_sync_index(SYNC_EXPLICIT, true, m->vol);
 		return errormap_ntstatus(ret);
@@ -770,7 +770,7 @@ static bool add_dir_entry(struct dir_fill *fill, const char *name, const struct 
 static int fill_dir_entry(void *priv, const char *name, const struct dentry_attr *attr)
 {
 	struct dir_fill *fill = priv;
-	char *path = NULL;
+	char *path = nullptr;
 	bool link_to_dir = false;
 
 	if (attr->isslink && ltfs_asprintf(&path, "%s/%s", strcmp(fill->path, "/") ?
@@ -786,13 +786,13 @@ static NTSTATUS ReadDirectory(FSP_FILE_SYSTEM *fs, PVOID context, [[maybe_unused
 {
 	struct mount *m = mount_of(fs);
 	struct file *f = context;
-	struct dir_fill fill = { m, f, NULL, STATUS_SUCCESS };
+	struct dir_fill fill = { m, f, nullptr, STATUS_SUCCESS };
 	struct dentry_attr attr;
-	char *path = NULL, *parent, *slash;
+	char *path = nullptr, *parent, *slash;
 	ltfs_file_id id;
 	int ret;
 
-	if (FspFileSystemAcquireDirectoryBuffer(&f->dir_buffer, marker == NULL, &fill.status)) {
+	if (FspFileSystemAcquireDirectoryBuffer(&f->dir_buffer, marker == nullptr, &fill.status)) {
 		fill.path = path = path_of(m, f);
 		if (! path)
 			fill.status = STATUS_FILE_DELETED;
@@ -880,7 +880,7 @@ static NTSTATUS SetReparsePoint(FSP_FILE_SYSTEM *fs, PVOID context, [[maybe_unus
 
 	/* Replace the node, then point this handle at the link */
 	ltfs_fsops_close(f->d, false, f->open_write, true, m->vol);
-	f->d = NULL;
+	f->d = nullptr;
 	ret = ltfs_fsops_unlink(path, &id, m->vol);
 	status = ret < 0 ? errormap_ntstatus(ret) : create_symlink(m, path, target);
 	free(target);
@@ -984,7 +984,7 @@ static NTSTATUS make_security(struct mount *m)
 	HANDLE token;
 	BYTE buf[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
 	DWORD n;
-	LPWSTR sid = NULL;
+	LPWSTR sid = nullptr;
 	wchar_t sddl[256];
 	BOOL ok;
 
@@ -1008,7 +1008,7 @@ NTSTATUS fs_create(struct mount *m)
 	FSP_FSCTL_VOLUME_PARAMS params = { 0 };
 	const char *uuid = m->vol->label->vol_uuid;
 	wchar_t mountpoint[MAX_PATH];
-	PWSTR point = NULL;
+	PWSTR point = nullptr;
 	NTSTATUS status;
 	uint32_t blocksize = m->vol->label->blocksize;
 
@@ -1023,7 +1023,7 @@ NTSTATUS fs_create(struct mount *m)
 	params.MaxComponentLength = LTFS_FILENAME_MAX;
 	params.VolumeCreationTime = to_filetime(&m->vol->label->format_time);
 	/* The volume serial: the first 8 hex digits of the LTFS volume UUID */
-	params.VolumeSerialNumber = strtoul(uuid, NULL, 16);
+	params.VolumeSerialNumber = strtoul(uuid, nullptr, 16);
 	params.FileInfoTimeout = 1000;
 	params.VolumeInfoTimeoutValid = 1;
 	params.VolumeInfoTimeout = 1000;
@@ -1078,10 +1078,10 @@ void fs_delete(struct mount *m)
 	if (m->fs) {
 		FspFileSystemStopDispatcher(m->fs);
 		FspFileSystemDelete(m->fs);
-		m->fs = NULL;
+		m->fs = nullptr;
 	}
 	if (m->security) {
 		LocalFree(m->security);
-		m->security = NULL;
+		m->security = nullptr;
 	}
 }

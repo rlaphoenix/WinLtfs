@@ -69,7 +69,6 @@ extern "C" {
 #endif
 
 #include <stdlib.h>
-#include <stdbool.h>
 #include <wchar.h>
 
 LTFS_API int pathname_format(const char *name, char **new_name, bool validate, bool allow_slash);

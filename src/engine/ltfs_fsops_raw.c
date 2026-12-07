@@ -304,7 +304,7 @@ int _ltfs_fsraw_add_extent_unlocked(struct dentry *d, struct extent_info *ext, b
 					TAILQ_REMOVE(&d->extentlist, entry, list);
 					realsize_new -= entry->bytecount;
 					free(entry);
-					entry = NULL;
+					entry = nullptr;
 				} else {
 					/* Truncate entry from its beginning */
 					fileoffset_diff = ext_fileoffset_end - entry->fileoffset;
@@ -497,7 +497,7 @@ start:
 static int _ltfs_fsraw_read_block(const struct tape_offset *pos, bool partial,
 	struct ltfs_volume *vol, struct ltfs_read_cache **out)
 {
-	struct ltfs_read_cache *c, *victim = NULL;
+	struct ltfs_read_cache *c, *victim = nullptr;
 	struct tc_position curpos, seekpos;
 	ptrdiff_t nread;
 	int i, ret;
@@ -561,7 +561,7 @@ ptrdiff_t ltfs_fsraw_read(struct dentry *d, char *buf, size_t count, int64_t off
 	size_t read_count;
 	struct extent_info *entry;
 	struct tape_offset blockpos;
-	struct ltfs_read_cache *block = NULL;
+	struct ltfs_read_cache *block = nullptr;
 	uint64_t firstbyte, lastbyte, blockbytes;
 	uint64_t entry_fileoffset_end;
 	unsigned long blocksize;
@@ -746,12 +746,12 @@ struct dentry *ltfs_fsraw_get_dentry(struct dentry *d, struct ltfs_volume *vol)
 {
 	int ret;
 
-	CHECK_ARG_NULL(d, NULL);
-	CHECK_ARG_NULL(vol, NULL);
+	CHECK_ARG_NULL(d, nullptr);
+	CHECK_ARG_NULL(vol, nullptr);
 
 	ret = ltfs_get_volume_lock(false, vol);
 	if (ret < 0)
-		return NULL;
+		return nullptr;
 	acquirewrite_mrsw(&d->meta_lock);
 	d->numhandles++;
 	releasewrite_mrsw(&d->meta_lock);

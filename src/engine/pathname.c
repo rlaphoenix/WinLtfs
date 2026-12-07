@@ -96,7 +96,7 @@ static int _pathname_normalize_wide(NORM_FORM form, const wchar_t *src, wchar_t 
 	}
 
 	/* The first call only estimates the length; retry with what Windows asks for */
-	len = NormalizeString(form, src, -1, NULL, 0);
+	len = NormalizeString(form, src, -1, nullptr, 0);
 	while (len > 0) {
 		*dest = malloc(len * sizeof(wchar_t));
 		if (! *dest)
@@ -105,7 +105,7 @@ static int _pathname_normalize_wide(NORM_FORM form, const wchar_t *src, wchar_t 
 		if (len > 0)
 			return 0;
 		free(*dest);
-		*dest = NULL;
+		*dest = nullptr;
 		if (GetLastError() != ERROR_INSUFFICIENT_BUFFER)
 			break;
 		len = -len;
@@ -117,7 +117,7 @@ static int _pathname_normalize_wide(NORM_FORM form, const wchar_t *src, wchar_t 
 /* Upper-case a wide string with the casing rules Windows file systems use. */
 static int _pathname_foldcase_wide(const wchar_t *src, wchar_t **dest)
 {
-	int len = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, src, -1, NULL, 0, NULL, NULL, 0);
+	int len = LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, src, -1, nullptr, 0, nullptr, nullptr, 0);
 
 	if (len <= 0) {
 		ltfsmsg(LTFS_ERR, "11236E", GetLastError());
@@ -126,7 +126,7 @@ static int _pathname_foldcase_wide(const wchar_t *src, wchar_t **dest)
 	*dest = malloc(len * sizeof(wchar_t));
 	if (! *dest)
 		return -LTFS_NO_MEMORY;
-	LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, src, -1, *dest, len, NULL, NULL, 0);
+	LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_UPPERCASE, src, -1, *dest, len, nullptr, nullptr, 0);
 	return 0;
 }
 
@@ -231,7 +231,7 @@ int pathname_format(const char *name, char **new_name, bool validate, bool allow
 		ret = _pathname_validate(*new_name, allow_slash);
 	if (ret < 0) {
 		free(*new_name);
-		*new_name = NULL;
+		*new_name = nullptr;
 	}
 	return ret;
 }

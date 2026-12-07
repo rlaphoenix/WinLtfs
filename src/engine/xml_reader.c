@@ -267,7 +267,7 @@ int xml_parse_filename(char **out_val, const char *value, int percentencoded)
 	else if (pathname_validate_file(*out_val, percentencoded) < 0) {
 		ltfsmsg(LTFS_ERR, "17031E", "file / dir name", value);
 		free(*out_val);
-		*out_val = NULL;
+		*out_val = nullptr;
 		return -1;
 	}
 
@@ -297,7 +297,7 @@ int xml_parse_xattrname(char **out_val, const char *value, int percentencoded)
     else if (pathname_validate_xattr_name(*out_val, percentencoded) < 0) {
         ltfsmsg(LTFS_ERR, "17031E", "xattr name", value);
         free(*out_val);
-        *out_val = NULL;
+        *out_val = nullptr;
         return -1;
     }
 

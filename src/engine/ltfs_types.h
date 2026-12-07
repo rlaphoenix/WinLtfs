@@ -54,8 +54,8 @@
 typedef uint32_t tape_partition_t;
 typedef uint64_t tape_block_t;
 
-/* Volume lock state kept in cartridge memory (SNIA LTFS 2.4) */
-typedef enum {
+/* Volume lock state kept in cartridge memory (SNIA LTFS 2.4), one byte there */
+typedef enum : uint8_t {
 	UNLOCKED_MAM    = 0x00,
 	LOCKED_MAM      = 0x01,
 	PWE_MAM         = 0x02,

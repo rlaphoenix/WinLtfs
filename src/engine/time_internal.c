@@ -92,7 +92,7 @@ const char *get_local_timezone(void)
 	DYNAMIC_TIME_ZONE_INFORMATION tz;
 
 	if (GetDynamicTimeZoneInformation(&tz) == TIME_ZONE_ID_INVALID ||
-		!WideCharToMultiByte(CP_UTF8, 0, tz.StandardName, -1, name, sizeof(name), NULL, NULL))
+		!WideCharToMultiByte(CP_UTF8, 0, tz.StandardName, -1, name, sizeof(name), nullptr, nullptr))
 		return "unknown";
 	return name;
 }

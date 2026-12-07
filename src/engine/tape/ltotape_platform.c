@@ -133,7 +133,7 @@ int ltotape_get_device_list(struct tc_drive_info *buf, int count)
       memset(info, 0, sizeof(*info));
       snprintf(info->name, sizeof(info->name), "TAPE%d", i);
       swprintf(path, ARRAYSIZE(path), L"\\\\.\\%s", name);
-      h = CreateFileW(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+      h = CreateFileW(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
       if (h != INVALID_HANDLE_VALUE) {
         STORAGE_PROPERTY_QUERY query = { .PropertyId = StorageDeviceProperty, .QueryType = PropertyStandardQuery };
         union {
@@ -142,7 +142,7 @@ int ltotape_get_device_list(struct tc_drive_info *buf, int count)
         } desc = { 0 };
         DWORD len = 0;
 
-        if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query), &desc, sizeof(desc), &len, NULL)) {
+        if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query), &desc, sizeof(desc), &len, nullptr)) {
           ltotape_descriptor_string(info->vendor, sizeof(info->vendor), desc.raw, len, desc.d.VendorIdOffset);
           ltotape_descriptor_string(info->model, sizeof(info->model), desc.raw, len, desc.d.ProductIdOffset);
           ltotape_descriptor_string(info->revision, sizeof(info->revision), desc.raw, len, desc.d.ProductRevisionOffset);
@@ -170,9 +170,9 @@ char *ltotape_printbytes (unsigned char *data, int num_bytes)
   char* pStr;
 
   pStr = (char*) calloc (num_bytes*4, sizeof(char));
-  if (pStr == (char*)NULL) {
+  if (pStr == (char*)nullptr) {
      ltfsmsg(LTFS_ERR, "10001E", "ltotape_printbytes: temp string data");
-     return (NULL);
+     return (nullptr);
 
   } else {
      for (i = 0, len = 0; i < num_bytes; i++, len += 3) {
@@ -249,11 +249,11 @@ int ltotape_scsiexec (ltotape_scsi_io_type *scsi_io)
  *  breaks the adapter's AlignmentMask, and callers pass small stack arrays with
  *  no particular alignment, so give those an aligned copy:
  */
-  PVOID aligned_buf = NULL;
-  if (scsi_io->data_length > 0 && scsi_io->data != NULL) {
+  PVOID aligned_buf = nullptr;
+  if (scsi_io->data_length > 0 && scsi_io->data != nullptr) {
     if (((uintptr_t)scsi_io->data & scsi_io->align_mask) != 0) {
       aligned_buf = _aligned_malloc(scsi_io->data_length, scsi_io->align_mask + 1);
-      if (aligned_buf == NULL) {
+      if (aligned_buf == nullptr) {
         ltfsmsg(LTFS_ERR, "10001E", "ltotape_scsiexec: aligned data buffer");
         scsi_io->actual_data_length = 0;
         return (-1);
@@ -288,14 +288,14 @@ int ltotape_scsiexec (ltotape_scsi_io_type *scsi_io)
                            &sptio,
                            sizeof(SPTTfrType),
                            &tfrlen,
-                           NULL);
+                           nullptr);
 
-  if (aligned_buf != NULL) {
+  if (aligned_buf != nullptr) {
     if (status != 0 && scsi_io->data_direction == HOST_READ && sptio.spt.DataTransferLength > 0) {
       memcpy(scsi_io->data, aligned_buf, sptio.spt.DataTransferLength);
     }
     _aligned_free(aligned_buf);
-    aligned_buf = NULL;
+    aligned_buf = nullptr;
   }
   if (status == 0) {    
     syserr = GetLastError();
@@ -426,32 +426,32 @@ int ltotape_open(const char *devname, void **handle)
 	HANDLE					tape_handle;
 	wchar_t					tapedevice[64];
 	struct tc_inq			inq_data;
-	ltotape_scsi_io_type	*device = NULL;
+	ltotape_scsi_io_type	*device = nullptr;
 
 	CHECK_ARG_NULL(handle, -LTFS_NULL_ARG);
-	*handle = NULL;
+	*handle = nullptr;
 
 	device = (ltotape_scsi_io_type *) calloc(1, sizeof(ltotape_scsi_io_type));
-	if (device == (ltotape_scsi_io_type *) NULL) {
+	if (device == (ltotape_scsi_io_type *) nullptr) {
 		ltfsmsg(LTFS_ERR, "10001E", "ltotape_open: device private data");
 		return -EDEV_NO_MEMORY;
 	}
-	device->fd = NULL;
+	device->fd = nullptr;
 
 	/* \\.\TAPEn, opened shared; exclusivity comes from FSCTL_LOCK_VOLUME below */
 	swprintf(tapedevice, ARRAYSIZE(tapedevice), L"\\\\.\\%hs", devname);
 	tape_handle = CreateFileW(tapedevice,
 			GENERIC_READ | GENERIC_WRITE,
 			FILE_SHARE_READ | FILE_SHARE_WRITE,
-			NULL,
+			nullptr,
 			OPEN_EXISTING,
 			0,
-			NULL);
+			nullptr);
 
 	if (tape_handle == INVALID_HANDLE_VALUE) {
 		ltfsmsg(LTFS_ERR, "20029E");
-		free(device); device = NULL;
-		*handle = NULL;
+		free(device); device = nullptr;
+		*handle = nullptr;
 		return -EDEV_DEVICE_UNOPENABLE;
 	}
 	device->fd = (void *) tape_handle;
@@ -459,16 +459,16 @@ int ltotape_open(const char *devname, void **handle)
 	/* Lock the volume */
 	if (! DeviceIoControl(tape_handle,
 			FSCTL_LOCK_VOLUME,
-			NULL,
+			nullptr,
 			0,
-			NULL,
+			nullptr,
 			0,
 			&returned,
-			NULL)) {
+			nullptr)) {
 		ltfsmsg(LTFS_ERR, "20030E", GetLastError());
-		free(device); device = NULL;
+		free(device); device = nullptr;
 		CloseHandle(tape_handle);
-		*handle = NULL;
+		*handle = nullptr;
 		return -EDEV_DEVICE_BUSY;
 	}
 
@@ -477,7 +477,7 @@ int ltotape_open(const char *devname, void **handle)
 	STORAGE_PROPERTY_QUERY query = { .PropertyId = StorageAdapterProperty, .QueryType = PropertyStandardQuery };
 	STORAGE_ADAPTER_DESCRIPTOR adapter = { 0 };
 	device->align_mask = DeviceIoControl(tape_handle, IOCTL_STORAGE_QUERY_PROPERTY,
-			&query, sizeof(query), &adapter, sizeof(adapter), &returned, NULL)
+			&query, sizeof(query), &adapter, sizeof(adapter), &returned, nullptr)
 			? adapter.AlignmentMask : 15;
 
 	/* Default timeout, should be overwritten by each backend function: */
@@ -487,15 +487,15 @@ int ltotape_open(const char *devname, void **handle)
 	device->eweomstate = before_eweom;
 
 	/* Default logfile directory - initially NULL; will get set if/when we parse the options. */
-	device->logdir = NULL;
+	device->logdir = nullptr;
 
 	/* Find out what we're dealing with: */
 	ret = ltotape_inquiry(device, &inq_data);
 	if (ret) {
 		ltfsmsg(LTFS_ERR, "20083E", ret);
-		free(device); device = NULL;
+		free(device); device = nullptr;
 		CloseHandle(tape_handle);
-		*handle = NULL;
+		*handle = nullptr;
 		return ret;
 	} else {
 		device->family = drivefamily_unknown;
@@ -533,9 +533,9 @@ int ltotape_open(const char *devname, void **handle)
 
 		if (device->family == drivefamily_unknown) {
 			ltfsmsg(LTFS_ERR, "20085E", inq_data.pid);
-			free(device); device = NULL;
+			free(device); device = nullptr;
 			CloseHandle(tape_handle);
-			*handle = NULL;
+			*handle = nullptr;
 			return -EDEV_DEVICE_UNSUPPORTABLE;
 		}
 	}
@@ -553,15 +553,15 @@ int ltotape_open(const char *devname, void **handle)
 		ret = ltotape_modesense(device, TC_MP_MEDIUM_PARTITION,
 				TC_MP_PC_CHANGEABLE, 0, modepage, sizeof(modepage));
 		if (ret < 0) {
-			free(device); device = NULL;
+			free(device); device = nullptr;
 			CloseHandle(tape_handle);
-			*handle = NULL;
+			*handle = nullptr;
 			return ret;
 		} else if ((modepage[PARTTYPES_OFFSET] & PARTTYPES_MASK) != PARTTYPES_MASK) {
 			ltfsmsg(LTFS_ERR, "20014E", inq_data.revision);
-			free(device); device = NULL;
+			free(device); device = nullptr;
 			CloseHandle(tape_handle);
-			*handle = NULL;
+			*handle = nullptr;
 			return ret;
 		}
 	}
@@ -597,27 +597,27 @@ int ltotape_close(void *device)
 	struct tc_position		pos;
 	ltotape_scsi_io_type	*sio = (ltotape_scsi_io_type*)device;
 
-	if (device != NULL) {
+	if (device != nullptr) {
 		ltotape_rewind(device, &pos);
 
-		if (sio->fd != NULL) {
+		if (sio->fd != nullptr) {
 			/* Dismount the FSD */
 			if (! DeviceIoControl((HANDLE)sio->fd,
 					FSCTL_DISMOUNT_VOLUME,
-					NULL,
+					nullptr,
 					0,
-					NULL,
+					nullptr,
 					0,
 					&returned,
-					NULL)) {
+					nullptr)) {
 				ltfsmsg(LTFS_ERR, "20023E", "DeviceIoControl", GetLastError());
 			}
 
 			CloseHandle((HANDLE) sio->fd);
-			sio->fd = NULL;
+			sio->fd = nullptr;
 		}
 		free(device);
-		device = NULL;
+		device = nullptr;
 	}
 
 	return status;
@@ -636,7 +636,7 @@ int ltotape_close_raw(void *device)
 	CHECK_ARG_NULL(sio, -EDEV_INVALID_ARG);
 
 	CloseHandle((HANDLE)sio->fd);
-	sio->fd = NULL;
+	sio->fd = nullptr;
 
 	return DEVICE_GOOD;
 }

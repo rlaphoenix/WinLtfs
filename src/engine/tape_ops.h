@@ -65,7 +65,6 @@
 #define __tape_ops_h
 
 #include <stdint.h>
-#include <stdbool.h>
 #include "engine/ltfs_types.h"
 #include "engine/tape/tape_drivers.h"
 

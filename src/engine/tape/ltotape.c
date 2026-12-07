@@ -221,7 +221,7 @@ int ltotape_parse_opts(void *device, void *opt_args)
   sio->logdir = ltotape_get_default_snapshotdir();
 
   /* by default we WILL limit blocksize (see ltotape_get_params) */
-  sio->unlimited_blocksize = ltfs_options_get(opt_args, "nosizelimit") != NULL;
+  sio->unlimited_blocksize = ltfs_options_get(opt_args, "nosizelimit") != nullptr;
 
   logdir = ltfs_options_get(opt_args, "log_directory");
   if (logdir) {
@@ -264,7 +264,7 @@ int ltotape_test_unit_ready (void *device)
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -665,7 +665,7 @@ int ltotape_writefm(void *device, size_t count, struct tc_position *pos, [[maybe
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -708,7 +708,7 @@ int ltotape_rewind(void *device, struct tc_position *pos)
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -782,7 +782,7 @@ int ltotape_locate(void *device, struct tc_position dest, struct tc_position *po
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -895,7 +895,7 @@ int ltotape_space(void *device, size_t count, TC_SPACE_TYPE type, struct tc_posi
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -938,7 +938,7 @@ int ltotape_erase(void *device, struct tc_position *pos, [[maybe_unused]] bool l
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -985,7 +985,7 @@ static int ltotape_loadunload (void *device, bool do_load, bool do_hold)
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -1303,7 +1303,7 @@ int ltotape_format (void *device, TC_FORMAT_TYPE format, const char *vol_name, c
     }
     currentBarcode[TC_MAM_BARCODE_LEN] = '\0';
 
-    if (barcode_name == NULL) { 
+    if (barcode_name == nullptr) { 
       /* no barcode provided by invoker so don't check it, won't be set anyway */
 
     } else if (strncmp (currentBarcode, barcode_name, 6) == 0) {
@@ -1326,7 +1326,7 @@ int ltotape_format (void *device, TC_FORMAT_TYPE format, const char *vol_name, c
   sio->cdb_length = 6;            /* six-byte cdb */
 
   /* Set up the data part: */
-  sio->data = (unsigned char *)NULL;
+  sio->data = (unsigned char *)nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -1626,7 +1626,7 @@ int ltotape_reserve_unit(void *device)
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -1664,7 +1664,7 @@ int ltotape_release_unit(void *device)
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -1702,7 +1702,7 @@ static int ltotape_prevent_allow_medium_removal(void *device, int prevent)
 /*
  * Set up the data part:
  */
-  sio->data = (unsigned char *) NULL;
+  sio->data = (unsigned char *) nullptr;
   sio->data_length = 0;
   sio->data_direction = NO_TRANSFER;
 
@@ -1785,7 +1785,7 @@ static int ltotape_read_mam(void *device, const tape_partition_t part, uint8_t a
     } else if (status < 0 && SENSE_IS_BAD_ATTRIBID(sio->sensedata)) {
         status = -LTFS_NO_XATTR;
     }
-    sio->data = NULL;
+    sio->data = nullptr;
     sio->data_length = 0;
     return status;
 }
@@ -1821,7 +1821,7 @@ int ltotape_read_attribute (void *device, const tape_partition_t part, const uin
  */
    length = (int) size + 4;
    pRawData = (unsigned char*) calloc(1, length);
-   if (pRawData == NULL) {
+   if (pRawData == nullptr) {
       ltfsmsg(LTFS_ERR, "10001E", "ltotape_read_attribute: data buffer");
       return -ENOMEM;
    }
@@ -1889,7 +1889,7 @@ int ltotape_write_attribute (void *device, const tape_partition_t part, const un
 {
   int                   length = 0;
   int                   status = DEVICE_GOOD;
-  unsigned char        *pRawData = NULL;
+  unsigned char        *pRawData = nullptr;
   ltotape_scsi_io_type *sio = (ltotape_scsi_io_type*)device;
 
   ltfsmsg (LTFS_DEBUG, "20059D", "writeattr", (unsigned long long)part);
@@ -1904,7 +1904,7 @@ int ltotape_write_attribute (void *device, const tape_partition_t part, const un
 
   length = (int) size + 4;
   pRawData = (unsigned char*) calloc (1, length);
-  if (pRawData == NULL) {
+  if (pRawData == nullptr) {
     ltfsmsg (LTFS_ERR, "10001E", "ltotape_write_attribute: data buffer");
      return -ENOMEM;
   }
@@ -1998,7 +1998,7 @@ int ltotape_allow_overwrite(void *device, const struct tc_position pos)
     /* 
      * Setup the data part:
      */
-    sio->data = NULL;
+    sio->data = nullptr;
     sio->data_length = 0;
     sio->data_direction = NO_TRANSFER;
 
@@ -2322,24 +2322,24 @@ static int ltotape_set_MAMattribute(void *device, bool del, unsigned int id, con
         switch (id) {
         case LTOATTRIBID_APPLICATION_VENDOR:
                 return ltotape_write_mam(device, id, MAM_ASCII, LTOATTRIB_APPLICATION_VENDOR_LEN,
-                        del ? NULL : LTFS_VENDOR_NAME, strlen(LTFS_VENDOR_NAME));
+                        del ? nullptr : LTFS_VENDOR_NAME, strlen(LTFS_VENDOR_NAME));
         case LTOATTRIBID_APPLICATION_NAME:
                 return ltotape_write_mam(device, id, MAM_ASCII, LTOATTRIB_APPLICATION_NAME_LEN,
-                        del ? NULL : PACKAGE_NAME, strlen(PACKAGE_NAME));
+                        del ? nullptr : PACKAGE_NAME, strlen(PACKAGE_NAME));
         case LTOATTRIBID_APPLICATION_VERSION:
                 memset(ver, ' ', sizeof(ver));
                 ltotape_mam_app_version(ver);
-                return ltotape_write_mam(device, id, MAM_ASCII, sizeof(ver), del ? NULL : ver, sizeof(ver));
+                return ltotape_write_mam(device, id, MAM_ASCII, sizeof(ver), del ? nullptr : ver, sizeof(ver));
         case LTOATTRIBID_APP_FORMAT_VERSION:
                 /* The format label's version, which the index matches at format time */
                 return ltotape_write_mam(device, id, MAM_ASCII, LTOATTRIB_APP_FORMAT_VERSION_LEN,
-                        del ? NULL : LTFS_LABEL_VERSION_STR, strlen(LTFS_LABEL_VERSION_STR));
+                        del ? nullptr : LTFS_LABEL_VERSION_STR, strlen(LTFS_LABEL_VERSION_STR));
         case LTOATTRIBID_USR_MED_TXT_LABEL:
                 /* At most one byte short of the field, so the text stays zero terminated */
                 if (! vol_name)
                         vol_name = "";
                 return ltotape_write_mam(device, id, MAM_TEXT, LTOATTRIBID_USR_MED_TXT_LABEL_LEN,
-                        del ? NULL : vol_name, strnlen(vol_name, LTOATTRIBID_USR_MED_TXT_LABEL_LEN - 1));
+                        del ? nullptr : vol_name, strnlen(vol_name, LTOATTRIBID_USR_MED_TXT_LABEL_LEN - 1));
         case LTOATTRIBID_BARCODE:
                 if (! barcode || ! *barcode)
                         return 0;
@@ -2347,15 +2347,15 @@ static int ltotape_set_MAMattribute(void *device, bool del, unsigned int id, con
                 if (! strcmp(barcode, "      "))
                         del = true;
                 return ltotape_write_mam(device, id, MAM_ASCII, LTOATTRIBID_BARCODE_LEN,
-                        del ? NULL : barcode, strlen(barcode));
+                        del ? nullptr : barcode, strlen(barcode));
         case LTOATTRIBID_VOL_LOCK_STATE:
                 return ltotape_write_mam(device, id, MAM_BINARY, LTOATTRIBID_VOL_LOCK_STATE_LEN,
-                        del ? NULL : &lock, sizeof(lock));
+                        del ? nullptr : &lock, sizeof(lock));
         case LTOATTRIBID_VOL_UUID:
                 if (! uuid || ! *uuid)
                         return 0;
                 return ltotape_write_mam(device, id, MAM_BINARY, LTOATTRIBID_VOL_UUID_LEN,
-                        del ? NULL : uuid, strlen(uuid));
+                        del ? nullptr : uuid, strlen(uuid));
         default:
                 return -EDEV_INVALID_ARG;
         }
@@ -2753,7 +2753,7 @@ int ltotape_get_keyalias(void *device, unsigned char **keyalias)
   size_t                len, offset, n;
   int                   status;
 
-  *keyalias = NULL;
+  *keyalias = nullptr;
   memset(sio->dki, 0, sizeof(sio->dki));
 
   status = _cdb_security(device, CMDsecurity_in, 0x0021, buf, sizeof(buf));
@@ -2803,7 +2803,7 @@ int ltotape_update_mam_attr (void *device, TC_FORMAT_TYPE format, const char *vo
 
         int status = -1;
 
-        status = ltotape_set_MAMattributes(device, format, vol_name, attribute_id, barcode_name, lockbit, NULL);
+        status = ltotape_set_MAMattributes(device, format, vol_name, attribute_id, barcode_name, lockbit, nullptr);
 
         return status;
 }

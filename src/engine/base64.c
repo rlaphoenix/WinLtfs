@@ -156,7 +156,7 @@ char *base64_encode(const unsigned char *data, size_t len)
 	size_t i;
 
 	if (! out)
-		return NULL;
+		return nullptr;
 	for (i = 0; i + 2 < len; i += 3, p += 4) {
 		p[0] = base64_enc[data[i] >> 2];
 		p[1] = base64_enc[((data[i] & 3) << 4) | (data[i + 1] >> 4)];

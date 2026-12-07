@@ -67,7 +67,7 @@ int xml_format_time(struct ltfs_timespec t, char** out)
 	ltfs_time_t sec;
 	int noramized;
 
-	*out = NULL;
+	*out = nullptr;
 	noramized = normalize_ltfs_time(&t);
 	sec = t.tv_sec;
 
@@ -141,6 +141,6 @@ int xml_output_tape_flush(struct xml_output_tape *ctx)
 		ltfsmsg(LTFS_ERR, "17061E", (int)ret);
 
 	free(ctx->buf);
-	ctx->buf = NULL;
+	ctx->buf = nullptr;
 	return (ret < 0) ? -1 : 0;
 }

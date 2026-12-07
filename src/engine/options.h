@@ -15,7 +15,6 @@
 #ifndef __options_h__
 #define __options_h__
 
-#include <stdbool.h>
 
 #include "engine/win_util.h"
 #include <stddef.h>

@@ -152,7 +152,7 @@ int xml_format_time(struct ltfs_timespec t, char** out);
 
 /* standard parser variables */
 #define declare_parser_vars(toptag) \
-	const char *name = NULL, *value [[maybe_unused]] = NULL, *parent_tag = (toptag); \
+	const char *name = nullptr, *value [[maybe_unused]] = nullptr, *parent_tag = (toptag); \
 	int i, type, empty;
 
 #define declare_parser_vars_symlinknode(toptag) \
@@ -171,7 +171,7 @@ int xml_format_time(struct ltfs_timespec t, char** out);
 /* generate required/optional tag tracking arrays for the parser */
 #define declare_tracking_arrays(num_req, num_opt) \
 	const int ntags_req = (num_req); \
-	const int ntags_opt [[maybe_unused]] = (num_opt); \
+	[[maybe_unused]] const int ntags_opt = (num_opt); \
 	bool have_required_tags[(num_req) + 1] = { 0 }; \
 	[[maybe_unused]] bool have_optional_tags[(num_opt) + 1] = { 0 };
 

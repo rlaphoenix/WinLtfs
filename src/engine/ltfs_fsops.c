@@ -168,7 +168,7 @@ int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry
 {
 	int ret;
 	char *path_norm, *filename;
-	struct dentry *d = NULL, *parent = NULL;
+	struct dentry *d = nullptr, *parent = nullptr;
 
 	CHECK_ARG_NULL(path, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(dentry, -LTFS_NULL_ARG);
@@ -226,7 +226,7 @@ int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry
 	}
 
 	/* Allocate and set up the dentry */
-	d = fs_allocate_dentry(NULL, NULL, filename, isdir, readonly, true, vol->index);
+	d = fs_allocate_dentry(nullptr, nullptr, filename, isdir, readonly, true, vol->index);
 	if (! d) {
 		ltfsmsg(LTFS_ERR, "11167E");
 		ret = -LTFS_NO_MEMORY;
@@ -267,7 +267,7 @@ int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry
 	if (isdir)
 		++parent->link_count;
 
-	d->child_list=NULL;
+	d->child_list=nullptr;
 	d->parent->child_list = fs_add_key_to_hash_table(d->parent->child_list, d, &ret);
 	if (ret != 0) {
 		ltfsmsg(LTFS_ERR, "11319E", "ltfs_fsops_create", ret);
@@ -301,9 +301,9 @@ out_free:
 int ltfs_fsops_unlink(const char *path, ltfs_file_id *id, struct ltfs_volume *vol)
 {
 	int ret = 0;
-	char *path_norm = NULL;
-	struct dentry *d = NULL, *parent = NULL;
-	struct name_list *namelist = NULL;
+	char *path_norm = nullptr;
+	struct dentry *d = nullptr, *parent = nullptr;
+	struct name_list *namelist = nullptr;
 
 	CHECK_ARG_NULL(path, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
@@ -385,7 +385,7 @@ int ltfs_fsops_unlink(const char *path, ltfs_file_id *id, struct ltfs_volume *vo
 	id->uid = d->uid;
 	id->ino = d->ino;
 	d->deleted = true;
-	d->parent = NULL;
+	d->parent = nullptr;
 	--d->link_count;
 	if (d->isdir)
 		--parent->link_count;
@@ -417,13 +417,13 @@ out:
 int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct ltfs_volume *vol)
 {
 	int ret = 0;
-	char *from_norm = NULL, *to_norm = NULL;
-	char *from_filename = NULL, *to_filename = NULL;
-	char *to_filename_copy = NULL, *to_filename_copy2 = NULL;
-	struct dentry *fromdir = NULL, *todir = NULL;
-	struct dentry *fromdentry = NULL, *todentry = NULL;
+	char *from_norm = nullptr, *to_norm = nullptr;
+	char *from_filename = nullptr, *to_filename = nullptr;
+	char *to_filename_copy = nullptr, *to_filename_copy2 = nullptr;
+	struct dentry *fromdir = nullptr, *todir = nullptr;
+	struct dentry *fromdentry = nullptr, *todentry = nullptr;
 	struct ltfs_timespec newtime;
-	struct name_list *namelist = NULL;
+	struct name_list *namelist = nullptr;
 
 	CHECK_ARG_NULL(from, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(to, -LTFS_NULL_ARG);
@@ -606,7 +606,7 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
 			--todir->link_count;
 		--todentry->numhandles;
 		--todentry->link_count;
-		todentry->parent = NULL;
+		todentry->parent = nullptr;
 		todentry->deleted = true;
 
 		namelist = fs_find_key_from_hash_table(todir->child_list, todentry->platform_safe_name, &ret);
@@ -623,7 +623,7 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
 		if (! todir->isdir)
 			fs_decrement_file_count(vol->index);
 		fs_release_dentry_unlocked(todentry);
-		todentry = NULL;
+		todentry = nullptr;
 	} else if (todentry) {
 		/* Don't return immediately if todentry == fromdentry, as the name could still change
 		 * if the new name is not identical to the old (i.e. different case on case-insensitive
@@ -799,7 +799,7 @@ int ltfs_fsops_setxattr(const char *path, const char *name, const char *value, s
 {
 	int ret;
 	struct dentry *d;
-	char *new_path = NULL, *new_name = NULL;
+	char *new_path = nullptr, *new_name = nullptr;
 	bool write_lock;
 	bool ignore = false;
 
@@ -868,7 +868,7 @@ int ltfs_fsops_setxattr(const char *path, const char *name, const char *value, s
 	 * before taking locks. */
 start:
 	if (! strcmp(new_name, "ltfs.sync") && ! strcmp(path, "/")) {
-		ret = ltfs_fsops_flush(NULL, false, vol);
+		ret = ltfs_fsops_flush(nullptr, false, vol);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "11325E", ret);
 			goto out_free;
@@ -918,7 +918,7 @@ int ltfs_fsops_getxattr(const char *path, const char *name, char *value, size_t 
 {
 	int ret;
 	struct dentry *d;
-	char *new_path = NULL, *new_name = NULL;
+	char *new_path = nullptr, *new_name = nullptr;
 
 	id->uid = 0;
 	id->ino = 0;
@@ -1044,7 +1044,7 @@ int ltfs_fsops_removexattr(const char *path, const char *name, ltfs_file_id *id,
 {
 	int ret;
 	struct dentry *d;
-	char *new_path = NULL, *new_name = NULL;
+	char *new_path = nullptr, *new_name = nullptr;
 
 	id->uid = 0;
 	id->ino = 0;
@@ -1145,7 +1145,7 @@ int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void 
 		struct dentry *d;
 		char *name;
 		struct dentry_attr attr;
-	} *list = NULL;
+	} *list = nullptr;
 	size_t count = 0, i;
 	int ret = 0;
 
@@ -1407,10 +1407,10 @@ int ltfs_fsops_flush(struct dentry *d, bool closeflag, struct ltfs_volume *vol)
 
 int ltfs_fsops_symlink_path(const char* to, const char* from, ltfs_file_id *id, struct ltfs_volume *vol)
 {
-	struct dentry *d = NULL;
+	struct dentry *d = nullptr;
 	bool use_iosche=false;
 	int ret=0, ret2=0;
-	char *value = NULL;
+	char *value = nullptr;
 	size_t size;
 
 	id->uid = 0;
@@ -1434,7 +1434,7 @@ int ltfs_fsops_symlink_path(const char* to, const char* from, ltfs_file_id *id, 
 	 * its prefix length are stored as Linux/macOS LTFS store them. */
 	if ( vol->mountpoint && to[0] == '/' ) {
 		if ( ltfs_asprintf( &d->target, "%s%s", vol->mountpoint, to ) < 0 )
-			d->target = NULL;
+			d->target = nullptr;
 	} else
 		d->target = _strdup(to);
 	d->isslink = true;
@@ -1458,7 +1458,7 @@ int ltfs_fsops_symlink_path(const char* to, const char* from, ltfs_file_id *id, 
 
 	if (value) {
 		free(value);
-		value = NULL;
+		value = nullptr;
 	}
 
 	ret2 = ltfs_fsops_close(d, true, true, use_iosche, vol);

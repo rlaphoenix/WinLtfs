@@ -270,7 +270,7 @@ void *unified_init(struct ltfs_volume *vol)
 	struct unified_data *priv;
 	size_t pool_size, max_pool_size, cache_size;
 
-	CHECK_ARG_NULL(vol, NULL);
+	CHECK_ARG_NULL(vol, nullptr);
 
 	cache_size = vol->label->blocksize;
 	pool_size = (ltfs_min_cache_size(vol) * 1024LL * 1024LL) / cache_size;
@@ -279,7 +279,7 @@ void *unified_init(struct ltfs_volume *vol)
 	priv = (struct unified_data *) calloc(1, sizeof(struct unified_data));
 	if (! priv) {
 		ltfsmsg(LTFS_ERR, "10001E", "unified_init: scheduler private data");
-		return NULL;
+		return nullptr;
 	}
 
 	/* Initialize cache manager */
@@ -290,7 +290,7 @@ void *unified_init(struct ltfs_volume *vol)
 		/* Cannot initialize scheduler: failed to initialize cache manager */
 		ltfsmsg(LTFS_ERR, "13005E");
 		free(priv);
-		return NULL;
+		return nullptr;
 	}
 
 	/* Initialize mutexes and condition variables. */
@@ -300,7 +300,7 @@ void *unified_init(struct ltfs_volume *vol)
 		ltfsmsg(LTFS_ERR, "13006E", "cache_lock", ret);
 		cache_manager_destroy(priv->pool);
 		free(priv);
-		return NULL;
+		return nullptr;
 	}
 	ret = ltfs_thread_cond_init(&priv->cache_cond);
 	if (ret) {
@@ -309,7 +309,7 @@ void *unified_init(struct ltfs_volume *vol)
 		ltfs_thread_mutex_destroy(&priv->cache_lock);
 		cache_manager_destroy(priv->pool);
 		free(priv);
-		return NULL;
+		return nullptr;
 	}
 	ret = ltfs_thread_mutex_init(&priv->queue_lock);
 	if (ret) {
@@ -319,7 +319,7 @@ void *unified_init(struct ltfs_volume *vol)
 		ltfs_thread_mutex_destroy(&priv->cache_lock);
 		cache_manager_destroy(priv->pool);
 		free(priv);
-		return NULL;
+		return nullptr;
 	}
 	ret = ltfs_thread_cond_init(&priv->queue_cond);
 	if (ret) {
@@ -330,7 +330,7 @@ void *unified_init(struct ltfs_volume *vol)
 		ltfs_thread_mutex_destroy(&priv->cache_lock);
 		cache_manager_destroy(priv->pool);
 		free(priv);
-		return NULL;
+		return nullptr;
 	}
 
 	ret = init_mrsw(&priv->lock);
@@ -342,7 +342,7 @@ void *unified_init(struct ltfs_volume *vol)
 		ltfs_thread_mutex_destroy(&priv->cache_lock);
 		cache_manager_destroy(priv->pool);
 		free(priv);
-		return NULL;
+		return nullptr;
 	}
 
 	TAILQ_INIT(&priv->working_set);
@@ -364,7 +364,7 @@ void *unified_init(struct ltfs_volume *vol)
 		destroy_mrsw(&priv->lock);
 		cache_manager_destroy(priv->pool);
 		free(priv);
-		return NULL;
+		return nullptr;
 	}
 
 	/* Unified I/O scheduler initialized */
@@ -667,7 +667,7 @@ ptrdiff_t unified_write(struct dentry *d, const char *buf, size_t size, int64_t 
 	char *req_cache;
 	size_t original_size = size;
 	size_t copy_offset, copy_count;
-	void *spare_cache = NULL;
+	void *spare_cache = nullptr;
 	int64_t last_offset;
 	int did_merge = 0;
 	bool checked_readonly = false;
@@ -738,7 +738,7 @@ write_start:
 do_append:
 
 	if (TAILQ_EMPTY(&dpr->requests)) {
-		req = NULL;
+		req = nullptr;
 		last_offset = 0;
 	} else {
 		req = TAILQ_LAST(&dpr->requests, req_struct);
@@ -760,7 +760,7 @@ do_append:
 		/* Append new request(s) to the end of the queue */
 		while (size > 0) {
 			ret = _unified_insert_new_request(buf, offset, size, &spare_cache, false,
-				NULL, d, priv);
+				nullptr, d, priv);
 			if (ret < 0)
 				goto out;
 			else if (ret == 0)
@@ -774,7 +774,7 @@ do_append:
 	}
 
 	/* Not a simple append; need to traverse the request list */
-	prev_req = NULL;
+	prev_req = nullptr;
 	TAILQ_FOREACH_SAFE(req, &dpr->requests, list, aux) {
 		/* Skip this request the new write belongs farther down the queue */
 		if ((uint64_t)offset > req->offset + req->count)
@@ -1272,7 +1272,7 @@ void _unified_process_data_queue(enum request_state queue, struct unified_data *
 		ltfs_mutex_lock(&dentry_priv->io_lock);
 		TAILQ_FOREACH_SAFE(req, &dentry_priv->requests, list, req_aux) {
 			if (req->state == REQUEST_IP) {
-				_unified_merge_requests(TAILQ_PREV(req, req_struct, list), req, NULL,
+				_unified_merge_requests(TAILQ_PREV(req, req_struct, list), req, nullptr,
 					dentry_priv, priv);
 
 			} else if (req->state == REQUEST_DP || queue == REQUEST_PARTIAL) {
@@ -1289,7 +1289,7 @@ void _unified_process_data_queue(enum request_state queue, struct unified_data *
 						req->state = REQUEST_IP;
 						_unified_update_queue_membership(true, false, REQUEST_IP,
 							dentry_priv, priv);
-						_unified_merge_requests(TAILQ_PREV(req, req_struct, list), req, NULL,
+						_unified_merge_requests(TAILQ_PREV(req, req_struct, list), req, nullptr,
 							dentry_priv, priv);
 					}
 
@@ -1330,7 +1330,7 @@ void _unified_process_data_queue(enum request_state queue, struct unified_data *
 					ltfs_mutex_lock(&dentry_priv->io_lock);
 					_unified_handle_write_error(ret, req, dentry_priv, priv);
 				} else
-					dentry_priv = NULL;
+					dentry_priv = nullptr;
 				ltfs_mutex_unlock(&dentry->iosched_lock);
 
 				TAILQ_FOREACH_SAFE(req, &local_req_list, list, req_aux) {
@@ -1778,7 +1778,7 @@ ptrdiff_t _unified_insert_new_request(const char *buf, int64_t offset, size_t co
 	else
 		new_req->state = (copy_count == priv->cache_size) ? REQUEST_DP : REQUEST_PARTIAL;
 	new_req->write_cache = *cache;
-	*cache = NULL;
+	*cache = nullptr;
 	if (req)
 		TAILQ_INSERT_BEFORE(req, new_req, list);
 	else
@@ -1977,7 +1977,7 @@ int _unified_flush_unlocked(struct dentry *d, struct unified_data *priv)
 
 	TAILQ_FOREACH_SAFE(req, &dpr->requests, list, aux) {
 		if (req->state == REQUEST_IP)
-			_unified_merge_requests(TAILQ_PREV(req, req_struct, list), req, NULL, dpr, priv);
+			_unified_merge_requests(TAILQ_PREV(req, req_struct, list), req, nullptr, dpr, priv);
 		else {
 			req_cache = cache_manager_get_object_data(req->write_cache);
 			ret = ltfs_fsraw_write(d, req_cache, req->count, req->offset, dp_id, false, priv->vol);
@@ -1988,7 +1988,7 @@ int _unified_flush_unlocked(struct dentry *d, struct unified_data *priv)
 			} else if (dpr->write_ip) {
 				req->state = REQUEST_IP;
 				_unified_update_queue_membership(true, false, REQUEST_IP, dpr, priv);
-				_unified_merge_requests(TAILQ_PREV(req, req_struct, list), req, NULL, dpr, priv);
+				_unified_merge_requests(TAILQ_PREV(req, req_struct, list), req, nullptr, dpr, priv);
 			} else {
 				TAILQ_REMOVE(&dpr->requests, req, list);
 				_unified_free_request(req, priv);
@@ -2074,7 +2074,7 @@ void _unified_free_dentry_priv_conditional(struct dentry *d, uint32_t target_han
 		ltfs_mutex_destroy(&dpr->write_error_lock);
 		ltfs_mutex_destroy(&dpr->io_lock);
 		free(dpr);
-		d->iosched_priv = NULL;
+		d->iosched_priv = nullptr;
 		ltfs_fsraw_put_dentry(d, priv->vol);
 	}
 }
@@ -2108,7 +2108,7 @@ void _unified_free_dentry_priv(struct dentry *d, struct unified_data *priv)
 	ltfs_mutex_destroy(&dpr->write_error_lock);
 	ltfs_mutex_destroy(&dpr->io_lock);
 	free(dpr);
-	d->iosched_priv = NULL;
+	d->iosched_priv = nullptr;
 	ltfs_fsraw_put_dentry(d, priv->vol);
 }
 
@@ -2284,12 +2284,12 @@ struct iosched_ops *unified_get_ops(void)
 {
 	/* Initialize profile related parameters */
 	int ret = 0;
-	ios_profiler = NULL;
+	ios_profiler = nullptr;
 	ret = ltfs_mutex_init(&ios_profiler_lock);
 	if (ret) {
 		/* Cannot initialize mutex */
 		ltfsmsg(LTFS_ERR, "10002E", ret);
-		return NULL;
+		return nullptr;
 	}
 	return &unified_ops;
 }

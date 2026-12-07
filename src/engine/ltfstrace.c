@@ -240,20 +240,20 @@ struct profiler_entry {
 #define PROF_ENTRY_SIZE      (sizeof(struct profiler_entry))
 #define REQ_PROF_ENTRY_SIZE  PROF_ENTRY_SIZE /* Don't record information fields in profler data */
 
-struct trace_header           *trc_header    = NULL;
-struct request_header         *req_header    = NULL;
-struct function_trace_header  *fn_trc_header = NULL;
+struct trace_header           *trc_header    = nullptr;
+struct request_header         *req_header    = nullptr;
+struct function_trace_header  *fn_trc_header = nullptr;
 
-struct request_trace          *req_trace     = NULL;
-struct filesystem_trace_list  *fs_tr_list    = NULL;
-struct admin_trace_list       *admin_tr_list = NULL;
+struct request_trace          *req_trace     = nullptr;
+struct filesystem_trace_list  *fs_tr_list    = nullptr;
+struct admin_trace_list       *admin_tr_list = nullptr;
 TAILQ_HEAD(admin_completed, admin_completed_function_trace);
-struct admin_completed        *acomp         = NULL;
+struct admin_completed        *acomp         = nullptr;
 
 _time_stamp_t                 start_offset;
 struct ltfs_timespec          start;
 struct timer_info             timerinfo;
-char                          *work_dir      = NULL;
+char                          *work_dir      = nullptr;
 bool                          trace_enable   = false;
 
 FILE* ios_profiler;              /**< Profiler file pointer for IO scheduler */
@@ -288,7 +288,7 @@ static void ltfs_request_trace_destroy(void)
 	if (req_trace) {
 		ltfs_thread_mutex_destroy(&req_trace->req_trace_lock);
 		free(req_trace);
-		req_trace = NULL;
+		req_trace = nullptr;
 	}
 }
 
@@ -351,14 +351,14 @@ static void ltfs_function_trace_destroy(void)
 	}
 	if (acomp) {
 		struct admin_completed_function_trace *tailq_item;
-		while ((tailq_item = TAILQ_FIRST(acomp)) != NULL) {
+		while ((tailq_item = TAILQ_FIRST(acomp)) != nullptr) {
 			TAILQ_REMOVE(acomp, tailq_item, list);
 			destroy_mrsw(&tailq_item->trace_lock);
 			free(tailq_item->fn_entry);
 			free(tailq_item);
 		}
 		free(acomp);
-		acomp = NULL;
+		acomp = nullptr;
 	}
 }
 
@@ -400,7 +400,7 @@ int ltfs_request_profiler_stop(void)
 {
 	if (req_trace && req_trace->profiler) {
 		fclose(req_trace->profiler);
-		req_trace->profiler = NULL;
+		req_trace->profiler = nullptr;
 	}
 
 	return 0;
@@ -441,7 +441,7 @@ int iosched_profiler_stop(void)
 {
 	if (ios_profiler) {
 		fclose(ios_profiler);
-		ios_profiler = NULL;
+		ios_profiler = nullptr;
 	}
 
 	return 0;
@@ -482,7 +482,7 @@ int tape_profiler_stop(void)
 {
 	if (bend_profiler) {
 		fclose(bend_profiler);
-		bend_profiler = NULL;
+		bend_profiler = nullptr;
 	}
 
 	return 0;
@@ -570,13 +570,13 @@ void ltfs_trace_destroy(void)
 	ltfs_function_trace_destroy();
 
 	free(trc_header);
-	trc_header    = NULL;
+	trc_header    = nullptr;
 
 	free(req_header);
-	req_header    = NULL;
+	req_header    = nullptr;
 
 	free(fn_trc_header);
-	fn_trc_header = NULL;
+	fn_trc_header = nullptr;
 }
 
 void ltfs_trace_set_work_dir(const char *dir)
@@ -632,14 +632,14 @@ int ltfs_trace_dump(char *fname)
 			return -LTFS_NO_MEMORY;
 		}
 
-		for (fsitem=fs_tr_list; fsitem != NULL; fsitem=fsitem->hh.next) {
+		for (fsitem=fs_tr_list; fsitem != nullptr; fsitem=fsitem->hh.next) {
 			fn_trc_header->req_t_desc[n].type = FILESYSTEM;
 			fn_trc_header->req_t_desc[n].size_of_entry = FS_FN_TRACE_SIZE;
 			acquireread_mrsw(&fsitem->fn_entry->trace_lock);
 			fn_trc_header->req_t_desc[n++].num_of_entry = fsitem->fn_entry->cur_index;
 			releaseread_mrsw(&fsitem->fn_entry->trace_lock);
 		}
-		for (admitem=admin_tr_list; admitem != NULL; admitem=admitem->hh.next) {
+		for (admitem=admin_tr_list; admitem != nullptr; admitem=admitem->hh.next) {
 			fn_trc_header->req_t_desc[n].type = ADMIN;
 			fn_trc_header->req_t_desc[n].size_of_entry = ADMIN_FN_TRACE_SIZE;
 			acquireread_mrsw(&admitem->fn_entry->trace_lock);
@@ -679,15 +679,15 @@ int ltfs_trace_dump(char *fname)
 			fwrite(&fn_trc_header->req_t_desc[i], 1, sizeof(struct function_trace_descriptor), fd);
 		fwrite(&fn_trc_header->crc, 1, sizeof(uint32_t), fd);
 		free(fn_trc_header->req_t_desc);
-		fn_trc_header->req_t_desc = NULL;
+		fn_trc_header->req_t_desc = nullptr;
 
 		/* Write function trace data */
-		for (fsitem=fs_tr_list; fsitem != NULL; fsitem=fsitem->hh.next) {
+		for (fsitem=fs_tr_list; fsitem != nullptr; fsitem=fsitem->hh.next) {
 			acquireread_mrsw(&fsitem->fn_entry->trace_lock);
 			fwrite(fsitem->fn_entry->entries, 1, FS_FN_TRACE_SIZE, fd);
 			releaseread_mrsw(&fsitem->fn_entry->trace_lock);
 		}
-		for (admitem=admin_tr_list; admitem != NULL; admitem=admitem->hh.next) {
+		for (admitem=admin_tr_list; admitem != nullptr; admitem=admitem->hh.next) {
 			acquireread_mrsw(&admitem->fn_entry->trace_lock);
 			fwrite(admitem->fn_entry->entries, 1, ADMIN_FN_TRACE_SIZE, fd);
 			releaseread_mrsw(&admitem->fn_entry->trace_lock);
@@ -709,7 +709,7 @@ int ltfs_trace_dump(char *fname)
 int ltfs_get_trace_status(char **val)
 {
 	int ret = 0;
-	char *trstat = NULL;
+	char *trstat = nullptr;
 
 	ret = ltfs_asprintf(&trstat, "%s", (trace_enable == true) ? "on" : "off" );
 	if (ret < 0) {

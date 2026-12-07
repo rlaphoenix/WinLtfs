@@ -110,7 +110,7 @@ int xattr_do_set(struct dentry *d, const char *name, const char *value, size_t s
 	if (xattr) {
 		if (xattr->value) {
 			free(xattr->value);
-			xattr->value = NULL;
+			xattr->value = nullptr;
 		}
 	} else {
 		xattr = (struct xattr_info *) calloc(1, sizeof(struct xattr_info));
@@ -264,7 +264,7 @@ out_unlock:
 int xattr_get(struct dentry *d, const char *name, char *value, size_t size,
 	struct ltfs_volume *vol)
 {
-	struct xattr_info *xattr = NULL;
+	struct xattr_info *xattr = nullptr;
 	int ret;
 
 	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
@@ -502,7 +502,7 @@ int xattr_set_mountpoint_length(struct dentry *d, const char* value, size_t size
 	return 0;
 #else
 	int ret=0;
-	struct xattr_info *xattr = NULL;
+	struct xattr_info *xattr = nullptr;
 
 	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(value, -LTFS_NULL_ARG);
@@ -535,7 +535,7 @@ int _xattr_seek(struct xattr_info **out, struct dentry *d, const char *name)
 {
 	struct xattr_info *entry;
 
-	*out = NULL;
+	*out = nullptr;
 	TAILQ_FOREACH(entry, &d->xattrlist, list) {
 		if (! strcmp(entry->key, name)) {
 			*out = entry;
@@ -739,7 +739,7 @@ int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char 
 	unsigned int bitfield = 0x00;
 	int ret = -LTFS_NO_XATTR;
 	char tempval[1024] = {0};
-	char *val = NULL;
+	char *val = nullptr;
 	struct index_criteria *ic = &vol->index->index_criteria;
 	cartridge_health_info h = {
 		.mounts           = UNSUPPORTED_CARTRIDGE_HEALTH,
@@ -873,21 +873,21 @@ int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char 
 		ret = ltfs_asprintf(&val, "%d", ltfs_log_level);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", name);
-			val = NULL;
+			val = nullptr;
 			ret = -LTFS_NO_MEMORY;
 		}
 	} else if (! strcmp(name, "ltfs.vendor.IBM.syslogLevel")) {
 		ret = ltfs_asprintf(&val, "%d", ltfs_syslog_level);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", name);
-			val = NULL;
+			val = nullptr;
 			ret = -LTFS_NO_MEMORY;
 		}
 	} else if (! strcmp(name, "ltfs.vendor.IBM.profiler")) {
 		ret = ltfs_trace_get_offset(&val);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", name);
-			val = NULL;
+			val = nullptr;
 			ret = -LTFS_NO_MEMORY;
 		}
 	}
@@ -989,12 +989,12 @@ int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char 
 		} else if (! strcmp(name, "ltfs.mediaStorageAlert")) {
 			ret = ltfs_get_tape_alert_unlocked(&tape_alert, vol);
 			if (ret < 0)
-				val = NULL;
+				val = nullptr;
 			else {
 				ret = ltfs_asprintf(&val, "0x%016"PRIx64, tape_alert);
 				if (ret < 0) {
 					ltfsmsg(LTFS_ERR, "10001E", name);
-					val = NULL;
+					val = nullptr;
 					ret = -LTFS_NO_MEMORY;
 				}
 			}
@@ -1031,14 +1031,14 @@ int _xattr_get_virtual(struct dentry *d, char *buf, size_t buf_size, const char 
 		} else if (! strcmp(name, "ltfs.vendor.IBM.totalBlocks")) {
 			ret = ltfs_get_append_position(&append_pos, vol);
 			if (ret < 0)
-				val = NULL;
+				val = nullptr;
 			else
 				ret = _xattr_get_u64(append_pos, &val, name);
 		} else if (! strcmp(name, "ltfs.vendor.IBM.cartridgeMountNode")) {
 			ret = ltfs_asprintf(&val, "localhost");
 			if (ret < 0) {
 				ltfsmsg(LTFS_ERR, "10001E", name);
-				val = NULL;
+				val = nullptr;
 				ret = -LTFS_NO_MEMORY;
 			}
 		} else if (! strncmp(name, "ltfs.vendor", strlen("ltfs.vendor"))) {
@@ -1104,7 +1104,7 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 			/* Clear the current comment field */
 			if (vol->index->commit_message) {
 				free(vol->index->commit_message);
-				vol->index->commit_message = NULL;
+				vol->index->commit_message = nullptr;
 			}
 		} else {
 			value_null_terminated = malloc(size + 1);
@@ -1135,14 +1135,14 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 
 	} else if ((! strcmp(name, "ltfs.volumeName")
 			|| ! strcmp(name, "ltfs.mamVolumeName")) && d == vol->index->root) {
-		char *value_null_terminated, *new_value = NULL;
+		char *value_null_terminated, *new_value = nullptr;
 
 		ltfs_mutex_lock(&vol->index->dirty_lock);
 		if (! value || ! size) {
 			/* Clear the current volume name field */
 			if (vol->index->volume_name) {
 				free(vol->index->volume_name);
-				vol->index->volume_name = NULL;
+				vol->index->volume_name = nullptr;
 			}
 		} else {
 			if (size > MAX_VOLUME_NAME_SIZE)
@@ -1179,14 +1179,14 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 			ltfsmsg(LTFS_ERR, "12010E", __FUNCTION__);
 			return ret;
 		}
-		ret = tape_update_mam_attributes(vol->device, new_value, TC_MAM_USR_MED_TXT_LABEL, NULL, NOLOCK_MAM);
+		ret = tape_update_mam_attributes(vol->device, new_value, TC_MAM_USR_MED_TXT_LABEL, nullptr, NOLOCK_MAM);
 		if (! ret) {
 			ret = tape_get_MAMattributes(vol->device, TC_MAM_USR_MED_TXT_LABEL,
 			            ltfs_part_id2num(vol->label->partid_ip, vol), &vol->mam_attr);
 		}
 		tape_device_unlock(vol->device);
 	} else if (! strcmp(name, "ltfs.mamBarcode") && d == vol->index->root) {
-		char *value_null_terminated = NULL, *new_value = NULL;
+		char *value_null_terminated = nullptr, *new_value = nullptr;
 
 		if (value && size) {
 			value_null_terminated = malloc(size + 1);
@@ -1226,7 +1226,7 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 			return ret;
 		}
 		/* Update the CM Barcode Name attribute */
-		ret = tape_update_mam_attributes(vol->device, NULL, TC_MAM_BARCODE,
+		ret = tape_update_mam_attributes(vol->device, nullptr, TC_MAM_BARCODE,
 				(const char*) new_value, NOLOCK_MAM);
 		if (! ret) {
 			ret = tape_get_MAMattributes(vol->device,TC_MAM_BARCODE,
@@ -1235,7 +1235,7 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 		tape_device_unlock(vol->device);
 	} else if (! strcmp(name, "ltfs.volumeLockState") && d == vol->index->root) {
 
-		char *value_null_terminated = NULL, *new_value = NULL;
+		char *value_null_terminated = nullptr, *new_value = nullptr;
 
 		/* Find out if the attribute can be set and the set in the MAM*/
 		ltfs_mutex_lock(&vol->lockbits.lock_bitfield);
@@ -1266,9 +1266,9 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 						return ret;
 					}
 					ret = tape_update_mam_attributes(vol->device,
-													 NULL,
+													 nullptr,
 													 TC_MAM_VOL_LOCK_STATE,
-													 NULL,
+													 nullptr,
 													 UNLOCKED_MAM);
 					if (ret == 0) {
 						ret = tape_get_MAMattributes(vol->device,
@@ -1293,9 +1293,9 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 						return ret;
 					}
 					ret = tape_update_mam_attributes(vol->device,
-													 NULL,
+													 nullptr,
 													 TC_MAM_VOL_LOCK_STATE,
-													 NULL,
+													 nullptr,
 													 LOCKED_MAM);
 					if (ret == 0) {
 						ret = tape_get_MAMattributes(vol->device,
@@ -1320,9 +1320,9 @@ int _xattr_set_virtual(struct dentry *d, const char *name, const char *value,
 						return ret;
 					}
 					ret = tape_update_mam_attributes(vol->device,
-													 NULL,
+													 nullptr,
 													 TC_MAM_VOL_LOCK_STATE,
-													 NULL,
+													 nullptr,
 													 PERMLOCKED_MAM);
 					if (ret == 0) {
 						ret = tape_get_MAMattributes(vol->device,
@@ -1457,7 +1457,7 @@ int _xattr_remove_virtual(struct dentry *d, const char *name, struct ltfs_volume
 		ltfs_mutex_lock(&vol->index->dirty_lock);
 		if (vol->index->commit_message) {
 			free(vol->index->commit_message);
-			vol->index->commit_message = NULL;
+			vol->index->commit_message = nullptr;
 			ltfs_set_index_dirty(false, false, vol->index);
 		}
 		ltfs_mutex_unlock(&vol->index->dirty_lock);
@@ -1465,11 +1465,11 @@ int _xattr_remove_virtual(struct dentry *d, const char *name, struct ltfs_volume
 		ltfs_mutex_lock(&vol->index->dirty_lock);
 		if (vol->index->volume_name) {
 			free(vol->index->volume_name);
-			vol->index->volume_name = NULL;
+			vol->index->volume_name = nullptr;
 			ltfs_set_index_dirty(false, false, vol->index);
 		}
 /* Since the volume name is removed the mam volume name will be updated to NULL */
-		ret = tape_update_mam_attributes(vol->device, NULL, 0, NULL, NOLOCK_MAM);
+		ret = tape_update_mam_attributes(vol->device, nullptr, 0, nullptr, NOLOCK_MAM);
 		tape_get_MAMattributes(vol->device, TC_MAM_USR_MED_TXT_LABEL,
 					            ltfs_part_id2num(vol->label->partid_ip, vol), &vol->mam_attr);
 		ltfs_mutex_unlock(&vol->index->dirty_lock);
@@ -1487,11 +1487,11 @@ int _xattr_get_cartridge_health(cartridge_health_info *h, int64_t *val, char **o
 		ret = ltfs_asprintf(outval, "%"PRId64, *val);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", msg);
-			*outval = NULL;
+			*outval = nullptr;
 			return -LTFS_NO_MEMORY;
 		}
 	} else
-		*outval = NULL;
+		*outval = nullptr;
 	return ret;
 }
 
@@ -1503,18 +1503,18 @@ int _xattr_get_cartridge_health_u64(cartridge_health_info *h, uint64_t *val, cha
 		ret = ltfs_asprintf(outval, "%"PRIu64, *val);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", msg);
-			*outval = NULL;
+			*outval = nullptr;
 			ret = -LTFS_NO_MEMORY;
 		}
 	} else if (ret == 0) {
 		ret = ltfs_asprintf(outval, "%"PRId64, (int64_t)UNSUPPORTED_CARTRIDGE_HEALTH);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", msg);
-			*outval = NULL;
+			*outval = nullptr;
 			ret = -LTFS_NO_MEMORY;
 		}
 	} else
-		*outval = NULL;
+		*outval = nullptr;
 	return ret;
 }
 
@@ -1527,11 +1527,11 @@ int _xattr_get_cartridge_capacity(struct device_capacity *cap, uint64_t *val, ch
 		ret = ltfs_asprintf(outval, "%" PRIu64, (uint64_t)((*val) * scale));
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "10001E", msg);
-			*outval = NULL;
+			*outval = nullptr;
 			return -LTFS_NO_MEMORY;
 		}
 	} else
-		*outval = NULL;
+		*outval = nullptr;
 	return ret;
 }
 
@@ -1575,7 +1575,7 @@ int _xattr_get_u64(uint64_t val, char **outval, const char *msg)
 	int ret = ltfs_asprintf(outval, "%"PRIu64, val);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "10001E", msg);
-		*outval = NULL;
+		*outval = nullptr;
 		ret = -LTFS_NO_MEMORY;
 	}
 	return ret;

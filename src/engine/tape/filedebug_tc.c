@@ -53,7 +53,6 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <stdbool.h>
 #include <inttypes.h>
 #include <errno.h>
 #include <string.h>
@@ -145,7 +144,7 @@ static void _filedebug_opt_uint(struct ltfs_options *opts, const char *name, uns
 	const char *v = ltfs_options_get(opts, name);
 
 	if (v && *v)
-		*out = (unsigned int)strtoul(v, NULL, 10);
+		*out = (unsigned int)strtoul(v, nullptr, 10);
 }
 
 int filedebug_parse_opts(void *vstate, void *opt_args)
@@ -180,8 +179,8 @@ static DWORD _fd_attributes(const char *path)
 static HANDLE _fd_open(const char *path, DWORD access, DWORD disposition)
 {
 	wchar_t *w = utf8_to_wide(path);
-	HANDLE h = w ? CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, disposition,
-		FILE_ATTRIBUTE_NORMAL, NULL) : INVALID_HANDLE_VALUE;
+	HANDLE h = w ? CreateFileW(w, access, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, disposition,
+		FILE_ATTRIBUTE_NORMAL, nullptr) : INVALID_HANDLE_VALUE;
 
 	free(w);
 	return h;
@@ -196,7 +195,7 @@ static ptrdiff_t _fd_read_file(const char *path, void *buf, size_t size)
 
 	if (h == INVALID_HANDLE_VALUE)
 		return -1;
-	ok = ReadFile(h, buf, (DWORD)size, &n, NULL);
+	ok = ReadFile(h, buf, (DWORD)size, &n, nullptr);
 	CloseHandle(h);
 	return ok ? (ptrdiff_t)n : -1;
 }
@@ -210,7 +209,7 @@ static int _fd_write_file(const char *path, const void *buf, size_t size)
 
 	if (h == INVALID_HANDLE_VALUE)
 		return -1;
-	ok = size == 0 || (WriteFile(h, buf, (DWORD)size, &n, NULL) && n == size);
+	ok = size == 0 || (WriteFile(h, buf, (DWORD)size, &n, nullptr) && n == size);
 	if (! CloseHandle(h))
 		ok = FALSE;
 	return ok ? 0 : -1;
@@ -239,7 +238,7 @@ int filedebug_open(const char *name, void **handle)
 	ltfsmsg(LTFS_INFO, "12260I", name);
 
 	CHECK_ARG_NULL(handle, -LTFS_NULL_ARG);
-	*handle = NULL;
+	*handle = nullptr;
 
 	state = (struct filedebug_data *)calloc(1,sizeof(struct filedebug_data));
 	if (!state) {
@@ -595,7 +594,7 @@ int filedebug_writefm(void *vstate, size_t count, struct tc_position *pos, [[may
 			return rc;
 		}
 
-		if (_fd_write_file(fname, NULL, 0) < 0) {
+		if (_fd_write_file(fname, nullptr, 0) < 0) {
 			ltfsmsg(LTFS_ERR, "12187E", fname, (int)GetLastError());
 			free(fname);
 			return -EDEV_RW_PERM;
@@ -876,7 +875,7 @@ int filedebug_load(void *vstate, struct tc_position *pos)
 
 		if(state->dirname) {
 			free(state->dirname);
-			state->dirname = NULL;
+			state->dirname = nullptr;
 		}
 
 		ret = ltfs_asprintf(&state->dirname, "%s/%s", state->dirbase, dirlink);
@@ -1150,7 +1149,7 @@ static int filedebug_read_mam(void *vstate, const tape_partition_t part, uint8_t
         return -LTFS_BAD_ARG;
     memset(buf, 0, size);
     if (action == 1) {
-        char *pattern = NULL;
+        char *pattern = nullptr;
         WIN32_FIND_DATAA fd;
         HANDLE find;
         uint64_t present[65536 / 64] = {0};   /* one bit per attribute ID */
@@ -1424,7 +1423,7 @@ int _filedebug_write_eod(struct filedebug_data *state)
 		ltfsmsg(LTFS_ERR, "12217E");
 		return -EDEV_NO_MEMORY;
 	}
-	ret = _fd_write_file(fname, NULL, 0);
+	ret = _fd_write_file(fname, nullptr, 0);
 	free(fname);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "12218E", (int)GetLastError());
@@ -1529,7 +1528,7 @@ char *_filedebug_make_filename(const struct filedebug_data *state,
 	ret = ltfs_asprintf(&fname, "%s/%d_%"PRIu64"_%c", state->dirname, part, pos, type);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 	return fname;
 }
@@ -1546,7 +1545,7 @@ char *_filedebug_make_attrname(const struct filedebug_data *state, int part, int
 	ret = ltfs_asprintf(&fname, "%s/attr_%d_%x", state->dirname, part, id);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 	return fname;
 }
@@ -1784,7 +1783,7 @@ int filedebug_set_key(void *device, const unsigned char *keyalias, const unsigne
 
 	if (keyalias && !key)
 		return -EDEV_INVALID_ARG;
-	state->key_set = keyalias != NULL;
+	state->key_set = keyalias != nullptr;
 	if (keyalias) {
 		memcpy(state->dki, keyalias, DKI_LENGTH);
 		memcpy(state->dk, key, DK_LENGTH);
@@ -1798,7 +1797,7 @@ int filedebug_get_keyalias(void *device, unsigned char **keyalias)
 	char *fname;
 	ptrdiff_t n;
 
-	*keyalias = NULL;
+	*keyalias = nullptr;
 	fname = _filedebug_make_current_filename(state, SUFFIX_KEY);
 	if (!fname)
 		return -EDEV_NO_MEMORY;

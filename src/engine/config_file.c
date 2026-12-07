@@ -98,7 +98,7 @@ const char *config_file_default_path(void)
 	if (! path[0]) {
 		wchar_t wide[MAX_PATH];
 		if (! ExpandEnvironmentStringsW(L"%ProgramData%\\WinLtfs\\ltfs.conf", wide, MAX_PATH) ||
-			! WideCharToMultiByte(CP_UTF8, 0, wide, -1, path, sizeof(path), NULL, NULL))
+			! WideCharToMultiByte(CP_UTF8, 0, wide, -1, path, sizeof(path), nullptr, nullptr))
 			strcpy_s(path, sizeof(path), "C:\\ProgramData\\WinLtfs\\ltfs.conf");
 	}
 	return path;
@@ -157,7 +157,7 @@ static char *_next_word(char **p)
 	char *s = *p + strspn(*p, " \t"), *e;
 
 	if (! *s)
-		return NULL;
+		return nullptr;
 	e = s + strcspn(s, " \t");
 	if (*e)
 		*e++ = '\0';
@@ -170,13 +170,13 @@ static char *_rest(char **p)
 {
 	char *s = *p + strspn(*p, " \t");
 
-	return *s ? s : NULL;
+	return *s ? s : nullptr;
 }
 
 static int _config_file_parse(const char *path, bool ignore_error, struct config_file *config)
 {
 	wchar_t *wpath = utf8_to_wide(path);
-	FILE *f = NULL;
+	FILE *f = nullptr;
 	/* On the heap: includes recurse, and each level needs a whole line */
 	const size_t line_size = 65536;
 	char *line, *p, *directive, *type, *value;
@@ -278,7 +278,7 @@ int config_file_load(const char *path, struct config_file **config)
 	ret = _config_file_parse(path ? path : config_file_default_path(), ! path, *config);
 	if (ret < 0) {
 		config_file_free(*config);
-		*config = NULL;
+		*config = nullptr;
 	}
 	return ret;
 }
@@ -297,7 +297,7 @@ const char *config_file_get_default_plugin(const char *type, struct config_file 
 	struct config_entry *entry;
 	size_t i;
 
-	CHECK_ARG_NULL(type, NULL);
+	CHECK_ARG_NULL(type, nullptr);
 
 	if (config)
 		TAILQ_FOREACH(entry, &config->defaults, list)
@@ -307,7 +307,7 @@ const char *config_file_get_default_plugin(const char *type, struct config_file 
 	for (i = 0; i < ARRAYSIZE(builtin_defaults); ++i)
 		if (! strcmp(builtin_defaults[i][0], type))
 			return builtin_defaults[i][1];
-	return NULL;
+	return nullptr;
 }
 
 char **config_file_get_options(const char *type, struct config_file *config)
@@ -323,7 +323,7 @@ char **config_file_get_options(const char *type, struct config_file *config)
 	list = calloc(count + 1, sizeof(char *));
 	if (! list) {
 		ltfsmsg(LTFS_ERR, "10001E", "config_file_get_options: pointer list");
-		return NULL;
+		return nullptr;
 	}
 
 	TAILQ_FOREACH(entry, &config->options, list) {
@@ -334,7 +334,7 @@ char **config_file_get_options(const char *type, struct config_file *config)
 				while (pos)
 					free(list[--pos]);
 				free(list);
-				return NULL;
+				return nullptr;
 			}
 			++pos;
 		}

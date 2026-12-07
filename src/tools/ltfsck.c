@@ -182,7 +182,7 @@ static const struct ltfs_arg options[] = {
 	{ 'e', "backend",                 true,  'e' },
 	{ 'g', "generation",              true,  'g' },
 	{ 'v', "traverse",                true,  'v' },
-	{ 'o', NULL,                      true,  'o' },
+	{ 'o', nullptr,                      true,  'o' },
 	{ 0,   "kmi-backend",             true,  OPT_KMI_BACKEND },
 	{ 0,   "capture-index",           false, OPT_CAPTURE_INDEX },
 	{ 'r', "rollback",                false, 'r' },
@@ -212,7 +212,7 @@ void show_usage(char *appname, struct config_file *config, bool full)
 {
 	struct libltfs_plugin backend;
 	const char *default_backend;
-	char *devname = NULL;
+	char *devname = nullptr;
 
 	default_backend = config_file_get_default_plugin("driver", config);
 	if (default_backend && plugin_load(&backend, "driver", default_backend) == 0) {
@@ -274,7 +274,7 @@ int main(int argc, char **argv)
 	int ret, log_level, syslog_level, i;
 	size_t cmd_args_len;
 	char *cmd_args;
-	const char *config_file = NULL, *optarg;
+	const char *config_file = nullptr, *optarg;
 	void *message_handle;
 	struct ltfs_options backend_opts = { 0 };
 	struct ltfs_args args;
@@ -295,7 +295,7 @@ int main(int argc, char **argv)
 	}
 
 	/* Register messages with libltfs */
-	ret = ltfsprintf_load_plugin(GetModuleHandleW(NULL), &message_handle);
+	ret = ltfsprintf_load_plugin(GetModuleHandleW(nullptr), &message_handle);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "10012E", ret);
 		return LTFSCK_OPERATIONAL_ERROR;
@@ -461,7 +461,7 @@ int main(int argc, char **argv)
 	}
 	if (opt.kmi_backend_name && strcmp(opt.kmi_backend_name, "none") == 0) {
 		free(opt.kmi_backend_name);
-		opt.kmi_backend_name = NULL;
+		opt.kmi_backend_name = nullptr;
 	}
 
 	/* Set the logging level */
@@ -725,9 +725,9 @@ int ltfsck(struct ltfs_volume *vol, struct other_check_opts *opt, void *args)
 	                                   (vol_lock_state == DP_IP_PWE_MAM) ) ) 
    {
 		ret_mam = tape_update_mam_attributes(vol->device,
-										 NULL,
+										 nullptr,
 										 TC_MAM_VOL_LOCK_STATE,
-										 NULL,
+										 nullptr,
 										 UNLOCKED_MAM);
 		if (ret_mam == 0) {
 			ltfsmsg(LTFS_INFO, "16437I");
@@ -829,7 +829,7 @@ struct index_info* _add_list(struct index_info *new, struct index_info *list)
 			new->next = cur;
 			ret = new;
 		} else {
-			while(cur->next != NULL) {
+			while(cur->next != nullptr) {
 				if(cur->next->generation > new-> generation)
 					break;
 				cur = cur->next;
@@ -869,7 +869,7 @@ void _add_to_file_list(struct file_list *head, char *file_name)
     //CR10960 add file name to linked list
     struct file_list *current = head;
 
-    while (current->next != NULL)
+    while (current->next != nullptr)
     {
         current = current->next;
     }
@@ -880,7 +880,7 @@ void _add_to_file_list(struct file_list *head, char *file_name)
         return;
     }
     current->open_file_name = file_name;
-    current->next->next = NULL;
+    current->next->next = nullptr;
    
 }
 
@@ -889,7 +889,7 @@ void _print_open_for_write_file_names(struct file_list *head)
     //CR10960 print out open for write files from linked list
     struct file_list *current = head;
 
-    while (current->next != NULL)
+    while (current->next != nullptr)
     {
         printf("            %s\n", current->open_file_name);
         current = current->next;
@@ -932,19 +932,19 @@ struct index_info * _make_new_index(struct ltfs_volume *vol)
 	new = calloc(1, sizeof(struct index_info));
 	if (!new) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-		return NULL;
+		return nullptr;
 	} 
 
     new->open_files = calloc(1, sizeof(struct file_list));
     if (! new->open_files) {
         ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
         free(new);
-        return NULL;
+        return nullptr;
     }
-    new->open_files->next = NULL;
+    new->open_files->next = nullptr;
     new->open_files->open_file_name = "BlAnKfIle987654321";
     new->num_of_open_files = 0;
-	new->next = NULL;
+	new->next = nullptr;
 	new->generation     = ltfs_get_index_generation(vol);
 	new->mod_time       = ltfs_get_index_time(vol);
 	new->selfptr        = ltfs_get_index_selfpointer(vol);
@@ -956,17 +956,17 @@ struct index_info * _make_new_index(struct ltfs_volume *vol)
 	ret = ltfs_get_index_creator(&new->creator, vol);
 	if (ret < 0) {
 		destroy_index_array(new);
-		return NULL;
+		return nullptr;
 	}
 	ret = ltfs_get_index_commit_message(&new->commit_message, vol);
 	if (ret < 0) {
 		destroy_index_array(new);
-		return NULL;
+		return nullptr;
 	}
 	ret = ltfs_get_volume_name(&new->volume_name, vol);
 	if (ret < 0) {
 		destroy_index_array(new);
-		return NULL;
+		return nullptr;
 	}
 
 	return new;
@@ -1053,7 +1053,7 @@ void _print_index(struct ltfs_volume *vol, struct index_info *list, struct other
 			if(list->criteria->glob_patterns) {
 				i = 0;
 				while(1) {
-					if(list->criteria->glob_patterns[i] == NULL)
+					if(list->criteria->glob_patterns[i] == nullptr)
 						break;
 					printf("%s ", list->criteria->glob_patterns[i]);
 					i++;
@@ -1096,7 +1096,7 @@ void _print_index(struct ltfs_volume *vol, struct index_info *list, struct other
 		printf("            No commit message\n");
 
 	if (opt->capture_index)
-		ltfs_save_index_to_disk(".", NULL, true, vol);
+		ltfs_save_index_to_disk(".", nullptr, true, vol);
 
 	return;
 }
@@ -1142,7 +1142,7 @@ void _print_index_for_pipe (struct ltfs_volume *vol, struct index_info *list, st
     
     // Then walk the list adding each filename to the output:
     current = list->open_files;
-    while (current->next != NULL) {
+    while (current->next != nullptr) {
         printf(" %s |", current->open_file_name);
         current = current->next;
     }
@@ -1241,7 +1241,7 @@ void print_criteria_info(struct ltfs_volume *vol)
 		if(ic->glob_patterns) {
 			i = 0;
 			while(1) {
-				if(ic->glob_patterns[i] == NULL)
+				if(ic->glob_patterns[i] == nullptr)
 					break;
 				ltfsmsg(LTFS_INFO, "16033I", ic->glob_patterns[i]);
 				i++;
@@ -1451,7 +1451,7 @@ int _rollback(struct ltfs_volume *vol, struct other_check_opts *opt, struct roll
 				ret = _rollback_dp(vol, opt, &rb->target->selfptr);
 				if (ret != LTFSCK_NO_ERRORS)
 					return ret;
-				ret = _rollback_ip(vol, opt, NULL);
+				ret = _rollback_ip(vol, opt, nullptr);
 				if (ret != LTFSCK_NO_ERRORS)
 					return ret;
 			} else {
@@ -1512,7 +1512,7 @@ int rollback(struct ltfs_volume *vol, struct other_check_opts *opt)
 		ltfsmsg(LTFS_DEBUG, "16081D", ltfs_get_index_generation(vol),
 				r.current_pos.partition, r.current_pos.block);
 		ltfs_unmount(SYNC_ROLLBACK, vol);
-		vol->index = NULL;
+		vol->index = nullptr;
 	}
 
 	/* Cartridge is concistent and genaration is latest. No operation is needed */
@@ -1666,10 +1666,10 @@ int list_rollback_points_normal(struct ltfs_volume *vol, struct other_check_opts
 	/* read index from the index partition */
 	if(opt->traverse_mode == TRAVERSE_FORWARD)
 		ret = ltfs_traverse_index_forward(vol, ltfs_ip_id(vol), opt->point_gen,
-										  print_a_index_noheader, NULL, (void *)opt);
+										  print_a_index_noheader, nullptr, (void *)opt);
 	else
 		ret = ltfs_traverse_index_backward(vol, ltfs_ip_id(vol), opt->point_gen,
-										   print_a_index_noheader, NULL, (void *)opt);
+										   print_a_index_noheader, nullptr, (void *)opt);
 	if (ret !=  LTFSCK_NO_ERRORS) {
 		ltfsmsg(LTFS_ERR, "16075E", ret);
 		return ret;
@@ -1678,10 +1678,10 @@ int list_rollback_points_normal(struct ltfs_volume *vol, struct other_check_opts
 	/* read index from the data partition */
 	if(opt->traverse_mode == TRAVERSE_FORWARD)
 		ret = ltfs_traverse_index_forward(vol, ltfs_dp_id(vol), opt->point_gen,
-										  print_a_index_noheader, NULL, (void *)opt);
+										  print_a_index_noheader, nullptr, (void *)opt);
 	else
 		ret = ltfs_traverse_index_backward(vol, ltfs_dp_id(vol), opt->point_gen,
-										   print_a_index_noheader, NULL, (void *)opt);
+										   print_a_index_noheader, nullptr, (void *)opt);
 	if (ret !=  LTFSCK_NO_ERRORS) {
 		ltfsmsg(LTFS_ERR, "16076E", ret);
 	}
@@ -1721,7 +1721,7 @@ int list_rollback_points_no_eod(struct ltfs_volume *vol, struct other_check_opts
 	/* Read index from the data partition */
 	/* We don't need to read IP because index in DP is always newer (or same) than IP in case of WORM */
 	ret = ltfs_traverse_index_no_eod(vol, ltfs_dp_id(vol), opt->point_gen,
-									  print_a_index_noheader, NULL, (void *)opt);
+									  print_a_index_noheader, nullptr, (void *)opt);
 	if (ret !=  LTFSCK_NO_ERRORS) {
 		ltfsmsg(LTFS_ERR, "16076E", ret);
 	}

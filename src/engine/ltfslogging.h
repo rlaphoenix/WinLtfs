@@ -40,7 +40,6 @@ extern "C" {
 #endif
 
 #include <stdio.h>
-#include <stdbool.h>
 #include <inttypes.h>
 
 

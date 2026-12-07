@@ -86,7 +86,7 @@ static int convert_option(const unsigned char * const path, unsigned char **dk_l
 		return -LTFS_NO_MEMORY;
 	}
 
-	FILE *fp = NULL;
+	FILE *fp = nullptr;
 	fopen_s(&fp, (const char *) path, "r");
 	if (! fp) {
 		ret = -errno;
@@ -171,9 +171,9 @@ int flatfile_destroy(void * const kmi_handle)
  */
 int flatfile_get_key(unsigned char **keyalias, unsigned char **key, void * const kmi_handle)
 {
-	static unsigned char *dk_list = NULL; /* dk_list on simple plug-in format */
+	static unsigned char *dk_list = nullptr; /* dk_list on simple plug-in format */
 
-	if (priv.dk_list && dk_list == NULL) {
+	if (priv.dk_list && dk_list == nullptr) {
 		int ret = convert_option(priv.dk_list, &dk_list);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "15512E");
@@ -220,9 +220,9 @@ int flatfile_parse_opts(void *opt_args)
 
 	/* Initialized kmi_flatfile_options_data because it is reused by multi mounts on Windows. */
 	free(priv.dki_for_format);
-	priv.dki_for_format = NULL;
+	priv.dki_for_format = nullptr;
 	free(priv.dk_list);
-	priv.dk_list = NULL;
+	priv.dk_list = nullptr;
 
 	v = ltfs_options_get(opts, "kmi_dk_list");
 	if (v && ! (priv.dk_list = (unsigned char *)_strdup(v))) {

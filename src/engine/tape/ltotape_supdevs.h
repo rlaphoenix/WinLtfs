@@ -49,7 +49,7 @@ const supported_device_type supported_devices[] = {
    { "LTO-6 HH        ", drivefamily_lto,     "TANDBERG DATA LTO6",	drive_lto6		},
    { "DAT320          ", drivefamily_dat,     "HP DAT320",			   drive_dat   	},
    { "DAT160          ", drivefamily_dat,     "HP DAT160",			   drive_dat   	},
-   { (const char*)NULL,  drivefamily_unknown, "Unknown",			      drive_unknown	}
+   { (const char*)nullptr,  drivefamily_unknown, "Unknown",			      drive_unknown	}
 };
 
 #endif // __ltotape_diag_h

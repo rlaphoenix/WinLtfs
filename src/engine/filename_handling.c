@@ -290,7 +290,7 @@ void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char)
    char source_name[LTFS_FILENAME_MAX*4+1];      // To hold original file name
    char destination_name[LTFS_FILENAME_MAX*4+1]; // To hold return filename may or may not be percent encoded
    
-   dentry->platform_safe_name = NULL;
+   dentry->platform_safe_name = nullptr;
    
    strcpy_s(source_name, sizeof(source_name), dentry->name);
    strcpy_s(destination_name, sizeof(destination_name), source_name);
@@ -312,7 +312,7 @@ void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char)
 	int suffix = 0;
 	char *source_file_name_prefix, *source_file_name_extension;
 	char *target_file_name;
-	struct dentry *d = NULL;
+	struct dentry *d = nullptr;
 	int ret;
 
 	if (_replace_invalid_chars(source_name, &dosdev)) {
@@ -329,7 +329,7 @@ void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char)
 		/* If '.' is at the beginning of file name, then all of file name is
 		   recognized as prefix, not extension. */
 		if (source_file_name_extension == source_file_name_prefix)
-			source_file_name_extension = NULL;
+			source_file_name_extension = nullptr;
 	} else {
 		source_file_name_prefix = source_name;
 		source_file_name_extension = strchr(source_name, '.');
@@ -382,7 +382,7 @@ bool _replace_invalid_chars(char * file_name, bool * dosdev)
 									"COM1", "COM2", "COM3", "COM4", "COM5", "COM6",
 									"COM7", "COM8", "COM9", "LPT0", "LPT1", "LPT2",
 									"LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8",
-									"LPT9", NULL };
+									"LPT9", nullptr };
 	int i;
 
 	*dosdev = false;
@@ -427,7 +427,7 @@ char * _generate_target_file_name(const char *prefix, const char *extension, int
 	int prefix_length, extension_length, suffix_length, ret;
 
 	ret = -1;
-	target = NULL;
+	target = nullptr;
 
 	if (suffix) {
 		snprintf(suffix_string, sizeof(suffix_string), "~%d", suffix);
@@ -468,7 +468,7 @@ char * _generate_target_file_name(const char *prefix, const char *extension, int
 		}
 	}
 
-	return ret > 0 ? target : NULL;
+	return ret > 0 ? target : nullptr;
 }
 
 /**
@@ -550,7 +550,7 @@ void perform_name_percent_encoding(struct dentry* dentry)
    char source_name[LTFS_FILENAME_MAX*4+1] = {0};  // To hold original file name
    char destination_name[LTFS_FILENAME_MAX*4+1] = {0}; // To hold return filename may or may not be percent encoded
 
-   dentry->name = NULL;
+   dentry->name = nullptr;
    
    strcpy_s(source_name, sizeof(source_name), dentry->platform_safe_name);
    strcpy_s(destination_name, sizeof(destination_name), source_name);

@@ -82,7 +82,7 @@ void label_free(struct ltfs_label **label)
 		if ((*label)->creator)
 			free((*label)->creator);
 		free(*label);
-		*label = NULL;
+		*label = nullptr;
 	}
 }
 

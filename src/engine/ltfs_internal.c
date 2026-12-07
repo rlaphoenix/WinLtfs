@@ -92,7 +92,7 @@ int ltfs_index_alloc(struct ltfs_index **index, struct ltfs_volume *vol)
 		ltfsmsg(LTFS_ERR, "11166E", ret);
 		if (newindex) {
 			free(newindex);
-			newindex = NULL;
+			newindex = nullptr;
 		}
 		*index = newindex;
 		return -ret;
@@ -104,7 +104,7 @@ int ltfs_index_alloc(struct ltfs_index **index, struct ltfs_volume *vol)
 		ltfs_mutex_destroy(&newindex->dirty_lock);
 		if (newindex) {
 			free(newindex);
-			newindex = NULL;
+			newindex = nullptr;
 		}
 		*index = newindex;
 		return -ret;
@@ -117,7 +117,7 @@ int ltfs_index_alloc(struct ltfs_index **index, struct ltfs_volume *vol)
 		ltfs_mutex_destroy(&newindex->refcount_lock);
 		if (newindex) {
 			free(newindex);
-			newindex = NULL;
+			newindex = nullptr;
 		}
 		*index = newindex;
 		return -ret;
@@ -128,7 +128,7 @@ int ltfs_index_alloc(struct ltfs_index **index, struct ltfs_volume *vol)
 	newindex->uid_number = 1;
 	newindex->version = LTFS_INDEX_VERSION;
 
-	newindex->root = fs_allocate_dentry(NULL, "/", NULL, true, false, false, newindex);
+	newindex->root = fs_allocate_dentry(nullptr, "/", nullptr, true, false, false, newindex);
 	if (! newindex->root) {
 		ltfsmsg(LTFS_ERR, "11168E");
 		ltfs_index_free(&newindex);
@@ -138,7 +138,7 @@ int ltfs_index_alloc(struct ltfs_index **index, struct ltfs_volume *vol)
 	newindex->root->vol = vol;
 
 	newindex->symerr_count = 0;
-	newindex->symlink_conflict = NULL;
+	newindex->symlink_conflict = nullptr;
 
 	*index = newindex;
 	return 0;
@@ -180,7 +180,7 @@ void _ltfs_index_free(bool force, struct ltfs_index **index)
 		if ((*index)->symerr_count > 0)
 			free((*index)->symlink_conflict);
 		free(*index);
-		*index = NULL;
+		*index = nullptr;
 	} else
 		ltfs_mutex_unlock(&(*index)->refcount_lock);
 }
@@ -193,7 +193,7 @@ void _ltfs_index_free(bool force, struct ltfs_index **index)
 int ltfs_read_labels(bool trial, struct ltfs_volume *vol)
 {
 	int ret;
-	struct ltfs_label *label0 = NULL, *label1 = NULL;
+	struct ltfs_label *label0 = nullptr, *label1 = nullptr;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
@@ -231,7 +231,7 @@ int ltfs_read_labels(bool trial, struct ltfs_volume *vol)
 
 	/* Store label data in the supplied volume */
 	vol->label->creator = label0->creator;
-	label0->creator = NULL;
+	label0->creator = nullptr;
 	strncpy_s(vol->label->barcode, sizeof(vol->label->barcode), label0->barcode, 6);
 	vol->label->barcode[6] = '\0';
 	strncpy_s(vol->label->vol_uuid, sizeof(vol->label->vol_uuid), label0->vol_uuid, 36);
@@ -264,7 +264,7 @@ int ltfs_read_one_label(tape_partition_t partition, struct ltfs_label *label,
 	struct ltfs_volume *vol)
 {
 	int ret;
-	char *buf = NULL;
+	char *buf = nullptr;
 	unsigned int bufsize;
 	struct tc_position seekpos;
 	ptrdiff_t nread;
@@ -770,7 +770,7 @@ int _ltfs_populate_lost_found(char partition, tape_block_t part_lastref,
 
 	ret = fs_path_lookup("/"LTFS_LOSTANDFOUND_DIR, 0, &lf_dir, vol->index);
 	if (ret == -LTFS_NO_DENTRY) {
-		lf_dir = fs_allocate_dentry(vol->index->root, LTFS_LOSTANDFOUND_DIR, NULL, true, false, true,
+		lf_dir = fs_allocate_dentry(vol->index->root, LTFS_LOSTANDFOUND_DIR, nullptr, true, false, true,
 				vol->index);
 		if (! lf_dir) {
 			ltfsmsg(LTFS_ERR, "11209E");
@@ -833,7 +833,7 @@ int _ltfs_populate_lost_found(char partition, tape_block_t part_lastref,
 			if (ret < 0)
 				goto out_free;
 			if (! file) {
-				file = fs_allocate_dentry(lf_dir, fname, NULL, false, true, true, vol->index);
+				file = fs_allocate_dentry(lf_dir, fname, nullptr, false, true, true, vol->index);
 				free(fname_path);
 				if (! file) {
 					/* Cannot populate lost and found directory: failed to allocate file data */
@@ -959,7 +959,7 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 	tape_block_t dp_eod, ip_eod, dp_endofidx = 0, ip_endofidx = 0;
 	tape_block_t lastblock_d = 0, lastblock_i = 0;
 	tape_partition_t ip_num, dp_num;
-	struct ltfs_index *dp_index = NULL, *ip_index = NULL;
+	struct ltfs_index *dp_index = nullptr, *ip_index = nullptr;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
@@ -971,14 +971,14 @@ int ltfs_check_medium(bool fix, bool deep, bool recover_extra, bool recover_syml
 		&ip_blocks_after, recover_symlink, vol), "11213E", out_unlock);
 	if (ret == 0) {
 		ip_index = vol->index;
-		vol->index = NULL;
+		vol->index = nullptr;
 	}
 
 	check_err(ltfs_seek_index(vol->label->partid_dp, &dp_eod, &dp_endofidx, &dp_fm_after,
 		&dp_blocks_after, recover_symlink, vol), "11214E", out_unlock);
 	if (ret == 0) {
 		dp_index = vol->index;
-		vol->index = NULL;
+		vol->index = nullptr;
 	}
 
 	/* TODO: print more detailed diagnostic data here */
@@ -1229,7 +1229,7 @@ int ltfs_split_symlink( struct ltfs_volume *vol )
 	size_t i, size;
 	struct dentry *d, *workd;
 	int ret=0;
-	char *name, *lfdir, *path, *tok, *next_tok, *ctx = NULL;
+	char *name, *lfdir, *path, *tok, *next_tok, *ctx = nullptr;
 	bool basedir=true, use_iosche=false;
 	char value[32];
 	ltfs_file_id id;
@@ -1267,7 +1267,7 @@ int ltfs_split_symlink( struct ltfs_volume *vol )
 		if (ret<0) goto out_func;
 
 		tok = strtok_s(name + 1, "/", &ctx);
-		next_tok = strtok_s(NULL, "/", &ctx);
+		next_tok = strtok_s(nullptr, "/", &ctx);
 
 		/* check directory path and make if it doesn't exist */
 		while( next_tok ){
@@ -1290,7 +1290,7 @@ int ltfs_split_symlink( struct ltfs_volume *vol )
 			}
 			ret = ltfs_fsops_close( workd, true, true, use_iosche, vol);
 			tok = next_tok;
-			next_tok = strtok_s(NULL, "/", &ctx);
+			next_tok = strtok_s(nullptr, "/", &ctx);
 		}
 
 		/* Make filename with path in lost_and_found */

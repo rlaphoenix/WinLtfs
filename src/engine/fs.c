@@ -74,15 +74,15 @@ int fs_hash_sort_by_uid(struct name_list *a, struct name_list *b)
 
 static char* generate_hash_key_name(const char *src_str, int *rc)
 {
-	char *key_name = NULL;
+	char *key_name = nullptr;
 
 	*rc = pathname_caseless_key(src_str, &key_name);
-	return *rc == 0 ? key_name : NULL;
+	return *rc == 0 ? key_name : nullptr;
 }
 
 struct name_list* fs_add_key_to_hash_table(struct name_list *list, struct dentry *add_entry, int *rc)
 {
-	struct name_list *new_list = NULL;
+	struct name_list *new_list = nullptr;
 
 	new_list = (struct name_list *) malloc(sizeof(struct name_list));
 	if (!new_list) {
@@ -93,7 +93,7 @@ struct name_list* fs_add_key_to_hash_table(struct name_list *list, struct dentry
 
 	new_list->name = generate_hash_key_name(add_entry->platform_safe_name, rc);
 
-	if (*rc == 0 && new_list->name != NULL)	{
+	if (*rc == 0 && new_list->name != nullptr)	{
 		errno = 0;
 		new_list->d = add_entry;
 		new_list->uid = add_entry->uid;
@@ -113,11 +113,11 @@ struct name_list* fs_find_key_from_hash_table(struct name_list *list, const char
 	char *key_name;
 
 	key_name = generate_hash_key_name(name, rc);
-	if (key_name != NULL) {
+	if (key_name != nullptr) {
 		HASH_FIND_STR(list, key_name, result);
 	}
 	else  {
-		result = NULL;
+		result = nullptr;
 	}
 
 	free(key_name);
@@ -185,19 +185,19 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 	bool isdir, bool readonly, bool allocate_uid, struct ltfs_index *idx)
 {
 	int ret;
-	struct dentry *d = NULL;
+	struct dentry *d = nullptr;
 
 	d = (struct dentry *) malloc(sizeof(struct dentry));
 	if (! d) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 
 	memset(d, 0, sizeof(struct dentry));
 	d->parent = parent;
 	if (!name && !platform_safe_name) {
-		d->name = NULL;
-		d->platform_safe_name = NULL;
+		d->name = nullptr;
+		d->platform_safe_name = nullptr;
 	} else if (name && !platform_safe_name) {
 		d->name = _strdup(name);
 		update_platform_safe_name(d, false);
@@ -208,7 +208,7 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 			if (d->platform_safe_name)
 				free(d->platform_safe_name);
 			free(d);
-			return NULL;
+			return nullptr;
 		}
 	} else if(!name && platform_safe_name) {
 		d->platform_safe_name = _strdup(platform_safe_name);
@@ -220,7 +220,7 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 			if (d->platform_safe_name)
 				free(d->platform_safe_name);
 			free(d);
-			return NULL;
+			return nullptr;
 		}
 	} else {
 		/* Currently, it can be assumed that one of these names should
@@ -234,7 +234,7 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 			if (d->platform_safe_name)
 				free(d->platform_safe_name);
 			free(d);
-			return NULL;
+			return nullptr;
 		}
 	}
 	d->isdir = isdir;
@@ -257,7 +257,7 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 		if (d->platform_safe_name)
 			free(d->platform_safe_name);
 		free(d);
-		return NULL;
+		return nullptr;
 	}
 	ret = init_mrsw(&d->contents_lock);
 	if (ret < 0) {
@@ -267,7 +267,7 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 		if (d->platform_safe_name)
 			free(d->platform_safe_name);
 		free(d);
-		return NULL;
+		return nullptr;
 	}
 	ret = init_mrsw(&d->meta_lock);
 	if (ret < 0) {
@@ -278,9 +278,9 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 		if (d->platform_safe_name)
 			free(d->platform_safe_name);
 		free(d);
-		return NULL;
+		return nullptr;
 	}
-	d->child_list=NULL;
+	d->child_list=nullptr;
 	TAILQ_INIT(&d->extentlist);
 	TAILQ_INIT(&d->xattrlist);
 
@@ -294,16 +294,16 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 		if (d->platform_safe_name)
 			free(d->platform_safe_name);
 		free(d);
-		return NULL;
+		return nullptr;
 	}
 
 	d->tag_count = 0;
-	d->preserved_tags = NULL;
+	d->preserved_tags = nullptr;
 
 	if (parent) {
 		acquirewrite_mrsw(&parent->contents_lock);
 		acquirewrite_mrsw(&parent->meta_lock);
-		if (d->platform_safe_name != NULL) {
+		if (d->platform_safe_name != nullptr) {
 			parent->child_list = fs_add_key_to_hash_table(parent->child_list, d, &ret);
 			if (ret != 0) {
 				ltfsmsg(LTFS_ERR, "11319E", "fs_allocate_dentry", ret);
@@ -314,7 +314,7 @@ struct dentry * fs_allocate_dentry(struct dentry *parent, const char *name, cons
 				if (d->platform_safe_name)
 					free(d->platform_safe_name);
 				free(d);
-				return NULL;
+				return nullptr;
 			}
 		}
 		/* The volume initialization assumes that the parent data has been set before */
@@ -354,7 +354,7 @@ uint64_t fs_allocate_uid(struct ltfs_index *idx)
 
 int fs_dentry_lookup(struct dentry *dentry, char **name)
 {
-	char **dentry_names = NULL, *tmp_name = NULL;
+	char **dentry_names = nullptr, *tmp_name = nullptr;
 	int i, names, ret = 0;
 	size_t size, namelen = 0;
 	struct dentry *d, *parent;
@@ -363,10 +363,10 @@ int fs_dentry_lookup(struct dentry *dentry, char **name)
 	CHECK_ARG_NULL(dentry, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(name, -LTFS_NULL_ARG);
 
-	*name = NULL;
+	*name = nullptr;
 
 	d = dentry;
-	for (names=0; d != NULL; ++names)
+	for (names=0; d != nullptr; ++names)
 		d = d->parent;
 
 	dentry_names = (char **) calloc(names+1, sizeof(char *));
@@ -384,7 +384,7 @@ int fs_dentry_lookup(struct dentry *dentry, char **name)
 		lookup_name = (const char *) d->platform_safe_name;
 		if (! lookup_name && ! d->deleted && ! d->parent)
 			lookup_name = "/";
-		dentry_names[i] = lookup_name ? _strdup(lookup_name) : NULL;
+		dentry_names[i] = lookup_name ? _strdup(lookup_name) : nullptr;
 
 		if (parent)
 			releaseread_mrsw(&parent->contents_lock);
@@ -444,7 +444,7 @@ int fs_directory_lookup(struct dentry *basedir, const char *name, struct dentry 
 	CHECK_ARG_NULL(name, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(dentry, -LTFS_NULL_ARG);
 
-	*dentry = NULL;
+	*dentry = nullptr;
 
 	if (pathname_strlen(name) > LTFS_FILENAME_MAX)
 		return -LTFS_NAMETOOLONG;
@@ -474,7 +474,7 @@ int fs_directory_lookup(struct dentry *basedir, const char *name, struct dentry 
 int fs_path_lookup(const char *path, int flags, struct dentry **dentry, struct ltfs_index *idx)
 {
 	int ret = 0;
-	struct dentry *d = NULL, *parent = NULL;
+	struct dentry *d = nullptr, *parent = nullptr;
 	char *tmp_path, *start, *end;
 
 	CHECK_ARG_NULL(path, -LTFS_NULL_ARG);
@@ -516,7 +516,7 @@ int fs_path_lookup(const char *path, int flags, struct dentry **dentry, struct l
 		if (parent)
 			releaseread_mrsw(&parent->contents_lock);
 		parent = d;
-		d = NULL;
+		d = nullptr;
 
 		ret = fs_directory_lookup(parent, start, &d);
 		if (ret < 0 || ! d) {
@@ -613,7 +613,7 @@ void _fs_dispose_dentry_contents(struct dentry *dentry, bool unlock, bool gc)
 					/* Unable to delete dentry '%s': it still has outstanding references */
 					ltfsmsg(LTFS_WARN, "11998W", name);
 					if (child->d->parent)
-						child->d->parent = NULL;
+						child->d->parent = nullptr;
 				} else {
 					child->d->numhandles--;
 					_fs_dispose_dentry_contents(child->d, false, gc);
@@ -624,7 +624,7 @@ void _fs_dispose_dentry_contents(struct dentry *dentry, bool unlock, bool gc)
 					/* Unable to delete dentry '%s': it still has outstanding references */
 					ltfsmsg(LTFS_WARN, "11998W", name);
 					if (child->d->parent)
-						child->d->parent = NULL;
+						child->d->parent = nullptr;
 				} else {
 					_fs_dispose_dentry_contents(child->d, false, gc);
 				}
@@ -640,7 +640,7 @@ void _fs_dispose_dentry_contents(struct dentry *dentry, bool unlock, bool gc)
 	}
 	if (dentry->iosched_priv) {
 		free(dentry->iosched_priv);
-		dentry->iosched_priv = NULL;
+		dentry->iosched_priv = nullptr;
 	}
 	if (! TAILQ_EMPTY(&dentry->extentlist)) {
 		TAILQ_FOREACH_SAFE(ext_entry, &dentry->extentlist, list, ext_aux)
@@ -664,15 +664,15 @@ void _fs_dispose_dentry_contents(struct dentry *dentry, bool unlock, bool gc)
 			free(namelist->name);
 			free(namelist);
 		}
-		dentry->parent = NULL;
+		dentry->parent = nullptr;
 	}
 	if (dentry->name) {
 		free(dentry->name);
-		dentry->name = NULL;
+		dentry->name = nullptr;
 	}
 	if (dentry->platform_safe_name) {
 		free(dentry->platform_safe_name);
-		dentry->platform_safe_name = NULL;
+		dentry->platform_safe_name = nullptr;
 	}
 	if (unlock)
 		releasewrite_mrsw(&dentry->meta_lock);
@@ -682,7 +682,7 @@ void _fs_dispose_dentry_contents(struct dentry *dentry, bool unlock, bool gc)
 	HASH_CLEAR(hh, dentry->child_list);
 	if (dentry->target) {
 		free(dentry->target);
-		dentry->target = NULL;
+		dentry->target = nullptr;
 	}
 	free(dentry);
 }

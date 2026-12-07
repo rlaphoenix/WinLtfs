@@ -72,7 +72,7 @@ static bool _glob_match(const wchar_t *pattern, const wchar_t *name);
  */
 bool index_criteria_contains_invalid_options(const char *str)
 {
-	const char *options[] = { "name=", "size=", NULL };
+	const char *options[] = { "name=", "size=", nullptr };
 	const char *ptr = str;
 	bool valid_option;
 	bool error = true;
@@ -126,8 +126,8 @@ bool index_criteria_contains_invalid_options(const char *str)
 bool index_criteria_find_option(const char *str, const char *substr, 
 	const char **start, const char **end, bool *error)
 {
-	const char *str_start = NULL, *str_end = NULL;
-	const char *next_start = NULL, *next_end = NULL;
+	const char *str_start = nullptr, *str_end = nullptr;
+	const char *next_start = nullptr, *next_end = nullptr;
 	int substr_len = (int)strlen(substr);
 	bool next_error;
 
@@ -207,7 +207,7 @@ int index_criteria_parse_size(const char *criteria, size_t len, struct index_cri
 		ltfsmsg(LTFS_ERR, "11151E");
 		return -LTFS_POLICY_INVALID;
 	}
-	ic->max_filesize_criteria = strtoull(rule, NULL, 10) * multiplier;
+	ic->max_filesize_criteria = strtoull(rule, nullptr, 10) * multiplier;
 
 	return ret;
 }
@@ -305,7 +305,7 @@ int index_criteria_parse_name(const char *criteria, size_t len, struct index_cri
  */
 int index_criteria_parse(const char *filterrules, struct ltfs_volume *vol)
 {
-	const char *start = NULL, *end = NULL;
+	const char *start = nullptr, *end = nullptr;
 	struct index_criteria *ic;
 	bool has_name = false, error = false;
 	int ret = 0;
@@ -389,7 +389,7 @@ int index_criteria_dup_rules(struct index_criteria *dest_ic, struct index_criter
 	index_criteria_free(dest_ic);
 
 	memcpy(dest_ic, src_ic, sizeof(*src_ic));
-	dest_ic->glob_cache = NULL; /* regenerate glob cache lazily */
+	dest_ic->glob_cache = nullptr; /* regenerate glob cache lazily */
 	if (src_ic->have_criteria && src_ic->glob_patterns) {
 		while (src_ic->glob_patterns[counter])
 			counter++;
@@ -432,10 +432,10 @@ void index_criteria_free(struct index_criteria *ic)
 			++globptr;
 		}
 		free(ic->glob_patterns);
-		ic->glob_patterns = NULL;
+		ic->glob_patterns = nullptr;
 	}
 	_free_glob_cache(ic->glob_cache);
-	ic->glob_cache = NULL;
+	ic->glob_cache = nullptr;
 	ic->max_filesize_criteria = 0;
 	ic->have_criteria = false;
 }
@@ -577,7 +577,7 @@ static const wchar_t *_next_char(const wchar_t *s)
  */
 static bool _glob_match(const wchar_t *p, const wchar_t *s)
 {
-	const wchar_t *star = NULL, *resume = NULL;
+	const wchar_t *star = nullptr, *resume = nullptr;
 
 	while (*s) {
 		const wchar_t *pn = _next_char(p), *sn = _next_char(s);

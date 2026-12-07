@@ -118,15 +118,15 @@ int simple_parse_opts(void *opt_args)
 
 	/* Initialized kmi_simple_options_data because it is reused by multi mounts on Windows. */
 	free(priv.dk);
-	priv.dk = NULL;
+	priv.dk = nullptr;
 	free(priv.dki);
-	priv.dki = NULL;
+	priv.dki = nullptr;
 	free(priv.dk_for_format);
-	priv.dk_for_format = NULL;
+	priv.dk_for_format = nullptr;
 	free(priv.dki_for_format);
-	priv.dki_for_format = NULL;
+	priv.dki_for_format = nullptr;
 	free(priv.dk_list);
-	priv.dk_list = NULL;
+	priv.dk_list = nullptr;
 
 	v = ltfs_options_get(opts, "kmi_dk");
 	if (v && ! (priv.dk = (unsigned char *)_strdup(v))) {
@@ -154,12 +154,12 @@ int simple_parse_opts(void *opt_args)
 		return -LTFS_NO_MEMORY;
 	}
 
-	if (((priv.dk != NULL) ^ (priv.dki != NULL)) || (priv.dk_for_format != NULL && priv.dki_for_format == NULL)) {
+	if (((priv.dk != nullptr) ^ (priv.dki != nullptr)) || (priv.dk_for_format != nullptr && priv.dki_for_format == nullptr)) {
 		ltfsmsg(LTFS_ERR, "15604E", 0);
 		return -1;
 	}
 
-	if (priv.dk != NULL && priv.dki != NULL && priv.dk_for_format != NULL && priv.dki_for_format != NULL) {
+	if (priv.dk != nullptr && priv.dki != nullptr && priv.dk_for_format != nullptr && priv.dki_for_format != nullptr) {
 		if ((strcmp((char *) priv.dk, (char *) priv.dk_for_format) == 0) ^ (strcmp((char *) priv.dki, (char *) priv.dki_for_format) == 0)) {
 			ltfsmsg(LTFS_ERR, "15604E", 1);
 			return -1;
@@ -172,7 +172,7 @@ int simple_parse_opts(void *opt_args)
 	} key[] = { { priv.dk, priv.dki }, { priv.dk_for_format, priv.dki_for_format } };
 
 	for (unsigned int i = 0; i < sizeof(key) / sizeof(key[0]); ++i) {
-		if (key[i].dk == NULL)
+		if (key[i].dk == nullptr)
 			continue;
 
 		const size_t original_dk_list_len = (priv.dk_list ? strlen((char *) priv.dk_list) : 0);
@@ -181,7 +181,7 @@ int simple_parse_opts(void *opt_args)
 
 		/* On failure the list built so far stays in priv.dk_list for the caller to free */
 		unsigned char *grown = realloc(priv.dk_list, dk_list_len);
-		if (grown == NULL) {
+		if (grown == nullptr) {
 			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 			return -LTFS_NO_MEMORY;
 		}

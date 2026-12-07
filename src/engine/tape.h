@@ -73,7 +73,6 @@ extern "C" {
 #include <stdlib.h>
 #include <stdio.h>
 #include <inttypes.h>
-#include <stdbool.h>
 #include "engine/ltfslogging.h"
 #include "engine/ltfs_locking.h"
 #include "engine/tape_ops.h"

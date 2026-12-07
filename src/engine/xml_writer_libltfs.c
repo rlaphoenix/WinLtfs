@@ -132,18 +132,18 @@ char *xml_make_label(const char *creator, tape_partition_t partition,
 	struct xml_writer *writer;
 	int ret;
 
-	CHECK_ARG_NULL(creator, NULL);
-	CHECK_ARG_NULL(label, NULL);
+	CHECK_ARG_NULL(creator, nullptr);
+	CHECK_ARG_NULL(label, nullptr);
 
 	writer = xml_writer_open(xml_buffer_write, &buf, true);
 	if (!writer) {
 		ltfsmsg(LTFS_ERR, "17043E");
-		return NULL;
+		return nullptr;
 	}
 	ret = _xml_write_label(writer, creator, partition, label);
 	if (xml_writer_close(writer) < 0 || ret < 0 || !buf.data) {
 		free(buf.data);
-		return NULL;
+		return nullptr;
 	}
 	*size = buf.len;
 	return buf.data;
@@ -154,7 +154,7 @@ static int _xml_file_write(void *ctx, const char *buf, int len)
 {
 	DWORD written;
 
-	if (!WriteFile(ctx, buf, (DWORD)len, &written, NULL) || written != (DWORD)len) {
+	if (!WriteFile(ctx, buf, (DWORD)len, &written, nullptr) || written != (DWORD)len) {
 		ltfsmsg(LTFS_ERR, "17206E", "write", (int)GetLastError(), len);
 		return -1;
 	}
@@ -174,7 +174,7 @@ int xml_schema_to_file(const char *filename, const char *creator
 	wchar_t *wname;
 	HANDLE file;
 	int ret;
-	char *alt_creator = NULL;
+	char *alt_creator = nullptr;
 
 	CHECK_ARG_NULL(creator, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(idx, -LTFS_NULL_ARG);
@@ -190,10 +190,10 @@ int xml_schema_to_file(const char *filename, const char *creator
 	}
 
 	wname = utf8_to_wide(filename);
-	file = wname ? CreateFileW(wname, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,
-		FILE_ATTRIBUTE_NORMAL, NULL) : INVALID_HANDLE_VALUE;
+	file = wname ? CreateFileW(wname, GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
+		FILE_ATTRIBUTE_NORMAL, nullptr) : INVALID_HANDLE_VALUE;
 	free(wname);
-	writer = file != INVALID_HANDLE_VALUE ? xml_writer_open(_xml_file_write, file, true) : NULL;
+	writer = file != INVALID_HANDLE_VALUE ? xml_writer_open(_xml_file_write, file, true) : nullptr;
 	if (! writer) {
 		ltfsmsg(LTFS_ERR, "17051E", filename);
 		if (file != INVALID_HANDLE_VALUE)
@@ -227,7 +227,7 @@ int xml_schema_to_tape(char *reason, struct ltfs_volume *vol)
 	uint32_t idx_part;
 	struct xml_writer *writer;
 	struct xml_output_tape *out_ctx;
-	char *creator = NULL;
+	char *creator = nullptr;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(reason, -LTFS_NULL_ARG);

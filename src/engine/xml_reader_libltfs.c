@@ -268,7 +268,7 @@ int _xml_parse_label(struct xml_reader *reader, struct ltfs_label *label)
 			get_tag_text();
 			if (label->creator) {
 				free(label->creator); 
-				label->creator = NULL;
+				label->creator = nullptr;
 			}
 			label->creator = _strdup(value);
 			if (! label->creator) {
@@ -435,7 +435,7 @@ int _xml_parse_schema(struct xml_reader *reader, struct ltfs_index *idx, struct 
 
 	if (idx->commit_message) {
 		free(idx->commit_message);
-		idx->commit_message = NULL;
+		idx->commit_message = nullptr;
 	}
 
 	/* parse index file contents */
@@ -498,7 +498,7 @@ int _xml_parse_schema(struct xml_reader *reader, struct ltfs_index *idx, struct 
 		} else if (! strcmp(name, "directory")) {
 			check_required_tag(6);
 			assert_not_empty();
-			if ((ret = _xml_parse_dirtree(reader, NULL, idx, vol, NULL)) < 0) {
+			if ((ret = _xml_parse_dirtree(reader, nullptr, idx, vol, nullptr)) < 0) {
 				if (ret == -LTFS_NO_MEMORY)
 					return -LTFS_NO_MEMORY;
 				else
@@ -651,7 +651,7 @@ int _xml_parse_ip_criteria(struct xml_reader *reader, struct ltfs_index *idx)
 				return -1;
 			}
 			idx->original_criteria.glob_patterns = patterns;
-			idx->original_criteria.glob_patterns[num_patterns] = NULL;
+			idx->original_criteria.glob_patterns[num_patterns] = nullptr;
 
 			ret = pathname_normalize(value, &glob_norm);
 			if (ret < 0) {
@@ -704,7 +704,7 @@ int _xml_parse_dirtree(struct xml_reader *reader, struct dentry *parent,
 		dir = idx->root;
 		dir->vol = vol;
 	} else {
-		dir = fs_allocate_dentry(parent, NULL, NULL, true, false, false, idx);
+		dir = fs_allocate_dentry(parent, nullptr, nullptr, true, false, false, idx);
 		if (! dir) {
 			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 			return -LTFS_NO_MEMORY;
@@ -743,7 +743,7 @@ int _xml_parse_dirtree(struct xml_reader *reader, struct dentry *parent,
 				/* this is the root directory, so set the volume name */
 				check_empty();
 				if (empty > 0) {
-					value = NULL;
+					value = nullptr;
 				} else {
 					if (xml_scan_text(reader, &value) < 0)
 						return -1;
@@ -756,7 +756,7 @@ int _xml_parse_dirtree(struct xml_reader *reader, struct dentry *parent,
 					 * element end */
 					check_tag_end("name");
 				} else
-					idx->volume_name = NULL;
+					idx->volume_name = nullptr;
 			}
 
 		} else if (!strcmp(name, "readonly")) {
@@ -897,7 +897,7 @@ int _xml_parse_dirtree(struct xml_reader *reader, struct dentry *parent,
 int _xml_parse_dir_contents(struct xml_reader *reader, struct dentry *dir, struct ltfs_index *idx)
 {
 	int ret = 0;
-	struct name_list *list = NULL, *entry_name = NULL;
+	struct name_list *list = nullptr, *entry_name = nullptr;
 	CHECK_ARG_NULL(dir, -LTFS_NULL_ARG);
 	declare_parser_vars("contents");
 	declare_tracking_arrays(0, 0);
@@ -939,7 +939,7 @@ int _xml_parse_dir_contents(struct xml_reader *reader, struct dentry *dir, struc
 
 		} else {
 			ignore_unrecognized_tag();
-			entry_name = NULL;
+			entry_name = nullptr;
 		}
 		if (entry_name && (!strcmp(name, "file") || (!strcmp(name, "directory") && !(!dir && idx->root)))) {
 			/* Make temporal hash table whose key is dentry name */
@@ -962,7 +962,7 @@ int _xml_parse_dir_contents(struct xml_reader *reader, struct dentry *dir, struc
 			}
 		} else {
 			free(entry_name);
-			entry_name = NULL;
+			entry_name = nullptr;
 		}
 	}
 
@@ -996,7 +996,7 @@ int _xml_parse_file(struct xml_reader *reader, struct ltfs_index *idx, struct de
 	declare_tracking_arrays(9, 4);
 	bool symlink_flag=false, extent_flag=false;
 
-	file = fs_allocate_dentry(dir, NULL, NULL, false, false, false, idx);
+	file = fs_allocate_dentry(dir, nullptr, nullptr, false, false, false, idx);
 	if (! file) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -LTFS_NO_MEMORY;
@@ -1397,7 +1397,7 @@ int _xml_parse_one_xattr(struct xml_reader *reader, struct dentry *d)
                }
                else
                {
-                  xattr->percent_encoded_key = NULL;
+                  xattr->percent_encoded_key = nullptr;
                }   
             }
             
@@ -1445,7 +1445,7 @@ int _xml_parse_one_xattr(struct xml_reader *reader, struct dentry *d)
 				if (strlen(value) > 0)
 					check_tag_end("value");
 			} else {
-				xattr->value = NULL;
+				xattr->value = nullptr;
 				xattr->size = 0;
 			}
 

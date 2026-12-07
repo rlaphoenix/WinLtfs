@@ -132,7 +132,7 @@ struct qm_trace {
 #define	QMD_TRACE_ELEM(elem)
 #define	QMD_TRACE_HEAD(head)
 #define	TRACEBUF
-#define	TRASHIT(x)	do {(x) = NULL;} while (0)
+#define	TRASHIT(x)	do {(x) = nullptr;} while (0)
 #endif	/* QUEUE_MACRO_DEBUG */
 
 /*
@@ -144,7 +144,7 @@ struct name {								\
 }
 
 #define	SLIST_HEAD_INITIALIZER(head)					\
-	{ NULL }
+	{ nullptr }
 
 #define	SLIST_ENTRY(type)						\
 struct {								\
@@ -154,7 +154,7 @@ struct {								\
 /*
  * Singly-linked List functions.
  */
-#define	SLIST_EMPTY(head)	((head)->slh_first == NULL)
+#define	SLIST_EMPTY(head)	((head)->slh_first == nullptr)
 
 #define	SLIST_FIRST(head)	((head)->slh_first)
 
@@ -170,11 +170,11 @@ struct {								\
 
 #define	SLIST_FOREACH_PREVPTR(var, varp, head, field)			\
 	for ((varp) = &SLIST_FIRST((head));				\
-	    ((var) = *(varp)) != NULL;					\
+	    ((var) = *(varp)) != nullptr;					\
 	    (varp) = &SLIST_NEXT((var), field))
 
 #define	SLIST_INIT(head) do {						\
-	SLIST_FIRST((head)) = NULL;					\
+	SLIST_FIRST((head)) = nullptr;					\
 } while (0)
 
 #define	SLIST_INSERT_AFTER(slistelm, elm, field) do {			\
@@ -221,7 +221,7 @@ struct name {								\
 }
 
 #define	STAILQ_HEAD_INITIALIZER(head)					\
-	{ NULL, &(head).stqh_first }
+	{ nullptr, &(head).stqh_first }
 
 #define	STAILQ_ENTRY(type)						\
 struct {								\
@@ -239,7 +239,7 @@ struct {								\
 	}								\
 } while (0)
 
-#define	STAILQ_EMPTY(head)	((head)->stqh_first == NULL)
+#define	STAILQ_EMPTY(head)	((head)->stqh_first == nullptr)
 
 #define	STAILQ_FIRST(head)	((head)->stqh_first)
 
@@ -255,31 +255,31 @@ struct {								\
 	    (var) = (tvar))
 
 #define	STAILQ_INIT(head) do {						\
-	STAILQ_FIRST((head)) = NULL;					\
+	STAILQ_FIRST((head)) = nullptr;					\
 	(head)->stqh_last = &STAILQ_FIRST((head));			\
 } while (0)
 
 #define	STAILQ_INSERT_AFTER(head, tqelm, elm, field) do {		\
-	if ((STAILQ_NEXT((elm), field) = STAILQ_NEXT((tqelm), field)) == NULL)\
+	if ((STAILQ_NEXT((elm), field) = STAILQ_NEXT((tqelm), field)) == nullptr)\
 		(head)->stqh_last = &STAILQ_NEXT((elm), field);		\
 	STAILQ_NEXT((tqelm), field) = (elm);				\
 } while (0)
 
 #define	STAILQ_INSERT_HEAD(head, elm, field) do {			\
-	if ((STAILQ_NEXT((elm), field) = STAILQ_FIRST((head))) == NULL)	\
+	if ((STAILQ_NEXT((elm), field) = STAILQ_FIRST((head))) == nullptr)	\
 		(head)->stqh_last = &STAILQ_NEXT((elm), field);		\
 	STAILQ_FIRST((head)) = (elm);					\
 } while (0)
 
 #define	STAILQ_INSERT_TAIL(head, elm, field) do {			\
-	STAILQ_NEXT((elm), field) = NULL;				\
+	STAILQ_NEXT((elm), field) = nullptr;				\
 	*(head)->stqh_last = (elm);					\
 	(head)->stqh_last = &STAILQ_NEXT((elm), field);			\
 } while (0)
 
 #define	STAILQ_LAST(head, type, field)					\
 	(STAILQ_EMPTY((head)) ?						\
-		NULL :							\
+		nullptr :							\
 	        ((struct type *)(void *)				\
 		((char *)((head)->stqh_last) - offsetof(struct type, field))))
 
@@ -300,13 +300,13 @@ struct {								\
 
 #define	STAILQ_REMOVE_HEAD(head, field) do {				\
 	if ((STAILQ_FIRST((head)) =					\
-	     STAILQ_NEXT(STAILQ_FIRST((head)), field)) == NULL)		\
+	     STAILQ_NEXT(STAILQ_FIRST((head)), field)) == nullptr)		\
 		(head)->stqh_last = &STAILQ_FIRST((head));		\
 } while (0)
 
 #define STAILQ_REMOVE_AFTER(head, elm, field) do {			\
 	if ((STAILQ_NEXT(elm, field) =					\
-	     STAILQ_NEXT(STAILQ_NEXT(elm, field), field)) == NULL)	\
+	     STAILQ_NEXT(STAILQ_NEXT(elm, field), field)) == nullptr)	\
 		(head)->stqh_last = &STAILQ_NEXT((elm), field);		\
 } while (0)
 
@@ -333,7 +333,7 @@ struct name {								\
 }
 
 #define	LIST_HEAD_INITIALIZER(head)					\
-	{ NULL }
+	{ nullptr }
 
 #define	LIST_ENTRY(type)						\
 struct {								\
@@ -347,14 +347,14 @@ struct {								\
 
 #if (defined(_KERNEL) && defined(INVARIANTS))
 #define	QMD_LIST_CHECK_HEAD(head, field) do {				\
-	if (LIST_FIRST((head)) != NULL &&				\
+	if (LIST_FIRST((head)) != nullptr &&				\
 	    LIST_FIRST((head))->field.le_prev !=			\
 	     &LIST_FIRST((head)))					\
 		panic("Bad list head %p first->prev != head", (head));	\
 } while (0)
 
 #define	QMD_LIST_CHECK_NEXT(elm, field) do {				\
-	if (LIST_NEXT((elm), field) != NULL &&				\
+	if (LIST_NEXT((elm), field) != nullptr &&				\
 	    LIST_NEXT((elm), field)->field.le_prev !=			\
 	     &((elm)->field.le_next))					\
 	     	panic("Bad link elm %p next->prev != elm", (elm));	\
@@ -370,7 +370,7 @@ struct {								\
 #define	QMD_LIST_CHECK_PREV(elm, field)
 #endif /* (_KERNEL && INVARIANTS) */
 
-#define	LIST_EMPTY(head)	((head)->lh_first == NULL)
+#define	LIST_EMPTY(head)	((head)->lh_first == nullptr)
 
 #define	LIST_FIRST(head)	((head)->lh_first)
 
@@ -385,12 +385,12 @@ struct {								\
 	    (var) = (tvar))
 
 #define	LIST_INIT(head) do {						\
-	LIST_FIRST((head)) = NULL;					\
+	LIST_FIRST((head)) = nullptr;					\
 } while (0)
 
 #define	LIST_INSERT_AFTER(listelm, elm, field) do {			\
 	QMD_LIST_CHECK_NEXT(listelm, field);				\
-	if ((LIST_NEXT((elm), field) = LIST_NEXT((listelm), field)) != NULL)\
+	if ((LIST_NEXT((elm), field) = LIST_NEXT((listelm), field)) != nullptr)\
 		LIST_NEXT((listelm), field)->field.le_prev =		\
 		    &LIST_NEXT((elm), field);				\
 	LIST_NEXT((listelm), field) = (elm);				\
@@ -407,7 +407,7 @@ struct {								\
 
 #define	LIST_INSERT_HEAD(head, elm, field) do {				\
 	QMD_LIST_CHECK_HEAD((head), field);				\
-	if ((LIST_NEXT((elm), field) = LIST_FIRST((head))) != NULL)	\
+	if ((LIST_NEXT((elm), field) = LIST_FIRST((head))) != nullptr)	\
 		LIST_FIRST((head))->field.le_prev = &LIST_NEXT((elm), field);\
 	LIST_FIRST((head)) = (elm);					\
 	(elm)->field.le_prev = &LIST_FIRST((head));			\
@@ -418,7 +418,7 @@ struct {								\
 #define	LIST_REMOVE(elm, field) do {					\
 	QMD_LIST_CHECK_NEXT(elm, field);				\
 	QMD_LIST_CHECK_PREV(elm, field);				\
-	if (LIST_NEXT((elm), field) != NULL)				\
+	if (LIST_NEXT((elm), field) != nullptr)				\
 		LIST_NEXT((elm), field)->field.le_prev = 		\
 		    (elm)->field.le_prev;				\
 	*(elm)->field.le_prev = LIST_NEXT((elm), field);		\
@@ -430,9 +430,9 @@ struct {								\
 	struct type *swap_tmp = LIST_FIRST((head1));			\
 	LIST_FIRST((head1)) = LIST_FIRST((head2));			\
 	LIST_FIRST((head2)) = swap_tmp;					\
-	if ((swap_tmp = LIST_FIRST((head1))) != NULL)			\
+	if ((swap_tmp = LIST_FIRST((head1))) != nullptr)			\
 		swap_tmp->field.le_prev = &LIST_FIRST((head1));		\
-	if ((swap_tmp = LIST_FIRST((head2))) != NULL)			\
+	if ((swap_tmp = LIST_FIRST((head2))) != nullptr)			\
 		swap_tmp->field.le_prev = &LIST_FIRST((head2));		\
 } while (0)
 
@@ -447,7 +447,7 @@ struct name {								\
 }
 
 #define	TAILQ_HEAD_INITIALIZER(head)					\
-	{ NULL, &(head).tqh_first }
+	{ nullptr, &(head).tqh_first }
 
 #define	TAILQ_ENTRY(type)						\
 struct {								\
@@ -468,12 +468,12 @@ struct {								\
 } while (0)
 
 #define	QMD_TAILQ_CHECK_TAIL(head, field) do {				\
-	if (*(head)->tqh_last != NULL)					\
+	if (*(head)->tqh_last != nullptr)					\
 	    	panic("Bad tailq NEXT(%p->tqh_last) != NULL", (head)); 	\
 } while (0)
 
 #define	QMD_TAILQ_CHECK_NEXT(elm, field) do {				\
-	if (TAILQ_NEXT((elm), field) != NULL &&				\
+	if (TAILQ_NEXT((elm), field) != nullptr &&				\
 	    TAILQ_NEXT((elm), field)->field.tqe_prev !=			\
 	     &((elm)->field.tqe_next))					\
 		panic("Bad link elm %p next->prev != elm", (elm));	\
@@ -492,14 +492,14 @@ struct {								\
 #define	QMD_TAILQ_CHECK_TAIL(head, headname)
 /* Safe unlinking, as Windows' RemoveEntryList does: a broken link ends the process instead of corrupting memory */
 #define	QMD_TAILQ_CHECK_NEXT(elm, field) do {				\
-	if (TAILQ_NEXT((elm), field) != NULL &&				\
+	if (TAILQ_NEXT((elm), field) != nullptr &&				\
 	    TAILQ_NEXT((elm), field)->field.tqe_prev !=			\
 	     &((elm)->field.tqe_next))					\
 		__fastfail(FAST_FAIL_CORRUPT_LIST_ENTRY);		\
 } while (0)
 
 #define	QMD_TAILQ_CHECK_PREV(elm, field) do {				\
-	if ((elm)->field.tqe_prev == NULL ||				\
+	if ((elm)->field.tqe_prev == nullptr ||				\
 	    *(elm)->field.tqe_prev != (elm))				\
 		__fastfail(FAST_FAIL_CORRUPT_LIST_ENTRY);		\
 } while (0)
@@ -516,7 +516,7 @@ struct {								\
 	}								\
 } while (0)
 
-#define	TAILQ_EMPTY(head)	((head)->tqh_first == NULL)
+#define	TAILQ_EMPTY(head)	((head)->tqh_first == nullptr)
 
 #define	TAILQ_FIRST(head)	((head)->tqh_first)
 
@@ -541,14 +541,14 @@ struct {								\
 	    (var) = (tvar))
 
 #define	TAILQ_INIT(head) do {						\
-	TAILQ_FIRST((head)) = NULL;					\
+	TAILQ_FIRST((head)) = nullptr;					\
 	(head)->tqh_last = &TAILQ_FIRST((head));			\
 	QMD_TRACE_HEAD(head);						\
 } while (0)
 
 #define	TAILQ_INSERT_AFTER(head, listelm, elm, field) do {		\
 	QMD_TAILQ_CHECK_NEXT(listelm, field);				\
-	if ((TAILQ_NEXT((elm), field) = TAILQ_NEXT((listelm), field)) != NULL)\
+	if ((TAILQ_NEXT((elm), field) = TAILQ_NEXT((listelm), field)) != nullptr)\
 		TAILQ_NEXT((elm), field)->field.tqe_prev = 		\
 		    &TAILQ_NEXT((elm), field);				\
 	else {								\
@@ -573,7 +573,7 @@ struct {								\
 
 #define	TAILQ_INSERT_HEAD(head, elm, field) do {			\
 	QMD_TAILQ_CHECK_HEAD(head, field);				\
-	if ((TAILQ_NEXT((elm), field) = TAILQ_FIRST((head))) != NULL)	\
+	if ((TAILQ_NEXT((elm), field) = TAILQ_FIRST((head))) != nullptr)	\
 		TAILQ_FIRST((head))->field.tqe_prev =			\
 		    &TAILQ_NEXT((elm), field);				\
 	else								\
@@ -586,7 +586,7 @@ struct {								\
 
 #define	TAILQ_INSERT_TAIL(head, elm, field) do {			\
 	QMD_TAILQ_CHECK_TAIL(head, field);				\
-	TAILQ_NEXT((elm), field) = NULL;				\
+	TAILQ_NEXT((elm), field) = nullptr;				\
 	(elm)->field.tqe_prev = (head)->tqh_last;			\
 	*(head)->tqh_last = (elm);					\
 	(head)->tqh_last = &TAILQ_NEXT((elm), field);			\
@@ -605,7 +605,7 @@ struct {								\
 #define	TAILQ_REMOVE(head, elm, field) do {				\
 	QMD_TAILQ_CHECK_NEXT(elm, field);				\
 	QMD_TAILQ_CHECK_PREV(elm, field);				\
-	if ((TAILQ_NEXT((elm), field)) != NULL)				\
+	if ((TAILQ_NEXT((elm), field)) != nullptr)				\
 		TAILQ_NEXT((elm), field)->field.tqe_prev = 		\
 		    (elm)->field.tqe_prev;				\
 	else {								\
@@ -625,11 +625,11 @@ struct {								\
 	(head1)->tqh_last = (head2)->tqh_last;				\
 	(head2)->tqh_first = swap_first;				\
 	(head2)->tqh_last = swap_last;					\
-	if ((swap_first = (head1)->tqh_first) != NULL)			\
+	if ((swap_first = (head1)->tqh_first) != nullptr)			\
 		swap_first->field.tqe_prev = &(head1)->tqh_first;	\
 	else								\
 		(head1)->tqh_last = &(head1)->tqh_first;		\
-	if ((swap_first = (head2)->tqh_first) != NULL)			\
+	if ((swap_first = (head2)->tqh_first) != nullptr)			\
 		swap_first->field.tqe_prev = &(head2)->tqh_first;	\
 	else								\
 		(head2)->tqh_last = &(head2)->tqh_first;		\

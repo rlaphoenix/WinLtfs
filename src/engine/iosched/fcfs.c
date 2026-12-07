@@ -70,13 +70,13 @@ void *fcfs_init(struct ltfs_volume *vol)
 	struct fcfs_data *priv = calloc(1, sizeof(struct fcfs_data));
 	if (! priv) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 	ret = ltfs_mutex_init(&priv->sched_lock);
 	if (ret) {
 		ltfsmsg(LTFS_ERR, "10002E", ret);
 		free(priv);
-		return NULL;
+		return nullptr;
 	}
 	priv->vol = vol;
 	ltfsmsg(LTFS_INFO, "13023I");

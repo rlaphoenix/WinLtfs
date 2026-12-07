@@ -81,7 +81,7 @@ int kmi_init(struct libltfs_plugin * const plugin, struct ltfs_volume * const vo
 
 	/* Verify that backend implements all required operations */
 	for (i=0; i<sizeof(struct kmi_ops)/sizeof(void *); ++i) {
-		if (((void **)(priv->ops))[i] == NULL) {
+		if (((void **)(priv->ops))[i] == nullptr) {
 			ltfsmsg(LTFS_ERR, "17174E");
 			free(priv);
 			return -LTFS_PLUGIN_INCOMPLETE;
@@ -105,7 +105,7 @@ int kmi_init(struct libltfs_plugin * const plugin, struct ltfs_volume * const vo
  */
 int kmi_destroy(struct ltfs_volume * const vol)
 {
-	struct kmi_priv *priv = (struct kmi_priv *) vol ? vol->kmi_handle : NULL;
+	struct kmi_priv *priv = (struct kmi_priv *) vol ? vol->kmi_handle : nullptr;
 	int ret;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
@@ -114,7 +114,7 @@ int kmi_destroy(struct ltfs_volume * const vol)
 	CHECK_ARG_NULL(priv->ops->destroy, -LTFS_NULL_ARG);
 
 	ret = priv->ops->destroy(priv->backend_handle);
-	vol->kmi_handle = NULL;
+	vol->kmi_handle = nullptr;
 	free(priv);
 
 	return ret;
@@ -128,7 +128,7 @@ int kmi_destroy(struct ltfs_volume * const vol)
 bool kmi_initialized(const struct ltfs_volume * const vol)
 {
 	CHECK_ARG_NULL(vol, false);
-	return vol->kmi_handle != NULL;
+	return vol->kmi_handle != nullptr;
 }
 
 /**

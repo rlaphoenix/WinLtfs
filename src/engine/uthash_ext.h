@@ -54,7 +54,7 @@ extern "C" {
 #define HASH_FIND_PARTIAL(structure,start,length,table,search,result)	\
 do {																	\
 	structure *s, *tmp;													\
-	result = NULL;														\
+	result = nullptr;														\
 	HASH_ITER(hh, table, s, tmp) {										\
 		if (HASH_KEYCMP(&s->start, &search.start, length) == 0) {		\
 			result = s;													\

@@ -23,7 +23,7 @@
 #include "engine/tape_ops.h"
 
 static const struct ltfs_arg arguments[] = {
-	{ 'o', NULL,            true,  'o' },
+	{ 'o', nullptr,            true,  'o' },
 	{ 'a', "advanced-help", false, 'a' },
 	{ 'h', "help",          false, 'h' },
 	{ 'V', "version",       false, 'V' },
@@ -34,14 +34,14 @@ static const struct ltfs_arg arguments[] = {
 
 /* Options of FUSE mounts that mean nothing for a Windows volume */
 static const char *ignored_options[] = {
-	"allow_other", "noallow_other", "umask", "fmask", "dmask", "uid", "gid", NULL
+	"allow_other", "noallow_other", "umask", "fmask", "dmask", "uid", "gid", nullptr
 };
 
 static void usage(const char *prog, struct mount *m, bool advanced)
 {
 	struct libltfs_plugin backend;
 	const char *driver = config_file_get_default_plugin("driver", m->config);
-	const char *device = NULL;
+	const char *device = nullptr;
 
 	if (plugin_load(&backend, "driver", driver) == 0)
 		device = ltfs_default_device_name(backend.ops);
@@ -227,11 +227,11 @@ static int read_options(struct mount *m)
 	m->atime = ltfs_options_flag(&m->opts, "atime", "noatime", false);
 	m->eject = ltfs_options_flag(&m->opts, "eject", "noeject", false);
 	m->capture_index = ltfs_options_flag(&m->opts, "capture_index", "nocapture_index", true);
-	m->skip_eod_check = ltfs_options_get(&m->opts, "force_mount_no_eod") != NULL;
-	m->request_profiler = ltfs_options_get(&m->opts, "request_profiler") != NULL;
+	m->skip_eod_check = ltfs_options_get(&m->opts, "force_mount_no_eod") != nullptr;
+	m->request_profiler = ltfs_options_get(&m->opts, "request_profiler") != nullptr;
 	/* The request profiler streams from the in-memory request trace */
 	m->request_trace = m->request_profiler || ltfs_options_get(&m->opts, "request_trace");
-	m->readonly = ltfs_options_get(&m->opts, "ro") != NULL;
+	m->readonly = ltfs_options_get(&m->opts, "ro") != nullptr;
 
 	for (ignored = ignored_options; *ignored; ++ignored)
 		if (ltfs_options_get(&m->opts, *ignored))
@@ -289,9 +289,9 @@ static int read_options(struct mount *m)
 	if (! m->kmi_backend)
 		m->kmi_backend = config_file_get_default_plugin("kmi", m->config);
 	if (m->iosched_backend && ! strcmp(m->iosched_backend, "none"))
-		m->iosched_backend = NULL;
+		m->iosched_backend = nullptr;
 	if (m->kmi_backend && ! strcmp(m->kmi_backend, "none"))
-		m->kmi_backend = NULL;
+		m->kmi_backend = nullptr;
 	return 0;
 }
 
@@ -327,11 +327,11 @@ static DWORD WINAPI shutdown_watch([[maybe_unused]] LPVOID unused)
 	WNDCLASSW wc = { .lpfnWndProc = shutdown_wndproc, .lpszClassName = L"WinLtfsShutdownWatch" };
 	MSG msg;
 
-	wc.hInstance = GetModuleHandleW(NULL);
+	wc.hInstance = GetModuleHandleW(nullptr);
 	RegisterClassW(&wc);
-	if (! CreateWindowExW(0, wc.lpszClassName, L"WinLtfs", 0, 0, 0, 0, 0, NULL, NULL, wc.hInstance, NULL))
+	if (! CreateWindowExW(0, wc.lpszClassName, L"WinLtfs", 0, 0, 0, 0, 0, nullptr, nullptr, wc.hInstance, nullptr))
 		return 1;
-	while (GetMessageW(&msg, NULL, 0, 0) > 0)
+	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
 		DispatchMessageW(&msg);
 	return 0;
 }
@@ -382,7 +382,7 @@ static int run(struct mount *m)
 	int ret;
 
 	/* The WinFsp DLL is found through its installation, not next to this program */
-	status = FspLoad(NULL);
+	status = FspLoad(nullptr);
 	if (! NT_SUCCESS(status)) {
 		ltfsmsg(LTFS_ERR, "14120E");
 		return 1;
@@ -442,7 +442,7 @@ int main(int argc, char **argv)
 
 	if (ltfs_init(LTFS_INFO, true, true) < 0)
 		return 1;
-	if (ltfsprintf_load_plugin(GetModuleHandleW(NULL), &messages) < 0) {
+	if (ltfsprintf_load_plugin(GetModuleHandleW(nullptr), &messages) < 0) {
 		ltfsmsg(LTFS_ERR, "10012E", -1);
 		return 1;
 	}
@@ -575,11 +575,11 @@ int main(int argc, char **argv)
 	if (ltfs_fs_init() < 0)
 		goto out;
 
-	stop_event = CreateEventW(NULL, TRUE, FALSE, NULL);
-	done_event = CreateEventW(NULL, TRUE, FALSE, NULL);
+	stop_event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+	done_event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
 	m.stop = stop_event;
 	SetConsoleCtrlHandler(console_ctrl, TRUE);
-	CloseHandle(CreateThread(NULL, 0, shutdown_watch, NULL, 0, NULL));
+	CloseHandle(CreateThread(nullptr, 0, shutdown_watch, nullptr, 0, nullptr));
 
 	ret = run(&m);
 	SetEvent(done_event);

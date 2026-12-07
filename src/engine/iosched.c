@@ -82,7 +82,7 @@ int iosched_init(struct libltfs_plugin *plugin, struct ltfs_volume *vol)
 
 	/* Verify that backend implements all required operations */
 	for (i=0; i<sizeof(struct iosched_ops)/sizeof(void *); ++i) {
-		if (((void **)(priv->ops))[i] == NULL) {
+		if (((void **)(priv->ops))[i] == nullptr) {
 			ltfsmsg(LTFS_ERR, "13003E");
 			free(priv);
 			return -LTFS_PLUGIN_INCOMPLETE;
@@ -106,7 +106,7 @@ int iosched_init(struct libltfs_plugin *plugin, struct ltfs_volume *vol)
  */
 int iosched_destroy(struct ltfs_volume *vol)
 {
-	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
+	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : nullptr;
 	int ret;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
@@ -115,7 +115,7 @@ int iosched_destroy(struct ltfs_volume *vol)
 	CHECK_ARG_NULL(priv->ops->destroy, -LTFS_NULL_ARG);
 
 	ret = priv->ops->destroy(priv->backend_handle);
-	vol->iosched_handle = NULL;
+	vol->iosched_handle = nullptr;
 	free(priv);
 
 	return ret;
@@ -131,7 +131,7 @@ int iosched_destroy(struct ltfs_volume *vol)
  */
 int iosched_open(const char *path, bool open_write, struct dentry **dentry, struct ltfs_volume *vol)
 {
-	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
+	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : nullptr;
 	int ret;
 
 	CHECK_ARG_NULL(path, -LTFS_NULL_ARG);
@@ -154,7 +154,7 @@ int iosched_open(const char *path, bool open_write, struct dentry **dentry, stru
  */
 int iosched_close(struct dentry *d, bool flush, struct ltfs_volume *vol)
 {
-	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
+	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : nullptr;
 	int ret;
 
 	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
@@ -181,7 +181,7 @@ bool iosched_initialized(struct ltfs_volume *vol)
  *  cast to a bool...  See also ltfs_fuse_mount in ltfs_fuse.c
  *  where the iosched_handle is now initialized to NULL.
  */
-	return ((vol->iosched_handle == NULL) ? false:true);
+	return ((vol->iosched_handle == nullptr) ? false:true);
 }
 
 /**
@@ -196,7 +196,7 @@ bool iosched_initialized(struct ltfs_volume *vol)
 ptrdiff_t iosched_read(struct dentry *d, char *buf, size_t size, int64_t offset, struct ltfs_volume *vol)
 {
 	ptrdiff_t ret;
-	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
+	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : nullptr;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(priv, -LTFS_NULL_ARG);
@@ -222,7 +222,7 @@ ptrdiff_t iosched_write(struct dentry *d, const char *buf, size_t size, int64_t 
 	bool isupdatetime, struct ltfs_volume *vol)
 {
 	ptrdiff_t ret;
-	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
+	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : nullptr;
 	
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(priv, -LTFS_NULL_ARG);
@@ -247,7 +247,7 @@ ptrdiff_t iosched_write(struct dentry *d, const char *buf, size_t size, int64_t 
 int iosched_flush(struct dentry *d, bool closeflag, struct ltfs_volume *vol)
 {
 	int ret;
-	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
+	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : nullptr;
 	
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(priv, -LTFS_NULL_ARG);
@@ -268,7 +268,7 @@ int iosched_flush(struct dentry *d, bool closeflag, struct ltfs_volume *vol)
 int iosched_truncate(struct dentry *d, int64_t length, struct ltfs_volume *vol)
 {
 	int ret;
-	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
+	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : nullptr;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(priv, -LTFS_NULL_ARG);
@@ -291,7 +291,7 @@ int iosched_truncate(struct dentry *d, int64_t length, struct ltfs_volume *vol)
 uint64_t iosched_get_filesize(struct dentry *d, struct ltfs_volume *vol)
 {
 	uint64_t ret;
-	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
+	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : nullptr;
 	
 	/* A size cannot carry an error code */
 	CHECK_ARG_NULL(vol, 0);
@@ -313,7 +313,7 @@ uint64_t iosched_get_filesize(struct dentry *d, struct ltfs_volume *vol)
 int iosched_update_data_placement(struct dentry *d, struct ltfs_volume *vol)
 {
 	int ret;
-	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : NULL;
+	struct iosched_priv *priv = (struct iosched_priv *) vol ? vol->iosched_handle : nullptr;
 	
 	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);

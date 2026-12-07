@@ -67,7 +67,7 @@ int ltfs_asprintf(char **out, const char *fmt, ...)
 char *win_strerror(DWORD err, char *buf, size_t size)
 {
 	DWORD n = FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-			NULL, err, 0, buf, (DWORD)size, NULL);
+			nullptr, err, 0, buf, (DWORD)size, nullptr);
 
 	if (n == 0)
 		snprintf(buf, size, "Windows error %lu", (unsigned long)err);
@@ -92,23 +92,23 @@ int gen_uuid_win(char *out)
 
 wchar_t *utf8_to_wide(const char *s)
 {
-	int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, NULL, 0);
+	int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, nullptr, 0);
 	wchar_t *w;
 
 	if (n <= 0 || !(w = malloc(n * sizeof(wchar_t))))
-		return NULL;
+		return nullptr;
 	MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, w, n);
 	return w;
 }
 
 char *wide_to_utf8(const wchar_t *s)
 {
-	int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, s, -1, NULL, 0, NULL, NULL);
+	int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, s, -1, nullptr, 0, nullptr, nullptr);
 	char *u;
 
 	if (n <= 0 || !(u = malloc(n)))
-		return NULL;
-	WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, s, -1, u, n, NULL, NULL);
+		return nullptr;
+	WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, s, -1, u, n, nullptr, nullptr);
 	return u;
 }
 
@@ -125,7 +125,7 @@ int mkdir_p(const char *path)
 		if (c != L'\\' && c != L'/' && c != L'\0')
 			continue;
 		*p = L'\0';
-		CreateDirectoryW(w, NULL);
+		CreateDirectoryW(w, nullptr);
 		*p = c;
 		if (!c)
 			break;

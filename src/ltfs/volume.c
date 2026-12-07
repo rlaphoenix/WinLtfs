@@ -90,7 +90,7 @@ static int check_readonly(struct mount *m)
 /* Where index backups go */
 static void save_index(struct mount *m, char *reason)
 {
-	char *dir = NULL;
+	char *dir = nullptr;
 
 	if (ltfs_asprintf(&dir, "%s\\Indexes", m->work_directory) < 0)
 		return;
@@ -224,14 +224,14 @@ int volume_mount(struct mount *m)
 		ltfs_fsops_set_write_protected(vol);
 	}
 
-	vol->iosched_handle = NULL;
+	vol->iosched_handle = nullptr;
 	if (m->iosched_backend && iosched_init(&m->iosched_plugin, vol) < 0)
 		ltfsmsg(LTFS_WARN, "14028W"); /* performance down, memory usage up */
 
 	if (m->sync_type == LTFS_SYNC_TIME)
 		periodic_sync_thread_init(m->sync_time, vol);
 	if (m->capture_index)
-		save_index(m, NULL);
+		save_index(m, nullptr);
 	return 0;
 
 out_unmount:
@@ -254,7 +254,7 @@ void volume_unmount(struct mount *m)
 	if (periodic_sync_thread_initialized(vol))
 		periodic_sync_thread_destroy(vol);
 
-	ltfs_fsops_flush(NULL, true, vol);
+	ltfs_fsops_flush(nullptr, true, vol);
 	if (iosched_initialized(vol))
 		iosched_destroy(vol);
 	if (kmi_initialized(vol))
@@ -299,13 +299,13 @@ static void drive_icons_key(wchar_t letter, const wchar_t *sub, wchar_t *key, si
 
 static void set_default_value(HKEY root, const wchar_t *key, const wchar_t *value)
 {
-	RegSetKeyValueW(root, key, NULL, REG_SZ, value, (DWORD)((wcslen(value) + 1) * sizeof(wchar_t)));
+	RegSetKeyValueW(root, key, nullptr, REG_SZ, value, (DWORD)((wcslen(value) + 1) * sizeof(wchar_t)));
 }
 
 void explorer_present(struct mount *m)
 {
-	wchar_t key[160], icon[MAX_PATH + 4], *label = NULL;
-	char *name = NULL;
+	wchar_t key[160], icon[MAX_PATH + 4], *label = nullptr;
+	char *name = nullptr;
 	size_t i;
 
 	if (! m->drive_letter)
@@ -315,7 +315,7 @@ void explorer_present(struct mount *m)
 	free(name);
 
 	/* The drive icon is the first icon in ltfs.exe */
-	if (GetModuleFileNameW(NULL, icon, MAX_PATH) >= MAX_PATH)
+	if (GetModuleFileNameW(nullptr, icon, MAX_PATH) >= MAX_PATH)
 		icon[0] = L'\0';
 	wcscat_s(icon, ARRAYSIZE(icon), L",0");
 
@@ -329,7 +329,7 @@ void explorer_present(struct mount *m)
 			RegDeleteKeyW(drive_icon_roots[i], key);
 	}
 	free(label);
-	SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, NULL, NULL);
+	SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
 }
 
 void explorer_forget(struct mount *m)
@@ -339,8 +339,8 @@ void explorer_forget(struct mount *m)
 
 	if (! m->drive_letter)
 		return;
-	drive_icons_key(m->drive_letter, NULL, key, ARRAYSIZE(key));
+	drive_icons_key(m->drive_letter, nullptr, key, ARRAYSIZE(key));
 	for (i = 0; i < ARRAYSIZE(drive_icon_roots); ++i)
 		RegDeleteTreeW(drive_icon_roots[i], key);
-	SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, NULL, NULL);
+	SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
 }

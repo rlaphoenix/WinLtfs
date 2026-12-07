@@ -132,7 +132,7 @@ static inline int ltfs_thread_create(ltfs_thread_t *thread,
 									 ltfs_thread_return (*start_routine) (void *),
 									 void *arg)
 {
-	*thread = (HANDLE)_beginthreadex(NULL, 0, start_routine, arg, 0, NULL);
+	*thread = (HANDLE)_beginthreadex(nullptr, 0, start_routine, arg, 0, nullptr);
 	return *thread ? 0 : errno;
 }
 

@@ -84,10 +84,10 @@ void ltfs_options_free(struct ltfs_options *opts)
 const char *ltfs_options_get(struct ltfs_options *opts, const char *name)
 {
 	size_t len = strlen(name), i;
-	const char *value = NULL;
+	const char *value = nullptr;
 
 	if (! opts)
-		return NULL;
+		return nullptr;
 	for (i = 0; i < opts->count; ++i) {
 		const char *item = opts->items[i];
 		if (strncmp(item, name, len) || (item[len] && item[len] != '='))
@@ -105,7 +105,7 @@ const char *ltfs_options_unused(const struct ltfs_options *opts)
 	for (i = 0; i < opts->count; ++i)
 		if (! opts->used[i])
 			return opts->items[i];
-	return NULL;
+	return nullptr;
 }
 
 bool ltfs_options_flag(struct ltfs_options *opts, const char *on, const char *off, bool fallback)

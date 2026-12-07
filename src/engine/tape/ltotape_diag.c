@@ -145,7 +145,7 @@ int ltotape_log_snapshot (void *device, int minidump)
  * Check whether we need to trim the number of log snapshots for this drive.  If the
  *  logfile directory struct member has not been set, then we won't do anything else.
  */
-	if (sio->logdir == NULL) {
+	if (sio->logdir == nullptr) {
 	   return 0;
 	}
 
@@ -159,8 +159,8 @@ int ltotape_log_snapshot (void *device, int minidump)
  * Make a base filename
  */
 	time(&now);
-	tm_now = localtime_s(&tm_buf, &now) ? NULL : &tm_buf;
-	if (tm_now == NULL)
+	tm_now = localtime_s(&tm_buf, &now) ? nullptr : &tm_buf;
+	if (tm_now == nullptr)
 		return -1;
 
 	snprintf (fname, sizeof (fname), "%s/ltfs_%04d%02d%02d_%02d%02d%02d_%s.ltd", 
@@ -308,7 +308,7 @@ static int ltotape_snapshot_now (void* device)
 /*
  * Set up the data part:
  */
-	sio->data = (unsigned char *) NULL;
+	sio->data = (unsigned char *) nullptr;
 	sio->data_length = 0;
 	sio->data_direction = NO_TRANSFER;
 
@@ -346,7 +346,7 @@ static int ltotape_read_drivedump (void *device, const char *fname)
 	/* Set transfer size */
 	transfer_size = DUMP_TRANSFER_SIZE;
 	dump_buf = (unsigned char*)calloc(1, DUMP_TRANSFER_SIZE);
-	if (dump_buf == (unsigned char*)NULL) {
+	if (dump_buf == (unsigned char*)nullptr) {
 		ltfsmsg(LTFS_ERR, "10001E", "drive log snapshot");
 		rc = -3;
 		return rc;
@@ -367,7 +367,7 @@ static int ltotape_read_drivedump (void *device, const char *fname)
 
 	/* Open dump file for write and append mode only */
 	fopen_s(&dumpfd, fname, "ab");
-	if (dumpfd == (FILE*)NULL) {
+	if (dumpfd == (FILE*)nullptr) {
 		rc = -2;
 		free(dump_buf);
 		ltfsmsg(LTFS_WARN, "20090W", fname, ltotape_strerror(errno, errbuf, sizeof(errbuf)));
@@ -512,7 +512,7 @@ static int ltotape_read_mini_drivedump (void *device, const char *fname)
 	/* Set transfer size */
 	transfer_size = MINI_DUMP_TRANSFER_SIZE;
 	dump_buf = (unsigned char*)calloc(1, MINI_DUMP_TRANSFER_SIZE);
-	if (dump_buf == (unsigned char*)NULL) {
+	if (dump_buf == (unsigned char*)nullptr) {
 		ltfsmsg(LTFS_ERR, "10001E", "drive log snapshot");
 		rc = -3;
 		return rc;
@@ -539,7 +539,7 @@ static int ltotape_read_mini_drivedump (void *device, const char *fname)
 
 	/* Open dump file for write and append mode only */
 	fopen_s(&dumpfd, fname, "ab");
-	if (dumpfd == (FILE*)NULL) {
+	if (dumpfd == (FILE*)nullptr) {
 		rc = -2;
 		free(dump_buf);
 		ltfsmsg(LTFS_WARN, "20090W", fname, ltotape_strerror(errno, errbuf, sizeof(errbuf)));
@@ -691,7 +691,7 @@ static int ltotape_read_snapshot (void* device, char* fname)
  */
 	datalen = SNAPSHOT_LENGTH;
 	snapshot = (unsigned char*)calloc (1, datalen);
-	if (snapshot == (unsigned char*)NULL) {
+	if (snapshot == (unsigned char*)nullptr) {
 	   ltfsmsg(LTFS_ERR, "10001E", "drive log snapshot");
 	   return -3;
 	}
@@ -773,7 +773,7 @@ static int ltotape_read_snapshot (void* device, char* fname)
 
 		fopen_s(&fp, fname, "wb");
 
-		if (fp == (FILE*)NULL) {
+		if (fp == (FILE*)nullptr) {
 		   ltfsmsg(LTFS_WARN, "20090W", fname, ltotape_strerror(errno, errbuf, sizeof(errbuf)));
 		   status = -2;
 
@@ -805,7 +805,7 @@ static int ltotape_read_snapshot (void* device, char* fname)
  */
 static int ltotape_trim_logs (char* serialno)
 {
-  struct logfile  *logfiles = NULL, *grown;
+  struct logfile  *logfiles = nullptr, *grown;
   WIN32_FIND_DATAA fd;
   HANDLE           find;
   int              numlogs = 0, maxlogs = 0;
@@ -826,12 +826,12 @@ static int ltotape_trim_logs (char* serialno)
   }
   do {
     if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
-        strstr (fd.cFileName, "ltfs_") == NULL || strstr (fd.cFileName, serialno) == NULL)
+        strstr (fd.cFileName, "ltfs_") == nullptr || strstr (fd.cFileName, serialno) == nullptr)
       continue;
     if (numlogs == maxlogs) {
       maxlogs = maxlogs ? maxlogs * 2 : 16;
       grown = realloc (logfiles, maxlogs * sizeof (*logfiles));
-      if (grown == NULL) {
+      if (grown == nullptr) {
         ltfsmsg(LTFS_ERR, "10001E", "ltotape_trim_logs");
         FindClose (find);
         free (logfiles);

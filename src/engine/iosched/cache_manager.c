@@ -93,7 +93,7 @@ struct cache_object *_cache_manager_create_object(struct cache_pool *pool)
 	struct cache_object *object = calloc(1, sizeof(struct cache_object));
 	if (! object) {
 		ltfsmsg(LTFS_ERR, "10001E", "cache manager: object");
-		return NULL;
+		return nullptr;
 	}
 
 	/* HPE-SOS: We don't store CRC along with the data. Hence removed the IBM's implementation */
@@ -105,7 +105,7 @@ struct cache_object *_cache_manager_create_object(struct cache_pool *pool)
 	if (! object->data) {
 		ltfsmsg(LTFS_ERR, "10001E", "cache manager: object data");
 		free(object);
-		return NULL;
+		return nullptr;
 	}
 	object->pool = pool;
 	object->refcount = 1;
@@ -114,7 +114,7 @@ struct cache_object *_cache_manager_create_object(struct cache_pool *pool)
 		ltfsmsg(LTFS_ERR, "10002E", ret);
 		free(object->data);
 		free(object);
-		return NULL;
+		return nullptr;
 	}
 	TAILQ_INSERT_TAIL(&pool->pool, object, list);
 	return object;
@@ -135,7 +135,7 @@ void *cache_manager_init(size_t object_size, size_t initial_capacity, size_t max
 	pool = (struct cache_pool *) calloc(1, sizeof (struct cache_pool));
 	if (! pool) {
 		ltfsmsg(LTFS_ERR, "10001E", "cache manager: pool");
-		return NULL;
+		return nullptr;
 	}
 	pool->object_size = object_size;
 	pool->initial_capacity = initial_capacity;
@@ -148,7 +148,7 @@ void *cache_manager_init(size_t object_size, size_t initial_capacity, size_t max
 		if (! object) {
 			ltfsmsg(LTFS_ERR, "11114E");
 			cache_manager_destroy(pool);
-			return NULL;
+			return nullptr;
 		}
 	}
 
@@ -192,9 +192,9 @@ void cache_manager_destroy(void *cache)
 void *cache_manager_allocate_object(void *cache)
 {
 	size_t i, new_size = 0;
-	struct cache_object *object, *last_object = NULL;
+	struct cache_object *object, *last_object = nullptr;
 	struct cache_pool *pool = (struct cache_pool *) cache;
-	CHECK_ARG_NULL(pool, NULL);
+	CHECK_ARG_NULL(pool, nullptr);
 
 	TAILQ_FOREACH(object, &pool->pool, list) {
 		/* Return the first available object */
@@ -209,7 +209,7 @@ void *cache_manager_allocate_object(void *cache)
 	 * is in charge of flushing caches to overcome this situation.
 	 */
 	if (pool->current_capacity == pool->max_capacity)
-		return NULL;
+		return nullptr;
 
 	else if ((pool->current_capacity * 2) < pool->max_capacity)
 		if (pool->current_capacity)
@@ -234,7 +234,7 @@ void *cache_manager_allocate_object(void *cache)
 	if (! last_object) {
 		/* If we couldn't grow the cache any further return failure */
 		ltfsmsg(LTFS_ERR, "11116E");
-		return NULL;
+		return nullptr;
 	}
 
 	/* Remove @last_object from the pool and return it */
@@ -291,7 +291,7 @@ void cache_manager_free_object(void *cache_object, size_t count)
 void *cache_manager_get_object_data(void *cache_object)
 {
 	struct cache_object *object = (struct cache_object *) cache_object;
-	CHECK_ARG_NULL(object, NULL);
+	CHECK_ARG_NULL(object, nullptr);
 	return object->data;
 }
 

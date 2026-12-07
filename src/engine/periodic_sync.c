@@ -88,7 +88,7 @@ ltfs_thread_return periodic_sync_thread(void* data)
 		ltfs_request_trace(FUSE_REQ_ENTER(REQ_SYNC), 0, 0);
 
 		ltfsmsg(LTFS_DEBUG, "17067D", "Sync-by-Time");
-		ret = ltfs_fsops_flush(NULL, false, priv->vol);
+		ret = ltfs_fsops_flush(nullptr, false, priv->vol);
 		if (ret < 0) {
 			/* Failed to flush file data */
 			ltfsmsg(LTFS_WARN, "17063W", __FUNCTION__);
@@ -112,7 +112,7 @@ ltfs_thread_return periodic_sync_thread(void* data)
  */
 bool periodic_sync_thread_initialized(struct ltfs_volume *vol)
 {
-	struct periodic_sync_data *priv = vol ? vol->periodic_sync_handle : NULL;
+	struct periodic_sync_data *priv = vol ? vol->periodic_sync_handle : nullptr;
 	bool initialized = false;
 
 	if (priv) {
@@ -185,7 +185,7 @@ int periodic_sync_thread_init(int sec, struct ltfs_volume *vol)
  */
 int periodic_sync_thread_destroy(struct ltfs_volume *vol)
 {
-	struct periodic_sync_data *priv = vol ? vol->periodic_sync_handle : NULL;
+	struct periodic_sync_data *priv = vol ? vol->periodic_sync_handle : nullptr;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(priv, -LTFS_NULL_ARG);
@@ -200,7 +200,7 @@ int periodic_sync_thread_destroy(struct ltfs_volume *vol)
 	ltfs_thread_mutex_destroy(&priv->periodic_sync_thread_mutex);
 	free(priv);
 
-	vol->periodic_sync_handle = NULL;
+	vol->periodic_sync_handle = nullptr;
 
 	ltfsmsg(LTFS_DEBUG, "17066D");
 	return 0;

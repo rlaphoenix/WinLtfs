@@ -41,7 +41,7 @@ int ltfs_args_next(struct ltfs_args *args, const struct ltfs_arg *table, const c
 	const char *arg, *eq;
 	size_t len;
 
-	*value = NULL;
+	*value = nullptr;
 
 	/* Continue a cluster of short options such as -qf */
 	if (args->cluster && *args->cluster) {
@@ -49,19 +49,19 @@ int ltfs_args_next(struct ltfs_args *args, const struct ltfs_arg *table, const c
 		for (opt = table; ! _args_end(opt); ++opt) {
 			if (opt->short_name == c) {
 				if (! opt->has_value) {
-					*value = NULL;
+					*value = nullptr;
 					return opt->id;
 				}
 				arg = args->cluster;
-				args->cluster = NULL;
+				args->cluster = nullptr;
 				return _args_value(args, opt, arg, args->argv[args->index - 1], value);
 			}
 		}
 		*value = args->argv[args->index - 1];
-		args->cluster = NULL;
+		args->cluster = nullptr;
 		return LTFS_ARG_INVALID;
 	}
-	args->cluster = NULL;
+	args->cluster = nullptr;
 
 	if (args->index >= args->argc)
 		return LTFS_ARG_END;
@@ -82,7 +82,7 @@ int ltfs_args_next(struct ltfs_args *args, const struct ltfs_arg *table, const c
 		for (opt = table; ! _args_end(opt); ++opt) {
 			if (opt->long_name && strlen(opt->long_name) == len && ! strncmp(opt->long_name, arg + 2, len)) {
 				if (opt->has_value)
-					return _args_value(args, opt, eq ? eq + 1 : NULL, arg, value);
+					return _args_value(args, opt, eq ? eq + 1 : nullptr, arg, value);
 				if (eq)
 					break;
 				return opt->id;

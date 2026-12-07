@@ -73,7 +73,7 @@ static HRESULT STDMETHODCALLTYPE stream_query(ISequentialStream *This, REFIID ri
 		ISequentialStream_AddRef(This);
 		return S_OK;
 	}
-	*out = NULL;
+	*out = nullptr;
 	return E_NOINTERFACE;
 }
 
@@ -155,12 +155,12 @@ static bool grow(char **buf, size_t *cap, size_t size)
 /* UTF-8 of the wide string w (len characters) into *buf; NULL on failure. */
 static char *to_utf8(char **buf, size_t *cap, const wchar_t *w, UINT len)
 {
-	int n = len ? WideCharToMultiByte(CP_UTF8, 0, w, len, NULL, 0, NULL, NULL) : 0;
+	int n = len ? WideCharToMultiByte(CP_UTF8, 0, w, len, nullptr, 0, nullptr, nullptr) : 0;
 
 	if ((len && n <= 0) || ! grow(buf, cap, (size_t)n + 1))
-		return NULL;
+		return nullptr;
 	if (len)
-		WideCharToMultiByte(CP_UTF8, 0, w, len, *buf, n, NULL, NULL);
+		WideCharToMultiByte(CP_UTF8, 0, w, len, *buf, n, nullptr, nullptr);
 	(*buf)[n] = '\0';
 	return *buf;
 }
@@ -168,12 +168,12 @@ static char *to_utf8(char **buf, size_t *cap, const wchar_t *w, UINT len)
 /* Wide copy of the UTF-8 string s into *buf; NULL on failure or invalid UTF-8. */
 static wchar_t *to_wide(wchar_t **buf, size_t *cap, const char *s)
 {
-	int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, NULL, 0);
+	int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, nullptr, 0);
 	char *b = (char *)*buf;
 	size_t bytes = *cap * sizeof(wchar_t);
 
 	if (n <= 0 || ! grow(&b, &bytes, (size_t)n * sizeof(wchar_t)))
-		return NULL;
+		return nullptr;
 	*buf = (wchar_t *)b;
 	*cap = bytes / sizeof(wchar_t);
 	MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, *buf, n);
@@ -222,13 +222,13 @@ static int memory_read(void *ctx, char *buf, int len)
 struct xml_reader *xml_reader_open(xml_read_fn read, void *ctx)
 {
 	struct xml_reader *r = calloc(1, sizeof(*r));
-	struct xml_stream *s = stream_new(read, NULL, ctx);
+	struct xml_stream *s = stream_new(read, nullptr, ctx);
 
-	if (! r || ! s || FAILED(CreateXmlReader(&IID_IXmlReader, (void **)&r->reader, NULL))) {
+	if (! r || ! s || FAILED(CreateXmlReader(&IID_IXmlReader, (void **)&r->reader, nullptr))) {
 		ltfsmsg(LTFS_ERR, "17007E");
 		free(s);
 		free(r);
-		return NULL;
+		return nullptr;
 	}
 	IXmlReader_SetProperty(r->reader, XmlReaderProperty_DtdProcessing, DtdProcessing_Prohibit);
 	IXmlReader_SetInput(r->reader, (IUnknown *)&s->iface);
@@ -242,14 +242,14 @@ struct xml_reader *xml_reader_open_memory(const char *buf, size_t size)
 	struct xml_reader *r;
 
 	if (! m)
-		return NULL;
+		return nullptr;
 	m->buf = buf;
 	m->size = size;
 	m->pos = 0;
 	r = xml_reader_open(memory_read, m);
 	if (! r) {
 		free(m);
-		return NULL;
+		return nullptr;
 	}
 	r->source = m;
 	return r;
@@ -282,7 +282,7 @@ static const char *intern_name(struct xml_reader *r)
 	size_t cap = 0;
 
 	if (FAILED(IXmlReader_GetQualifiedName(r->reader, &w, &len)))
-		return NULL;
+		return nullptr;
 	for (i = 0; i < r->name_count; ++i)
 		if (r->names[i].len == len && ! wmemcmp(r->names[i].wide, w, len))
 			return r->names[i].utf8;
@@ -290,16 +290,16 @@ static const char *intern_name(struct xml_reader *r)
 	/* New entries start zeroed, so the table is always safe to free */
 	n = _recalloc(r->names, r->name_count + 1, sizeof(*n));
 	if (! n)
-		return NULL;
+		return nullptr;
 	r->names = n;
 	n += r->name_count;
 	n->wide = malloc(((size_t)len + 1) * sizeof(wchar_t));
 	if (! n->wide || ! to_utf8(&n->utf8, &cap, w, len)) {
 		free(n->wide);
 		free(n->utf8);
-		n->wide = NULL;
-		n->utf8 = NULL;
-		return NULL;
+		n->wide = nullptr;
+		n->utf8 = nullptr;
+		return nullptr;
 	}
 	memcpy(n->wide, w, len * sizeof(wchar_t));
 	n->wide[len] = L'\0';
@@ -321,11 +321,11 @@ int xml_reader_next(struct xml_reader *r)
 		if (r->type != XmlNodeType_XmlDeclaration)
 			break;
 		/* Remember the declared encoding; the declaration itself is not a node to parse */
-		if (IXmlReader_MoveToAttributeByName(r->reader, L"encoding", NULL) == S_OK) {
+		if (IXmlReader_MoveToAttributeByName(r->reader, L"encoding", nullptr) == S_OK) {
 			const wchar_t *w;
 			UINT len;
 			if (SUCCEEDED(IXmlReader_GetValue(r->reader, &w, &len)))
-				WideCharToMultiByte(CP_UTF8, 0, w, len, r->encoding, sizeof(r->encoding) - 1, NULL, NULL);
+				WideCharToMultiByte(CP_UTF8, 0, w, len, r->encoding, sizeof(r->encoding) - 1, nullptr, nullptr);
 		}
 	}
 
@@ -363,7 +363,7 @@ const char *xml_reader_value(struct xml_reader *r)
 	UINT len;
 
 	if (FAILED(IXmlReader_GetValue(r->reader, &w, &len)))
-		return NULL;
+		return nullptr;
 	return to_utf8(&r->value, &r->value_cap, w, len);
 }
 
@@ -384,11 +384,11 @@ const char *xml_reader_attribute(struct xml_reader *r, const char *name)
 	wchar_t wname[64];
 	const wchar_t *w;
 	UINT len;
-	const char *ret = NULL;
+	const char *ret = nullptr;
 
 	if (! MultiByteToWideChar(CP_UTF8, 0, name, -1, wname, ARRAYSIZE(wname)))
-		return NULL;
-	if (IXmlReader_MoveToAttributeByName(r->reader, wname, NULL) == S_OK &&
+		return nullptr;
+	if (IXmlReader_MoveToAttributeByName(r->reader, wname, nullptr) == S_OK &&
 		SUCCEEDED(IXmlReader_GetValue(r->reader, &w, &len)))
 		ret = to_utf8(&r->attr, &r->attr_cap, w, len);
 	IXmlReader_MoveToElement(r->reader);
@@ -397,7 +397,7 @@ const char *xml_reader_attribute(struct xml_reader *r, const char *name)
 
 const char *xml_reader_encoding(struct xml_reader *r)
 {
-	return r->encoding[0] ? r->encoding : NULL;
+	return r->encoding[0] ? r->encoding : nullptr;
 }
 
 /* Append s (or its first len bytes), escaping markup characters if escape is set. */
@@ -415,7 +415,7 @@ static bool append(struct xml_buffer *b, const char *s, size_t len, bool escape)
 	}
 	for (i = 0; i < len; ++i) {
 		const char *rep = s[i] == '&' ? "&amp;" : s[i] == '<' ? "&lt;" : s[i] == '>' ? "&gt;" :
-			s[i] == '"' ? "&quot;" : NULL;
+			s[i] == '"' ? "&quot;" : nullptr;
 		if (! append(b, rep ? rep : s + i, rep ? strlen(rep) : 1, false))
 			return false;
 	}
@@ -445,7 +445,7 @@ char *xml_reader_outer_xml(struct xml_reader *r)
 				hr = IXmlReader_MoveToNextAttribute(r->reader)) {
 				const wchar_t *w;
 				UINT len;
-				char *qname = NULL;
+				char *qname = nullptr;
 				size_t cap = 0;
 				ok = SUCCEEDED(IXmlReader_GetQualifiedName(r->reader, &w, &len)) &&
 					to_utf8(&qname, &cap, w, len) &&
@@ -457,13 +457,13 @@ char *xml_reader_outer_xml(struct xml_reader *r)
 			IXmlReader_MoveToElement(r->reader);
 			ok = ok && append(&b, empty ? "/>" : ">", empty ? 2 : 1, false);
 			if (empty && xml_reader_depth(r) == start)
-				return ok ? b.data : (free(b.data), NULL);
+				return ok ? b.data : (free(b.data), nullptr);
 			break;
 		case XmlNodeType_EndElement:
 			ok = append(&b, "</", 2, false) && append(&b, r->name, strlen(r->name), false) &&
 				append(&b, ">", 1, false);
 			if (xml_reader_depth(r) == start)
-				return ok ? b.data : (free(b.data), NULL);
+				return ok ? b.data : (free(b.data), nullptr);
 			break;
 		case XmlNodeType_CDATA:
 			ok = append(&b, "<![CDATA[", 9, false) && append_value(r, &b, false) &&
@@ -484,7 +484,7 @@ char *xml_reader_outer_xml(struct xml_reader *r)
 	} while (ok && xml_reader_next(r) > 0);
 
 	free(b.data);
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -502,13 +502,13 @@ struct xml_writer *xml_writer_open(xml_write_fn write, void *ctx, bool indent)
 {
 	struct xml_writer *w = calloc(1, sizeof(*w));
 
-	if (! w || ! (w->stream = stream_new(NULL, write, ctx)) ||
-		FAILED(CreateXmlWriter(&IID_IXmlWriter, (void **)&w->writer, NULL))) {
+	if (! w || ! (w->stream = stream_new(nullptr, write, ctx)) ||
+		FAILED(CreateXmlWriter(&IID_IXmlWriter, (void **)&w->writer, nullptr))) {
 		ltfsmsg(LTFS_ERR, "17007E");
 		if (w)
 			free(w->stream);
 		free(w);
-		return NULL;
+		return nullptr;
 	}
 	IXmlWriter_SetProperty(w->writer, XmlWriterProperty_Indent, indent);
 	IXmlWriter_SetOutput(w->writer, (IUnknown *)&w->stream->iface);
@@ -547,7 +547,7 @@ int xml_start_element(struct xml_writer *w, const char *name)
 {
 	const wchar_t *n = WNAME(w, name);
 
-	return ! n || FAILED(IXmlWriter_WriteStartElement(w->writer, NULL, n, NULL)) ? -1 : 0;
+	return ! n || FAILED(IXmlWriter_WriteStartElement(w->writer, nullptr, n, nullptr)) ? -1 : 0;
 }
 
 int xml_end_element(struct xml_writer *w)
@@ -559,7 +559,7 @@ int xml_write_element(struct xml_writer *w, const char *name, const char *value)
 {
 	const wchar_t *n = WNAME(w, name), *v = WVALUE(w, value);
 
-	return ! n || ! v || FAILED(IXmlWriter_WriteElementString(w->writer, NULL, n, NULL, v)) ? -1 : 0;
+	return ! n || ! v || FAILED(IXmlWriter_WriteElementString(w->writer, nullptr, n, nullptr, v)) ? -1 : 0;
 }
 
 int xml_write_format_element(struct xml_writer *w, const char *name, const char *fmt, ...)
@@ -590,7 +590,7 @@ int xml_write_attribute(struct xml_writer *w, const char *name, const char *valu
 {
 	const wchar_t *n = WNAME(w, name), *v = WVALUE(w, value);
 
-	return ! n || ! v || FAILED(IXmlWriter_WriteAttributeString(w->writer, NULL, n, NULL, v)) ? -1 : 0;
+	return ! n || ! v || FAILED(IXmlWriter_WriteAttributeString(w->writer, nullptr, n, nullptr, v)) ? -1 : 0;
 }
 
 int xml_write_string(struct xml_writer *w, const char *text)

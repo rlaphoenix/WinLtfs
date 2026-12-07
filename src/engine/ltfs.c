@@ -352,7 +352,7 @@ void _ltfs_volume_free(bool force, struct ltfs_volume **volume)
 	ltfs_thread_mutex_destroy(&v->reval_lock);
 	ltfs_thread_cond_destroy(&v->reval_cond);
 	free(v);
-	*volume = NULL;
+	*volume = nullptr;
 }
 
 /**
@@ -363,9 +363,9 @@ void _ltfs_volume_free(bool force, struct ltfs_volume **volume)
  */
 const char *ltfs_default_device_name(struct tape_ops *ops)
 {
-	const char *devname = NULL;
+	const char *devname = nullptr;
 
-	CHECK_ARG_NULL(ops, NULL);
+	CHECK_ARG_NULL(ops, nullptr);
 
 	devname = tape_default_device_name(ops);
 	return devname;
@@ -971,7 +971,7 @@ struct tape_offset ltfs_get_index_backpointer(struct ltfs_volume *vol)
 
 int ltfs_get_index_commit_message(char **msg, struct ltfs_volume *vol)
 {
-	char *ret = NULL;
+	char *ret = nullptr;
 	int err;
 
 	CHECK_ARG_NULL(msg, -LTFS_NULL_ARG);
@@ -996,7 +996,7 @@ int ltfs_get_index_commit_message(char **msg, struct ltfs_volume *vol)
 
 int ltfs_get_index_creator(char **msg, struct ltfs_volume *vol)
 {
-	char *ret = NULL;
+	char *ret = nullptr;
 	int err;
 
 	CHECK_ARG_NULL(msg, -LTFS_NULL_ARG);
@@ -1021,7 +1021,7 @@ int ltfs_get_index_creator(char **msg, struct ltfs_volume *vol)
 
 int ltfs_get_volume_name(char **msg, struct ltfs_volume *vol)
 {
-	char *ret = NULL;
+	char *ret = nullptr;
 	int err;
 
 	CHECK_ARG_NULL(msg, -LTFS_NULL_ARG);
@@ -1070,10 +1070,10 @@ int ltfs_get_index_version(struct ltfs_volume *vol)
  */
 const struct index_criteria *ltfs_get_index_criteria(struct ltfs_volume *vol)
 {
-	CHECK_ARG_NULL(vol, NULL);
+	CHECK_ARG_NULL(vol, nullptr);
 	if (vol->index)
 		return &vol->index->index_criteria;
-	return NULL;
+	return nullptr;
 }
 
 bool ltfs_get_criteria_allow_update(struct ltfs_volume *vol)
@@ -1197,7 +1197,7 @@ int ltfs_mount(bool force_full, bool deep_recovery, bool recover_extra, bool rec
 	int ret = 0;
 	uint64_t volume_change_ref;
 	struct tc_position seekpos;
-	struct ltfs_index *index = NULL;
+	struct ltfs_index *index = nullptr;
 	bool is_worm;
 	bool is_worm_recovery_mount = false;
 	/* TODO: is_worm_recovery_mount should be set by user via option */
@@ -1351,14 +1351,14 @@ int ltfs_mount(bool force_full, bool deep_recovery, bool recover_extra, bool rec
 	vol->rollback_mount = false;
 	if(gen != 0 && gen != vol->index->generation) {
 		if(is_worm_recovery_mount){
-			ret = ltfs_traverse_index_no_eod(vol, ltfs_ip_id(vol), gen, NULL, NULL, NULL);
+			ret = ltfs_traverse_index_no_eod(vol, ltfs_ip_id(vol), gen, nullptr, nullptr, nullptr);
 			if(ret < 0)
-				ret = ltfs_traverse_index_no_eod(vol, ltfs_dp_id(vol), gen, NULL, NULL, NULL);
+				ret = ltfs_traverse_index_no_eod(vol, ltfs_dp_id(vol), gen, nullptr, nullptr, nullptr);
 		} else {
 			/* Newest first: the generation asked for is usually recent */
-			ret = ltfs_traverse_index_backward(vol, ltfs_ip_id(vol), gen, NULL, NULL, NULL);
+			ret = ltfs_traverse_index_backward(vol, ltfs_ip_id(vol), gen, nullptr, nullptr, nullptr);
 			if(ret < 0)
-				ret = ltfs_traverse_index_backward(vol, ltfs_dp_id(vol), gen, NULL, NULL, NULL);
+				ret = ltfs_traverse_index_backward(vol, ltfs_dp_id(vol), gen, nullptr, nullptr, nullptr);
 		}
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "17079E", gen);
@@ -1395,7 +1395,7 @@ int ltfs_mount(bool force_full, bool deep_recovery, bool recover_extra, bool rec
 	/* TODO: is this the right place to clear the commit message? */
 	if (vol->index->commit_message) {
 		free(vol->index->commit_message);
-		vol->index->commit_message = NULL;
+		vol->index->commit_message = nullptr;
 	}
 
 	/* If we reach this point, both partitions end in an index file. */
@@ -1930,7 +1930,7 @@ int ltfs_write_index(char partition, char *reason, struct ltfs_volume *vol)
 	ltfs_update_cart_coherency(vol);
 
 	/* Updating the MAM attribute ltfs.ApplicationFormatVersion */
-	ret = tape_update_mam_attributes(vol->device, NULL, TC_MAM_APP_FORMAT_VERSION, NULL, NOLOCK_MAM);
+	ret = tape_update_mam_attributes(vol->device, nullptr, TC_MAM_APP_FORMAT_VERSION, nullptr, NOLOCK_MAM);
 	if (! ret) {
 		ret = tape_get_MAMattributes(vol->device, TC_MAM_APP_FORMAT_VERSION,
 				ltfs_part_id2num(vol->label->partid_ip, vol), &vol->mam_attr);
@@ -1957,7 +1957,7 @@ int ltfs_write_index(char partition, char *reason, struct ltfs_volume *vol)
  */
 int ltfs_save_index_to_disk(const char *work_dir, char * reason, bool need_gen, struct ltfs_volume *vol)
 {
-	char *path = NULL;
+	char *path = nullptr;
 	int ret = 0;
 	char barcode[7] = {0};
 
@@ -2034,13 +2034,13 @@ char ltfs_ip_id(struct ltfs_volume *vol)
 
 const char *ltfs_get_volume_uuid(struct ltfs_volume *vol)
 {
-	CHECK_ARG_NULL(vol, NULL);
+	CHECK_ARG_NULL(vol, nullptr);
 	return vol->label->vol_uuid;
 }
 
 const char *ltfs_get_barcode(struct ltfs_volume *vol)
 {
-	CHECK_ARG_NULL(vol, NULL);
+	CHECK_ARG_NULL(vol, nullptr);
 
 	if (vol->mam_attr.barcode)
 		return vol->mam_attr.barcode;
@@ -2150,7 +2150,7 @@ int ltfs_string_toupper(char *barcode)
 int ltfs_set_volume_name(const char *volname, struct ltfs_volume *vol)
 {
 	int ret;
-	char *name_dup = NULL;
+	char *name_dup = nullptr;
 
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
@@ -2197,10 +2197,10 @@ int ltfs_set_volume_lockstate(struct ltfs_volume *vol, mam_lockval vol_lockstate
 
 	const char *state = vol_lockstate == UNLOCKED_MAM ? "unlocked"
 		: vol_lockstate == LOCKED_MAM ? "locked"
-		: vol_lockstate == PERMLOCKED_MAM ? "permlocked" : NULL;
+		: vol_lockstate == PERMLOCKED_MAM ? "permlocked" : nullptr;
 
 	free(vol->index->volumelockstate);
-	vol->index->volumelockstate = NULL;
+	vol->index->volumelockstate = nullptr;
 	if (state) {
 		vol->index->volumelockstate = _strdup(state);
 		if (! vol->index->volumelockstate) {
@@ -2414,8 +2414,8 @@ int ltfs_format_tape(struct ltfs_volume *vol)
 	}
 
 	if (vol->kmi_handle) {
-		unsigned char *keyalias = NULL;
-		unsigned char *key = NULL;
+		unsigned char *keyalias = nullptr;
+		unsigned char *key = nullptr;
 		ret = kmi_get_key(&keyalias, &key, vol->kmi_handle);
 		if (ret < 0) {
 			ltfsmsg(LTFS_ERR, "11314E", ret);
@@ -3954,9 +3954,9 @@ int ltfs_update_volumelockstate(struct ltfs_volume *vol) {
             return ret;
         }
         ret = tape_update_mam_attributes(vol->device,
-                                     NULL,
+                                     nullptr,
                                      TC_MAM_VOL_LOCK_STATE,
-                                     NULL,
+                                     nullptr,
                                      temp_volumelockstate);
         tape_device_unlock(vol->device);
     }
@@ -4004,12 +4004,12 @@ int ltfs_mount_latest_index_either_partition(struct ltfs_volume *vol)
 	/* Check for the latest index to be considered for mounting and parse the same*/
 	if (ipgen > dpgen) {
 		ltfsmsg(LTFS_ERR, "17320I", ipgen);
-		if ((ret = ltfs_traverse_index_backward(vol, ltfs_ip_id(vol), ipgen, NULL, NULL, NULL)) < 0)
+		if ((ret = ltfs_traverse_index_backward(vol, ltfs_ip_id(vol), ipgen, nullptr, nullptr, nullptr)) < 0)
 			ltfsmsg(LTFS_ERR, "17079E", ipgen);
 
 	} else {
 		ltfsmsg(LTFS_ERR, "17320I", dpgen);
-		if ((ret = ltfs_traverse_index_backward(vol, ltfs_dp_id(vol), dpgen, NULL, NULL, NULL)) < 0)
+		if ((ret = ltfs_traverse_index_backward(vol, ltfs_dp_id(vol), dpgen, nullptr, nullptr, nullptr)) < 0)
 			ltfsmsg(LTFS_ERR, "17079E", dpgen);
 
 	}
@@ -4024,7 +4024,7 @@ int ltfs_set_archivemanager_media_readonly(struct ltfs_volume *vol)
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
 	if (vol->mam_attr.appl_vendor) {
-		if (strstr(vol->mam_attr.appl_vendor, "QStar") != NULL) {
+		if (strstr(vol->mam_attr.appl_vendor, "QStar") != nullptr) {
 			ltfs_mutex_lock(&vol->device->read_only_flag_mutex);
 			vol->device->write_protect = 1;
 			ltfs_mutex_unlock(&vol->device->read_only_flag_mutex);
@@ -4042,7 +4042,7 @@ int ltfs_get_archivemanager_media(struct ltfs_volume *vol)
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
 	if (vol->mam_attr.appl_vendor) {
-		if (strstr(vol->mam_attr.appl_vendor, "QStar") != NULL) {
+		if (strstr(vol->mam_attr.appl_vendor, "QStar") != nullptr) {
 			ret = 1;
 		}
 	}

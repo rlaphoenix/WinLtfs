@@ -164,7 +164,7 @@ void tape_device_free(struct device_data **device, void * const kmi_handle, bool
 		ltfs_mutex_destroy(&(*device)->backend_mutex);
 		ltfs_mutex_destroy(&(*device)->read_only_flag_mutex);
 		free(*device);
-		*device = NULL;
+		*device = nullptr;
 	}
 }
 
@@ -176,9 +176,9 @@ void tape_device_free(struct device_data **device, void * const kmi_handle, bool
  */
 const char *tape_default_device_name(struct tape_ops *ops)
 {
-	const char *devname = NULL;
+	const char *devname = nullptr;
 
-	CHECK_ARG_NULL(ops, NULL);
+	CHECK_ARG_NULL(ops, nullptr);
 
 	if (ops->default_device_name)
 		devname = ops->default_device_name();
@@ -298,7 +298,7 @@ int tape_device_open(struct device_data *device, const char *devname, struct tap
 
 	/* Validate the tape operations structure. */
 	for (i=0; i<sizeof(struct tape_ops)/sizeof(void *); ++i) {
-		if ((((void **)ops)[i]) == NULL) {
+		if ((((void **)ops)[i]) == nullptr) {
 			ltfsmsg(LTFS_ERR, "12004E");
 			return -LTFS_PLUGIN_INCOMPLETE;
 		}
@@ -333,8 +333,8 @@ int tape_device_open(struct device_data *device, const char *devname, struct tap
 
 out_free:
 	if (ret) {
-		device->backend_data = NULL;
-		device->backend = NULL;
+		device->backend_data = nullptr;
+		device->backend = nullptr;
 	}
 	return ret;
 }
@@ -363,8 +363,8 @@ void _tape_device_close(struct device_data *device, void * const kmi_handle,
 
 	if (device->backend && device->backend_data)
 		device->backend->close(device->backend_data);
-	device->backend_data = NULL;
-	device->backend = NULL;
+	device->backend_data = nullptr;
+	device->backend = nullptr;
 
 	/* Invalidate previous drive presence */
 	device->previous_exist.tv_sec = 0;
@@ -1205,22 +1205,22 @@ ptrdiff_t tape_write(struct device_data *dev, const char *buf, size_t count, boo
                 {
                     if (mam_attr.volumelockstate != DPPWE_MAM)
                     {
-                        tape_update_mam_attributes(dev, NULL, TC_MAM_VOL_LOCK_STATE, NULL, IPPWE_MAM);
+                        tape_update_mam_attributes(dev, nullptr, TC_MAM_VOL_LOCK_STATE, nullptr, IPPWE_MAM);
                     }
                     else
                     {
-                        tape_update_mam_attributes(dev, NULL, TC_MAM_VOL_LOCK_STATE, NULL, DP_IP_PWE_MAM);
+                        tape_update_mam_attributes(dev, nullptr, TC_MAM_VOL_LOCK_STATE, nullptr, DP_IP_PWE_MAM);
                     }
                 }
                 else
                 {
                     if (mam_attr.volumelockstate != IPPWE_MAM)
                     {
-                        tape_update_mam_attributes(dev, NULL, TC_MAM_VOL_LOCK_STATE, NULL, DPPWE_MAM);
+                        tape_update_mam_attributes(dev, nullptr, TC_MAM_VOL_LOCK_STATE, nullptr, DPPWE_MAM);
                     }
                     else
                     {
-                        tape_update_mam_attributes(dev, NULL, TC_MAM_VOL_LOCK_STATE, NULL, DP_IP_PWE_MAM);
+                        tape_update_mam_attributes(dev, nullptr, TC_MAM_VOL_LOCK_STATE, nullptr, DP_IP_PWE_MAM);
                     }
                 }
             }
@@ -1336,8 +1336,8 @@ ptrdiff_t tape_read(struct device_data *dev, char *buf, size_t count, const bool
 
 	ret = dev->backend->read(dev->backend_data, buf, count, &dev->position, unusual_size);
 	if ((ret == -EDEV_CRYPTO_ERROR || ret == -EDEV_KEY_REQUIRED) && kmi_handle) {
-		unsigned char *key = NULL;
-		unsigned char *keyalias = NULL;
+		unsigned char *key = nullptr;
+		unsigned char *keyalias = nullptr;
 		int tmp = 0;
 
 		do {
@@ -1540,7 +1540,7 @@ int tape_unformat(struct device_data *dev)
 	}
 
 	/* Issue Format Medium */
-	ret = dev->backend->format(dev->backend_data, TC_FORMAT_DEFAULT, NULL, NULL, NULL);
+	ret = dev->backend->format(dev->backend_data, TC_FORMAT_DEFAULT, nullptr, nullptr, nullptr);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "12055E", ret);
 		return ret;
@@ -1775,7 +1775,7 @@ int tape_recover_eod_status(struct device_data *dev, void * const kmi_handle)
 		}
 	}
 	free(buf);
-	buf = NULL;
+	buf = nullptr;
 
 	/* Read position to specify the erase position */
 	ret = dev->backend->readpos(dev->backend_data, &eod_pos);
@@ -2362,7 +2362,7 @@ int tape_set_key(struct device_data *dev, const unsigned char *keyalias, const u
 int tape_clear_key(struct device_data *device, void * const kmi_handle)
 {
 	if (kmi_handle || is_key_set)
-		return tape_set_key(device, NULL, NULL);
+		return tape_set_key(device, nullptr, nullptr);
 
 	return 0;
 }
@@ -2394,7 +2394,7 @@ const char *tape_get_media_encrypted(struct device_data *dev)
 	const int rc = dev->backend->modesense(dev->backend_data, TC_MP_READ_WRITE_CTRL, TC_MP_PC_CURRENT, 0,
 		buf, sizeof(buf));
 
-	const char *encrypted = NULL;
+	const char *encrypted = nullptr;
 
 	if (rc != 0)
 		encrypted = "unknown";
@@ -2414,7 +2414,7 @@ const char *tape_get_drive_encryption_state(struct device_data *dev)
 	const int rc = dev->backend->modesense(dev->backend_data, TC_MP_READ_WRITE_CTRL, TC_MP_PC_CURRENT, 0,
 		buf, sizeof(buf));
 
-	const char *state = NULL;
+	const char *state = nullptr;
 
 	if (rc != 0)
 		state = "unknown";
@@ -2447,7 +2447,7 @@ const char *tape_get_drive_encryption_method(struct device_data *dev)
 	const int rc = dev->backend->modesense(dev->backend_data, TC_MP_READ_WRITE_CTRL, TC_MP_PC_CURRENT, 0,
 		buf, sizeof(buf));
 
-	const char *method = NULL;
+	const char *method = nullptr;
 
 	if (rc != 0)
 		method = "Unknown";

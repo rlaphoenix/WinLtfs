@@ -27,40 +27,13 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string.h>   /* memcmp,strlen */
 #include <stddef.h>   /* ptrdiff_t */
 
-/* These macros use decltype or the earlier __typeof GNU extension.
-   As decltype is only available in newer compilers (VS2010 or gcc 4.3+
-   when compiling c++ source) this code uses whatever method is needed
-   or, for VS2008 where neither is available, uses casting workarounds. */
-#ifdef _MSC_VER         /* MS compiler */
-#if _MSC_VER >= 1600 && defined(__cplusplus)  /* VS2010 or newer in C++ mode */
-#define DECLTYPE(x) (decltype(x))
-#else                   /* VS2008 or older (or VS2010 in C mode) */
-#define NO_DECLTYPE
-#define DECLTYPE(x)
-#endif
-#else                   /* GNU, Sun and other compilers */
-#define DECLTYPE(x) (__typeof(x))
-#endif
-
-#ifdef NO_DECLTYPE
-#define DECLTYPE_ASSIGN(dst,src)                                                 \
-do {                                                                             \
-  char **_da_dst = (char**)(&(dst));                                             \
-  *_da_dst = (char*)(src);                                                       \
-} while(0)
-#else 
+#define DECLTYPE(x) (typeof(x))
 #define DECLTYPE_ASSIGN(dst,src)                                                 \
 do {                                                                             \
   (dst) = DECLTYPE(dst)(src);                                                    \
 } while(0)
-#endif
 
-/* a number of the hash function use uint32_t which isn't defined on win32 */
-#ifdef _MSC_VER
-typedef unsigned int uint32_t;
-#else
-#include <inttypes.h>   /* uint32_t */
-#endif
+#include <stdint.h>   /* uint32_t */
 
 #define UTHASH_VERSION 1.9.3-mod
 
@@ -82,7 +55,7 @@ typedef unsigned int uint32_t;
 #define HASH_FIND(hh,head,keyptr,keylen,out)                                     \
 do {                                                                             \
   unsigned _hf_bkt,_hf_hashv;                                                    \
-  out=NULL;                                                                      \
+  out=nullptr;                                                                      \
   if (head) {                                                                    \
      HASH_FCN(keyptr,keylen, (head)->hh.tbl->num_buckets, _hf_hashv, _hf_bkt);   \
      if (HASH_BLOOM_TEST((head)->hh.tbl, _hf_hashv)) {                           \
@@ -102,7 +75,7 @@ do {                                                                            
   if (!((tbl)->bloom_bv))  {                                                     \
     uthash_free((tbl)->buckets,                                                  \
                 HASH_INITIAL_NUM_BUCKETS*sizeof(struct UT_hash_bucket));         \
-    (tbl)->buckets = NULL;                                                       \
+    (tbl)->buckets = nullptr;                                                       \
 	errno = ENOMEM;                                                              \
     break;                                                                       \
   }                                                                              \
@@ -145,7 +118,7 @@ do {                                                                            
           HASH_INITIAL_NUM_BUCKETS*sizeof(struct UT_hash_bucket));               \
   if (! (head)->hh.tbl->buckets) {                                               \
     uthash_free((head)->hh.tbl, sizeof(UT_hash_table));                          \
-    (head)->hh.tbl = NULL;                                                       \
+    (head)->hh.tbl = nullptr;                                                       \
 	errno = ENOMEM;                                                              \
     break;                                                                       \
   }                                                                              \
@@ -154,7 +127,7 @@ do {                                                                            
   HASH_BLOOM_MAKE((head)->hh.tbl);                                               \
   if (! (head)->hh.tbl->buckets) {                                               \
     uthash_free((head)->hh.tbl, sizeof(UT_hash_table));                          \
-    (head)->hh.tbl = NULL;                                                       \
+    (head)->hh.tbl = nullptr;                                                       \
     break;                                                                       \
   }                                                                              \
   (head)->hh.tbl->signature = HASH_SIGNATURE;                                    \
@@ -166,14 +139,14 @@ do {                                                                            
 #define HASH_ADD_KEYPTR(hh,head,keyptr,keylen_in,add)                            \
 do {                                                                             \
  unsigned _ha_bkt;                                                               \
- (add)->hh.next = NULL;                                                          \
+ (add)->hh.next = nullptr;                                                          \
  (add)->hh.key = (char*)keyptr;                                                  \
  (add)->hh.keylen = keylen_in;                                                   \
  if (!(head)) {                                                                  \
     head = (add);                                                                \
-    (head)->hh.prev = NULL;                                                      \
+    (head)->hh.prev = nullptr;                                                      \
     HASH_MAKE_TABLE(hh,head);                                                    \
-    if (! (head)->hh.tbl) { (head) = NULL; break; }                              \
+    if (! (head)->hh.tbl) { (head) = nullptr; break; }                              \
  } else {                                                                        \
     (head)->hh.tbl->tail->next = (add);                                          \
     (add)->hh.prev = ELMT_FROM_HH((head)->hh.tbl, (head)->hh.tbl->tail);         \
@@ -210,12 +183,12 @@ do {                                                                            
 do {                                                                             \
     unsigned _hd_bkt;                                                            \
     struct UT_hash_handle *_hd_hh_del;                                           \
-    if ( ((delptr)->hh.prev == NULL) && ((delptr)->hh.next == NULL) )  {         \
+    if ( ((delptr)->hh.prev == nullptr) && ((delptr)->hh.next == nullptr) )  {         \
         uthash_free((head)->hh.tbl->buckets,                                     \
                     (head)->hh.tbl->num_buckets*sizeof(struct UT_hash_bucket) ); \
         HASH_BLOOM_FREE((head)->hh.tbl);                                         \
         uthash_free((head)->hh.tbl, sizeof(UT_hash_table));                      \
-        head = NULL;                                                             \
+        head = nullptr;                                                             \
     } else {                                                                     \
         _hd_hh_del = &((delptr)->hh);                                            \
         if ((delptr) == ELMT_FROM_HH((head)->hh.tbl,(head)->hh.tbl->tail)) {     \
@@ -274,7 +247,7 @@ do {                                                                            
         for( _bkt_i = 0; _bkt_i < (head)->hh.tbl->num_buckets; _bkt_i++) {       \
             _bkt_count = 0;                                                      \
             _thh = (head)->hh.tbl->buckets[_bkt_i].hh_head;                      \
-            _prev = NULL;                                                        \
+            _prev = nullptr;                                                        \
             while (_thh) {                                                       \
                if (_prev != (char*)(_thh->hh_prev)) {                            \
                    HASH_OOPS("invalid hh_prev %p, actual %p\n",                  \
@@ -296,7 +269,7 @@ do {                                                                            
         }                                                                        \
         /* traverse hh in app order; check next/prev integrity, count */         \
         _count = 0;                                                              \
-        _prev = NULL;                                                            \
+        _prev = nullptr;                                                            \
         _thh =  &(head)->hh;                                                     \
         while (_thh) {                                                           \
            _count++;                                                             \
@@ -306,7 +279,7 @@ do {                                                                            
            }                                                                     \
            _prev = (char*)ELMT_FROM_HH((head)->hh.tbl, _thh);                    \
            _thh = ( _thh->next ?  (UT_hash_handle*)((char*)(_thh->next) +        \
-                                  (head)->hh.tbl->hho) : NULL );                 \
+                                  (head)->hh.tbl->hho) : nullptr );                 \
         }                                                                        \
         if (_count != (head)->hh.tbl->num_items) {                               \
             HASH_OOPS("invalid app item count %d, actual %d\n",                  \
@@ -652,13 +625,13 @@ do {                                                                            
 #define HASH_FIND_IN_BKT(tbl,hh,head,keyptr,keylen_in,out)                       \
 do {                                                                             \
  if (head.hh_head) DECLTYPE_ASSIGN(out,ELMT_FROM_HH(tbl,head.hh_head));          \
- else out=NULL;                                                                  \
+ else out=nullptr;                                                                  \
  while (out) {                                                                   \
     if (out->hh.keylen == keylen_in) {                                           \
         if ((HASH_KEYCMP(out->hh.key,keyptr,keylen_in)) == 0) break;             \
     }                                                                            \
     if (out->hh.hh_next) DECLTYPE_ASSIGN(out,ELMT_FROM_HH(tbl,out->hh.hh_next)); \
-    else out = NULL;                                                             \
+    else out = nullptr;                                                             \
  }                                                                               \
 } while(0)
 
@@ -667,7 +640,7 @@ do {                                                                            
 do {                                                                             \
  head.count++;                                                                   \
  (addhh)->hh_next = head.hh_head;                                                \
- (addhh)->hh_prev = NULL;                                                        \
+ (addhh)->hh_prev = nullptr;                                                        \
  if (head.hh_head) { (head).hh_head->hh_prev = (addhh); }                        \
  (head).hh_head=addhh;                                                           \
  if (head.count >= ((head.expand_mult+1) * HASH_BKT_CAPACITY_THRESH)             \
@@ -745,7 +718,7 @@ do {                                                                            
              _he_newbkt->expand_mult = _he_newbkt->count /                       \
                                         tbl->ideal_chain_maxlen;                 \
            }                                                                     \
-           _he_thh->hh_prev = NULL;                                              \
+           _he_thh->hh_prev = nullptr;                                              \
            _he_thh->hh_next = _he_newbkt->hh_head;                               \
            if (_he_newbkt->hh_head) _he_newbkt->hh_head->hh_prev =               \
                 _he_thh;                                                         \
@@ -782,8 +755,8 @@ do {                                                                            
       _hs_list = &((head)->hh);                                                  \
       while (_hs_looping) {                                                      \
           _hs_p = _hs_list;                                                      \
-          _hs_list = NULL;                                                       \
-          _hs_tail = NULL;                                                       \
+          _hs_list = nullptr;                                                       \
+          _hs_tail = nullptr;                                                       \
           _hs_nmerges = 0;                                                       \
           while (_hs_p) {                                                        \
               _hs_nmerges++;                                                     \
@@ -793,7 +766,7 @@ do {                                                                            
                   _hs_psize++;                                                   \
                   _hs_q = (UT_hash_handle*)((_hs_q->next) ?                      \
                           ((void*)((char*)(_hs_q->next) +                        \
-                          (head)->hh.tbl->hho)) : NULL);                         \
+                          (head)->hh.tbl->hho)) : nullptr);                         \
                   if (! (_hs_q) ) break;                                         \
               }                                                                  \
               _hs_qsize = _hs_insize;                                            \
@@ -802,13 +775,13 @@ do {                                                                            
                       _hs_e = _hs_q;                                             \
                       _hs_q = (UT_hash_handle*)((_hs_q->next) ?                  \
                               ((void*)((char*)(_hs_q->next) +                    \
-                              (head)->hh.tbl->hho)) : NULL);                     \
+                              (head)->hh.tbl->hho)) : nullptr);                     \
                       _hs_qsize--;                                               \
                   } else if ( (_hs_qsize == 0) || !(_hs_q) ) {                   \
                       _hs_e = _hs_p;                                             \
                       _hs_p = (UT_hash_handle*)((_hs_p->next) ?                  \
                               ((void*)((char*)(_hs_p->next) +                    \
-                              (head)->hh.tbl->hho)) : NULL);                     \
+                              (head)->hh.tbl->hho)) : nullptr);                     \
                       _hs_psize--;                                               \
                   } else if ((                                                   \
                       cmpfcn(DECLTYPE(head)(ELMT_FROM_HH((head)->hh.tbl,_hs_p)), \
@@ -817,28 +790,28 @@ do {                                                                            
                       _hs_e = _hs_p;                                             \
                       _hs_p = (UT_hash_handle*)((_hs_p->next) ?                  \
                               ((void*)((char*)(_hs_p->next) +                    \
-                              (head)->hh.tbl->hho)) : NULL);                     \
+                              (head)->hh.tbl->hho)) : nullptr);                     \
                       _hs_psize--;                                               \
                   } else {                                                       \
                       _hs_e = _hs_q;                                             \
                       _hs_q = (UT_hash_handle*)((_hs_q->next) ?                  \
                               ((void*)((char*)(_hs_q->next) +                    \
-                              (head)->hh.tbl->hho)) : NULL);                     \
+                              (head)->hh.tbl->hho)) : nullptr);                     \
                       _hs_qsize--;                                               \
                   }                                                              \
                   if ( _hs_tail ) {                                              \
                       _hs_tail->next = ((_hs_e) ?                                \
-                            ELMT_FROM_HH((head)->hh.tbl,_hs_e) : NULL);          \
+                            ELMT_FROM_HH((head)->hh.tbl,_hs_e) : nullptr);          \
                   } else {                                                       \
                       _hs_list = _hs_e;                                          \
                   }                                                              \
                   _hs_e->prev = ((_hs_tail) ?                                    \
-                     ELMT_FROM_HH((head)->hh.tbl,_hs_tail) : NULL);              \
+                     ELMT_FROM_HH((head)->hh.tbl,_hs_tail) : nullptr);              \
                   _hs_tail = _hs_e;                                              \
               }                                                                  \
               _hs_p = _hs_q;                                                     \
           }                                                                      \
-          _hs_tail->next = NULL;                                                 \
+          _hs_tail->next = nullptr;                                                 \
           if ( _hs_nmerges <= 1 ) {                                              \
               _hs_looping=0;                                                     \
               (head)->hh.tbl->tail = _hs_tail;                                   \
@@ -858,8 +831,8 @@ do {                                                                            
 #define HASH_SELECT(hh_dst, dst, hh_src, src, cond)                              \
 do {                                                                             \
   unsigned _src_bkt, _dst_bkt, err=0;                                            \
-  void *_last_elt=NULL, *_elt;                                                   \
-  UT_hash_handle *_src_hh, *_dst_hh, *_last_elt_hh=NULL;                         \
+  void *_last_elt=nullptr, *_elt;                                                   \
+  UT_hash_handle *_src_hh, *_dst_hh, *_last_elt_hh=nullptr;                         \
   ptrdiff_t _dst_hho = ((char*)(&(dst)->hh_dst) - (char*)(dst));                 \
   if (src) {                                                                     \
     for(_src_bkt=0; _src_bkt < (src)->hh_src.tbl->num_buckets; _src_bkt++) {     \
@@ -873,7 +846,7 @@ do {                                                                            
             _dst_hh->keylen = _src_hh->keylen;                                   \
             _dst_hh->hashv = _src_hh->hashv;                                     \
             _dst_hh->prev = _last_elt;                                           \
-            _dst_hh->next = NULL;                                                \
+            _dst_hh->next = nullptr;                                                \
             if (_last_elt_hh) { _last_elt_hh->next = _elt; }                     \
             if (!dst) {                                                          \
               DECLTYPE_ASSIGN(dst,_elt);                                         \
@@ -902,19 +875,13 @@ do {                                                                            
     uthash_free((head)->hh.tbl->buckets,                                         \
                 (head)->hh.tbl->num_buckets*sizeof(struct UT_hash_bucket));      \
     uthash_free((head)->hh.tbl, sizeof(UT_hash_table));                          \
-    (head)=NULL;                                                                 \
+    (head)=nullptr;                                                                 \
   }                                                                              \
 } while(0)
 
-#ifdef NO_DECLTYPE
 #define HASH_ITER(hh,head,el,tmp)                                                \
-for((el)=(head), (*(char**)(&(tmp)))=(char*)((head)?(head)->hh.next:NULL);       \
-  el; (el)=(tmp),(*(char**)(&(tmp)))=(char*)((tmp)?(tmp)->hh.next:NULL)) 
-#else
-#define HASH_ITER(hh,head,el,tmp)                                                \
-for((el)=(head),(tmp)=DECLTYPE(el)((head)?(head)->hh.next:NULL);                 \
-  el; (el)=(tmp),(tmp)=DECLTYPE(el)((tmp)?(tmp)->hh.next:NULL))
-#endif
+for((el)=(head),(tmp)=DECLTYPE(el)((head)?(head)->hh.next:nullptr);                 \
+  el; (el)=(tmp),(tmp)=DECLTYPE(el)((tmp)?(tmp)->hh.next:nullptr))
 
 /* obtain a count of items in the hash */
 #define HASH_COUNT(head) HASH_CNT(hh,head) 

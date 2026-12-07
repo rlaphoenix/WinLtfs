@@ -18,7 +18,6 @@
 #ifndef __args_h__
 #define __args_h__
 
-#include <stdbool.h>
 
 #include "engine/win_util.h"
 

@@ -120,7 +120,7 @@ static const struct ltfs_arg options[] = {
 	{ 's', "tape-serial",    true,  's' },
 	{ 'n', "volume-name",    true,  'n' },
 	{ 'r', "rules",          true,  'r' },
-	{ 'o', NULL,             true,  'o' },
+	{ 'o', nullptr,             true,  'o' },
 	{ 0,   "kmi-backend",    true,  OPT_KMI_BACKEND },
 	{ 'c', "no-compression", false, 'c' },
 	{ 0,   "no-override",    false, OPT_NO_OVERRIDE },
@@ -143,7 +143,7 @@ void show_usage(char *appname, struct config_file *config, bool full)
 {
 	struct libltfs_plugin backend;
 	const char *default_backend;
-	char *devname = NULL;
+	char *devname = nullptr;
 
 	default_backend = config_file_get_default_plugin("driver", config);
 	if (default_backend && plugin_load(&backend, "driver", default_backend) == 0) {
@@ -204,7 +204,7 @@ int main(int argc, char **argv)
 	int ret, log_level, syslog_level, i, c;
 	size_t cmd_args_len;
 	char *cmd_args;
-	const char *config_file = NULL, *optarg;
+	const char *config_file = nullptr, *optarg;
 	void *message_handle;
 	char cmd_input = 0;
 	struct ltfs_options backend_opts = { 0 };
@@ -225,7 +225,7 @@ int main(int argc, char **argv)
 	}
 
 	/* Register messages with libltfs */
-	ret = ltfsprintf_load_plugin(GetModuleHandleW(NULL), &message_handle);
+	ret = ltfsprintf_load_plugin(GetModuleHandleW(nullptr), &message_handle);
 	if (ret < 0) {
 		ltfsmsg(LTFS_ERR, "10012E", ret);
 		return MKLTFS_OPERATIONAL_ERROR;
@@ -357,7 +357,7 @@ int main(int argc, char **argv)
 	}
 	if (opt.kmi_backend_name && strcmp(opt.kmi_backend_name, "none") == 0) {
 		free(opt.kmi_backend_name);
-		opt.kmi_backend_name = NULL;
+		opt.kmi_backend_name = nullptr;
 	}
 
 	/* Set the logging level */
@@ -630,8 +630,8 @@ int format_tape(struct ltfs_volume *vol, struct other_format_opts *opt, void *ar
 		dummy_vol->device = vol->device;
 		dummy_vol->kmi_handle = vol->kmi_handle;
 		ret = ltfs_start_mount(true, dummy_vol);
-		dummy_vol->device = NULL;
-		dummy_vol->kmi_handle = NULL;
+		dummy_vol->device = nullptr;
+		dummy_vol->kmi_handle = nullptr;
 		if (ret != -LTFS_NOT_PARTITIONED && ret != -LTFS_LABEL_INVALID && ret != -LTFS_LABEL_MISMATCH) {
 			if (ret == 0) {
 				ltfsmsg(LTFS_ERR, "15047E", ret);

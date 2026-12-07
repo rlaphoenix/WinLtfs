@@ -133,7 +133,7 @@ static int mam_ioctl_query(struct ltfs_volume *vol, const char *path,
 static int attr_ioctl_query(struct ltfs_volume *vol, const char *path, unsigned int id,
 	struct attr_ioctl_response *response)
 {
-	const struct attr_ioctl *attribute = NULL;
+	const struct attr_ioctl *attribute = nullptr;
 	ltfs_file_id fid;
 	size_t i;
 	int ret;
@@ -210,7 +210,7 @@ NTSTATUS control_get_ea(struct mount *m, const char *path, PFILE_FULL_EA_INFORMA
 		UINT8 buf[sizeof(FILE_FULL_EA_INFORMATION) + 255 + LTFS_MAX_XATTR_SIZE];
 	} single;
 	ltfs_file_id id;
-	char *list = NULL, *name;
+	char *list = nullptr, *name;
 	int size, ret;
 	size_t len;
 
@@ -221,7 +221,7 @@ NTSTATUS control_get_ea(struct mount *m, const char *path, PFILE_FULL_EA_INFORMA
 			return errormap_ntstatus(ret);
 	}
 
-	size = ltfs_fsops_listxattr(path, NULL, 0, &id, m->vol);
+	size = ltfs_fsops_listxattr(path, nullptr, 0, &id, m->vol);
 	if (size > 0) {
 		list = malloc(size);
 		if (! list)
@@ -250,7 +250,7 @@ NTSTATUS control_get_ea(struct mount *m, const char *path, PFILE_FULL_EA_INFORMA
 			break;
 	}
 	free(list);
-	FspFileSystemAddEa(NULL, ea, length, transferred);
+	FspFileSystemAddEa(nullptr, ea, length, transferred);
 	return STATUS_SUCCESS;
 }
 

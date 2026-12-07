@@ -115,7 +115,7 @@ int ltfsprintf_init(int log_level, bool use_syslog, bool print_thread_id)
 	ltfs_log_level = log_level;
 	ltfs_print_thread_id = print_thread_id;
 	if (use_syslog)
-		event_log = RegisterEventSourceW(NULL, EVENT_SOURCE);
+		event_log = RegisterEventSourceW(nullptr, EVENT_SOURCE);
 
 	return 0;
 }
@@ -127,7 +127,7 @@ void ltfsprintf_finish()
 		ltfsprintf_unload_plugin(TAILQ_LAST(&plugin_bundles, message_struct));
 	if (event_log) {
 		DeregisterEventSource(event_log);
-		event_log = NULL;
+		event_log = nullptr;
 	}
 	ltfs_mutex_destroy(&output_lock);
 }
@@ -191,7 +191,7 @@ static void write_console(const char *text, int len)
 		/* A console decodes bytes in its own code page, so hand it Unicode instead */
 		n = MultiByteToWideChar(CP_UTF8, 0, text, len, wide_buf, OUTPUT_BUF_SIZE - 1);
 		wide_buf[n++] = L'\n';
-		WriteConsoleW(h, wide_buf, n, &n, NULL);
+		WriteConsoleW(h, wide_buf, n, &n, nullptr);
 	} else {
 		fwrite(text, 1, len, stderr);
 		fputc('\n', stderr);
@@ -207,13 +207,13 @@ static void write_event(int level, const char *text, int len)
 
 	n = MultiByteToWideChar(CP_UTF8, 0, text, len, wide_buf, OUTPUT_BUF_SIZE - 1);
 	wide_buf[n] = L'\0';
-	ReportEventW(event_log, types[level], 0, (DWORD)level + 1, NULL, 1, 0, strings, NULL);
+	ReportEventW(event_log, types[level], 0, (DWORD)level + 1, nullptr, 1, 0, strings, nullptr);
 }
 
 /* Print a formatted message. */
 int ltfsmsg_internal(bool print_id, int level, const char *id, ...)
 {
-	const WCHAR *format = NULL;
+	const WCHAR *format = nullptr;
 	int prefix_len = 0, format_len = 0, out_len;
 	UINT string_id = message_string_id(id);
 	va_list argp;
@@ -242,7 +242,7 @@ int ltfsmsg_internal(bool print_id, int level, const char *id, ...)
 			prefix_len = 0;
 	}
 	out_len = WideCharToMultiByte(CP_UTF8, 0, format, format_len, format_buf + prefix_len,
-		OUTPUT_BUF_SIZE - prefix_len - 1, NULL, NULL);
+		OUTPUT_BUF_SIZE - prefix_len - 1, nullptr, nullptr);
 	format_buf[prefix_len + out_len] = '\0';
 
 	va_start(argp, id);

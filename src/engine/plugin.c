@@ -93,7 +93,7 @@ int plugin_load(struct libltfs_plugin *pl, const char *type, const char *name)
 		}
 	}
 
-	pl->ops = NULL;
+	pl->ops = nullptr;
 	ltfsmsg(LTFS_ERR, "11260E", type, name);
 	return -LTFS_NO_PLUGIN;
 }
@@ -101,7 +101,7 @@ int plugin_load(struct libltfs_plugin *pl, const char *type, const char *name)
 void plugin_unload(struct libltfs_plugin *pl)
 {
 	if (pl)
-		pl->ops = NULL;
+		pl->ops = nullptr;
 }
 
 void plugin_usage(const char *progname, const char *type)

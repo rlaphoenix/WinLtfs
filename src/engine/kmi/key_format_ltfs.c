@@ -169,7 +169,7 @@ static int get_num_of_keys(const unsigned char * const dk_list)
 
 static size_t convert_key(const unsigned char * const enc, unsigned char * const key)
 {
-	unsigned char *dec = NULL;
+	unsigned char *dec = nullptr;
 	size_t size = base64_decode(enc, ((DK_LENGTH * 8 + 5) / 6 + 3) / 4 * 4, &dec);
 
 	if (size == DK_LENGTH)
@@ -195,7 +195,7 @@ static void convert_keyalias(const unsigned char * const ascii_and_hex, unsigned
 		unsigned char tmp[3] = {0};
 		tmp[0] = *(ascii_and_hex + DKI_ASCII_LENGTH + i * 2);
 		tmp[1] = *(ascii_and_hex + DKI_ASCII_LENGTH + i * 2 + 1);
-		*(bin + DKI_ASCII_LENGTH + i) = (unsigned char) strtoul((char *) tmp, NULL, 0x10);
+		*(bin + DKI_ASCII_LENGTH + i) = (unsigned char) strtoul((char *) tmp, nullptr, 0x10);
 	}
 }
 
@@ -207,19 +207,19 @@ static void convert_keyalias(const unsigned char * const ascii_and_hex, unsigned
  */
 void *key_format_ltfs_init(struct ltfs_volume *vol, const char *id)
 {
-	CHECK_ARG_NULL(vol, NULL);
+	CHECK_ARG_NULL(vol, nullptr);
 
 
 	struct key_format_ltfs_data *priv = calloc(1, sizeof(struct key_format_ltfs_data));
 	if (! priv) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 	priv->vol = vol;
 	priv->data = calloc(1, sizeof(struct key_format_ltfs));
 	if (! priv->data) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-		return NULL;
+		return nullptr;
 	}
 
 	state = KFL_INITIALIZED;
@@ -306,7 +306,7 @@ static int get_key(unsigned char **keyalias, unsigned char **key, void *data, un
 	CHECK_ARG_NULL(keyalias, -LTFS_NULL_ARG);
 	CHECK_ARG_NULL(key, -LTFS_NULL_ARG);
 
-	*key = NULL;
+	*key = nullptr;
 
 	if (priv) {
 		if (! *keyalias) {
@@ -355,7 +355,7 @@ static int clear(void **data)
 		if ((*priv)->dk_list) {
 			memset((*priv)->dk_list, 0, sizeof(struct key) * (*priv)->num_of_keys);
 			free((*priv)->dk_list);
-			(*priv)->dk_list = NULL;
+			(*priv)->dk_list = nullptr;
 		}
 		(*priv)->num_of_keys = 0; /* clear num_of_keys after clearing dk_list */
 	}
