@@ -30,10 +30,12 @@ add_compile_definitions(
 	PACKAGE_VERSION="${WINLTFS_VERSION}"
 	WINLTFS_FILE_VERSION_COMMAS=${WINLTFS_FILE_VERSION_COMMAS})
 add_compile_options(
-	"$<$<COMPILE_LANGUAGE:C>:/utf-8;/W4;/guard:cf;/Gy;/Gw;/Zi>"
+	"$<$<COMPILE_LANGUAGE:C>:/utf-8;/W4;/guard:cf;/Gy;/Gw>"
 	"$<$<COMPILE_LANGUAGE:RC>:/nologo>")
 set(CMAKE_COMPILE_WARNING_AS_ERROR ON CACHE BOOL "Treat compiler warnings as errors")
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+# Debug info in each object; the linker writes one PDB per binary, in every configuration
+set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded)
 add_link_options(/DEBUG /OPT:REF /OPT:ICF /guard:cf /CETCOMPAT /INCREMENTAL:NO)
 
 include_directories("${CMAKE_SOURCE_DIR}/src")
