@@ -1232,7 +1232,7 @@ int filedebug_read_attribute(void *vstate, const tape_partition_t part, const ui
 	char *fname;
 	ptrdiff_t bytes_read;
 
-	ltfsmsg(LTFS_DEBUG, "12152D", "readattr", (unsigned long)part, id);
+	ltfsmsg(LTFS_DEBUG, "12152D", "readattr", (unsigned long long)part, (unsigned long long)id);
 
 	/* Open attribute record */
 	fname = _filedebug_make_attrname(state, part, id);
