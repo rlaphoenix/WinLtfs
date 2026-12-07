@@ -198,11 +198,6 @@ int xml_schema_from_tape(uint64_t eod_pos, struct ltfs_volume *vol)
 	free(ctx->buf);
 	free(ctx);
 
-#ifdef DEBUG
-	/* dump the tree if it isn't too large */
-	if (ret >= 0 && vol->index->file_count < 1000)
-		fs_dump_tree(vol->index->root);
-#endif
 
 	return ret;
 }

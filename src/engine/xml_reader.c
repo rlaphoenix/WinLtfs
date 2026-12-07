@@ -303,29 +303,6 @@ int xml_parse_xattrname(char **out_val, const char *value, int percentencoded)
     return 0;
 }
 
-/**
- * Parse a base-10 signed long long from a string.
- * This function does not print an error message because it usually doesn't
- * have enough information to say something helpful.
- */
-int xml_parse_ll(long long *out_val, const char *val)
-{
-	size_t vallen;
-	char *invalid_start;
-
-	CHECK_ARG_NULL(out_val, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(val, -LTFS_NULL_ARG);
-
-	vallen = strlen(val);
-	if (vallen == 0)
-		return -1;
-
-	*out_val = strtoll(val, &invalid_start, 10);
-	if(*invalid_start != '\0')
-		return -1;
-
-	return 0;
-}
 
 /**
  * Parse a positive base-10 unsigned long long from a string.
@@ -351,29 +328,6 @@ int xml_parse_ull(unsigned long long *out_val, const char *val)
 	return 0;
 }
 
-/**
- * Parse a positive base-16 unsigned long long from a string.
- * This function does not print an error message because it usually doesn't
- * have enough information to say something helpful.
- */
-int xml_parse_xll(unsigned long long *out_val, const char *val)
-{
-	size_t vallen;
-	char *invalid_start;
-
-	CHECK_ARG_NULL(out_val, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(val, -LTFS_NULL_ARG);
-
-	vallen = strlen(val);
-	if (vallen == 0)
-		return -1;
-
-	*out_val = strtoull(val, &invalid_start, 16);
-	if(*invalid_start != '\0')
-		return -1;
-
-	return 0;
-}
 
 /**
  * Parse a boolean value from a string. Per the W3C boolean datatype, "true" and "1" return true

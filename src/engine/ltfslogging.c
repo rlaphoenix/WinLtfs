@@ -134,22 +134,6 @@ void ltfsprintf_finish()
 	ltfs_mutex_destroy(&output_lock);
 }
 
-/* Update ltfs_log_level */
-int ltfsprintf_set_log_level(int log_level)
-{
-	if (log_level < LTFS_ERR) {
-		fprintf(stderr, "LTFS11318W Unknown log level (%d), forced the level to (%d)\n", log_level, LTFS_ERR);
-		log_level = LTFS_ERR;
-	}
-	else if (log_level > LTFS_TRACE) {
-		fprintf(stderr, "LTFS11318W Unknown log level (%d), forced the level to (%d)\n", log_level, LTFS_TRACE);
-		log_level = LTFS_TRACE;
-	}
-	else {
-		ltfs_log_level = log_level;
-	}
-	return 0;
-}
 
 int ltfsprintf_load_plugin(void *module, void **messages)
 {

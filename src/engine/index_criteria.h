@@ -49,6 +49,8 @@
 #ifndef __index_criteria_h
 #define __index_criteria_h
 
+
+#include "engine/win_util.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -58,7 +60,6 @@ int index_criteria_dup_rules(struct index_criteria *dest_ic, struct index_criter
 int index_criteria_set_allow_update(bool allow, struct ltfs_volume *vol);
 bool index_criteria_match(struct dentry *d, struct ltfs_volume *vol);
 size_t index_criteria_get_max_filesize(struct ltfs_volume *vol);
-const char **index_criteria_get_glob_patterns(struct ltfs_volume *vol);
 void index_criteria_free(struct index_criteria *ic);
 
 #ifdef __cplusplus

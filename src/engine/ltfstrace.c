@@ -329,98 +329,6 @@ static int ltfs_fn_trace_init(void)
 	return 0;
 }
 
-int ltfs_fn_trace_start(FUNCTION_TRACE_TYPE type, uint32_t tid)
-{
-	if (trace_enable == false)
-		return 0;
-
-	if (type == FILESYSTEM) {
-		struct filesystem_trace_list *item = NULL;
-		struct filesystem_function_trace *tr_data = NULL;
-		item = (struct filesystem_trace_list *) calloc(1, sizeof(struct filesystem_trace_list));
-		if (!item) {
-			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-			return -LTFS_NO_MEMORY;
-		}
-		item->tid = tid;
-
-		tr_data = (struct filesystem_function_trace *) calloc(1, sizeof(struct filesystem_function_trace));
-		if (!tr_data) {
-			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-			return -LTFS_NO_MEMORY;
-		}
-		tr_data->max_index = FS_FN_TRACE_ENTRIES - 1;
-		tr_data->cur_index = 0;
-		item->fn_entry = tr_data;
-		HASH_ADD_INT(fs_tr_list, tid, item);
-
-	} else if (type == ADMIN) {
-		struct admin_trace_list *item = NULL;
-		struct admin_function_trace *tr_data = NULL;
-		item = (struct admin_trace_list *) calloc(1, sizeof(struct admin_trace_list));
-		if (!item) {
-			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-			return -LTFS_NO_MEMORY;
-		}
-		item->tid = tid;
-
-		tr_data = (struct admin_function_trace *) calloc(1, sizeof(struct admin_function_trace));
-		if (!tr_data) {
-			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-			return -LTFS_NO_MEMORY;
-		}
-		tr_data->max_index = ADMIN_FN_TRACE_ENTRIES - 1;
-		tr_data->cur_index = 0;
-		item->fn_entry = tr_data;
-		HASH_ADD_INT(admin_tr_list, tid, item);
-	}
-	return 0;
-}
-
-void ltfs_admin_function_trace_completed(uint32_t tid)
-{
-	struct admin_trace_list *item;
-	struct admin_completed_function_trace *tailq_item;
-	uint32_t num_of_comp_adm = 0;
-
-	if (trace_enable == false)
-		return;
-
-	HASH_FIND_INT(admin_tr_list, &tid, item);
-	if (item != NULL) {
-		TAILQ_FOREACH (tailq_item, acomp, list)
-			num_of_comp_adm++;
-
-		if (num_of_comp_adm > MAX_ADMIN_COMP_NUM) {
-			/* Remove first tailq entry */
-			tailq_item = TAILQ_FIRST(acomp);
-			TAILQ_REMOVE(acomp, tailq_item, list);
-			free(tailq_item->fn_entry);
-			free(tailq_item);
-		}
-		tailq_item = (struct admin_completed_function_trace *) calloc(1, sizeof(struct admin_completed_function_trace));
-
-		acquirewrite_mrsw(&tailq_item->trace_lock);
-		struct admin_function_trace *ptr = NULL;
-		ptr = (struct admin_function_trace *) calloc(1, sizeof(struct admin_function_trace));
-		ptr->cur_index = item->fn_entry->cur_index;
-		for (unsigned int j=0; j<ptr->cur_index; j++) {
-			ptr->entries[j].time = item->fn_entry->entries[j].time;
-			ptr->entries[j].function = item->fn_entry->entries[j].function;
-			ptr->entries[j].info1 = item->fn_entry->entries[j].info1;
-			ptr->entries[j].info2 = item->fn_entry->entries[j].info2;
-		}
-		tailq_item->fn_entry = ptr;
-		tailq_item->tid = tid;
-		TAILQ_INSERT_TAIL(acomp, tailq_item, list);
-		releasewrite_mrsw(&tailq_item->trace_lock);
-
-		HASH_DEL(admin_tr_list, item);
-		free(item->fn_entry);
-		free(item);
-	}
-}
-
 static void ltfs_function_trace_destroy(void)
 {
 	if (fs_tr_list) {
@@ -451,51 +359,6 @@ static void ltfs_function_trace_destroy(void)
 		}
 		free(acomp);
 		acomp = NULL;
-	}
-}
-
-void ltfs_function_trace(uint64_t func, uint64_t info1, uint64_t info2)
-{
-	struct admin_trace_list *item;
-	uint32_t tid;
-	uint64_t time;
-
-	if (trace_enable == false)
-		return;
-
-	time = get_time_stamp(&start_offset);
-	tid = ltfs_get_thread_id();
-	HASH_FIND_INT(admin_tr_list, &tid, item);
-	if (item != NULL) {
-		acquirewrite_mrsw(&item->fn_entry->trace_lock);
-		item->fn_entry->entries[item->fn_entry->cur_index].time = time;
-		item->fn_entry->entries[item->fn_entry->cur_index].function = func;
-		item->fn_entry->entries[item->fn_entry->cur_index].info1 = info1;
-		item->fn_entry->entries[item->fn_entry->cur_index].info2 = info2;
-		if (item->fn_entry->cur_index >= item->fn_entry->max_index)
-			item->fn_entry->cur_index = 0;
-		else
-			item->fn_entry->cur_index++;
-		releasewrite_mrsw(&item->fn_entry->trace_lock);
-	} else {
-		struct filesystem_trace_list *item;
-		HASH_FIND_INT(fs_tr_list, &tid, item);
-		if (item != NULL) {
-			acquirewrite_mrsw(&item->fn_entry->trace_lock);
-			item->fn_entry->entries[item->fn_entry->cur_index].time = time;
-			item->fn_entry->entries[item->fn_entry->cur_index].function = func;
-			item->fn_entry->entries[item->fn_entry->cur_index].info1 = info1;
-			item->fn_entry->entries[item->fn_entry->cur_index].info2 = info2;
-
-			if (item->fn_entry->cur_index >= item->fn_entry->max_index)
-				item->fn_entry->cur_index = 0;
-			else
-				item->fn_entry->cur_index++;
-
-			releasewrite_mrsw(&item->fn_entry->trace_lock);
-		} else {
-			ltfs_fn_trace_start(FILESYSTEM, tid);
-		}
 	}
 }
 
@@ -859,27 +722,6 @@ int ltfs_get_trace_status(char **val)
 	}
 	free(trstat);
 	return 0;
-}
-
-int ltfs_set_trace_status(char *mode)
-{
-	int ret = 0;
-
-	if (! strcmp(mode, "on")) {
-		if (trace_enable == true)
-			return 0;
-		trace_enable = true;
-		ret = ltfs_trace_init();
-		if (ret < 0) {
-			ltfs_trace_destroy();
-			trace_enable = false;
-		}
-	} else {
-		if (trace_enable == true)
-			ltfs_trace_destroy();
-		trace_enable = false;
-	}
-	return ret;
 }
 
 void ltfs_profiler_add_entry(FILE* file, ltfs_mutex_t *mutex, uint32_t req_num)

@@ -61,11 +61,6 @@
 static const char base_firmware_level_lto5[] = "B170";
 static const char base_firmware_level_ts1140[] = "3694";
 
-typedef void  (*crc_enc)(void *buf, size_t n);
-typedef int   (*crc_check)(void *buf, size_t n);
-typedef void* (*memcpy_crc_enc)(void *dest, const void *src, size_t n);
-typedef int   (*memcpy_crc_check)(void *dest, const void *src, size_t n);
-
 typedef enum {
 	DRIVE_UNSUPPORTED, /* Unsupported drive */
 	DRIVE_LTO5,        /* IBM Ultrium Gen 5 */

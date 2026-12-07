@@ -92,7 +92,6 @@
 #include "engine/filename_handling.h"
 #include "engine/errormap.h"
 #include "engine/iosched.h"
-#include "engine/dcache.h"
 #include "engine/kmi.h"
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -113,21 +112,7 @@
  *   ltfs_volume_free() to free in-memory volume data
  */
 
-/**
- * Get a string representing the running version of libltfs.
- */
-const char *ltfs_version()
-{
-	return PACKAGE_VERSION;
-}
 
-/**
- * Get a string representing the version of LTFS format specification.
- */
-const char *ltfs_format_version()
-{
-	return LTFS_INDEX_VERSION_STR;
-}
 
 
 /**
@@ -429,15 +414,6 @@ int ltfs_device_open(const char *devname, struct tape_ops *ops, struct ltfs_volu
 	return 0;
 }
 
-/**
- * Convenience wrapper for tape_device_reopen.
- */
-int ltfs_device_reopen(const char *devname, struct ltfs_volume *vol)
-{
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-
-	return tape_device_reopen(vol->device, devname);
-}
 
 /**
  * Convenience wrappers for tape_device_close.
@@ -446,12 +422,6 @@ void ltfs_device_close(struct ltfs_volume *vol)
 {
 	if (vol)
 		tape_device_close(vol->device, vol->kmi_handle, false);
-}
-
-void ltfs_device_close_skip_append_only_mode(struct ltfs_volume *vol)
-{
-	if (vol)
-		_tape_device_close(vol->device, vol->kmi_handle, true, false);
 }
 
 /**
@@ -581,20 +551,6 @@ int ltfs_parse_kmi_backend_opts(void *opt_args, struct ltfs_volume *vol)
 	return ret;
 }
 
-/**
- * Convenience wrapper for tape_parse_library_backend_opts.
- */
-int ltfs_parse_library_backend_opts(void *opt_args, void *opts)
-{
-	int rc;
-
-	CHECK_ARG_NULL(opt_args, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(opts, -LTFS_NULL_ARG);
-
-	rc = tape_parse_library_backend_opts(opts, opt_args);
-
-	return rc;
-}
 
 /**
  * Get capacity data in filesystem block units. Converts the result of
@@ -744,36 +700,6 @@ int ltfs_get_cartridge_health(cartridge_health_info *h, struct ltfs_volume *vol)
 	return ret;
 }
 
-/**
- * Get tape alert from the device.
- * This is a locking wrapper for tape_get_tape_alert().
- * Must be called with no lock held on the volume and no lock held on the device.
- */
-int ltfs_get_tape_alert(uint64_t *tape_alert, struct ltfs_volume *vol)
-{
-	int ret;
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-
-start:
-	ret = ltfs_get_volume_lock(false, vol);
-	if (ret < 0)
-		return ret;
-	ret = ltfs_get_tape_alert_unlocked(tape_alert, vol);
-	if (ret == -LTFS_DEVICE_FENCED) {
-		ret = ltfs_wait_revalidation(vol);
-		if (ret == 0)
-			goto start;
-	} else if (NEED_REVAL(ret)) {
-		ret = ltfs_revalidate(false, vol);
-		if (ret == 0)
-			goto start;
-	} else if (IS_UNEXPECTED_MOVE(ret)) {
-		vol->reval = -LTFS_REVAL_FAILED;
-		releaseread_mrsw(&vol->lock);
-	} else
-		releaseread_mrsw(&vol->lock);
-	return ret;
-}
 
 /**
  * Get tape alert from the device.
@@ -1014,49 +940,7 @@ struct ltfs_timespec ltfs_get_format_time(struct ltfs_volume *vol)
 	return ret;
 }
 
-/**
- * Get volume file count.
- * @param vol LTFS volume.
- * @return File count on success (may be 0) or 0 if vol is NULL or invalid.
- */
-uint64_t ltfs_get_file_count(struct ltfs_volume *vol)
-{
-	uint64_t ret;
-	int err;
-	CHECK_ARG_NULL(vol, 0);
-	err = ltfs_get_volume_lock(false, vol);
-	if (err < 0)
-		return 0;
-	if (! vol->index) {
-		releaseread_mrsw(&vol->lock);
-		return 0;
-	}
-	ltfs_mutex_lock(&vol->index->dirty_lock);
-	ret = vol->index->file_count;
-	ltfs_mutex_unlock(&vol->index->dirty_lock);
-	releaseread_mrsw(&vol->lock);
-	return ret;
-}
 
-/**
- * Get number of valid blocks
- * @param vol LTFS volume.
- * @return Valid block count on success or 0 if vol is NULL or invalid.
- */
-uint64_t ltfs_get_valid_block_count(struct ltfs_volume *vol)
-{
-	uint64_t ret;
-	int err;
-
-	err = ltfs_get_volume_lock(false, vol);
-	if (err < 0)
-		return 0;
-
-	ret = ltfs_get_valid_block_count_unlocked(vol);
-	releaseread_mrsw(&vol->lock);
-
-	return ret;
-}
 
 /**
  * Get number of valid blocks. Caller must hold the volume lock
@@ -1630,19 +1514,15 @@ out_unlock:
  */
 void ltfs_set_index_dirty(bool locking, bool atime, struct ltfs_index *idx)
 {
-	bool was_dirty;
 	if (idx) {
 		if (locking)
 			ltfs_mutex_lock(&idx->dirty_lock);
-		was_dirty = idx->dirty;
 		if (atime)
 			idx->atime_dirty = true;
 		else
 			idx->dirty = true;
 		if (! atime || (atime && idx->use_atime))
 			idx->version = LTFS_INDEX_VERSION;
-		if (!was_dirty && idx->dirty && dcache_initialized(idx->root->vol))
-				dcache_set_dirty(true, idx->root->vol);
 		if (locking)
 			ltfs_mutex_unlock(&idx->dirty_lock);
 	}
@@ -1656,14 +1536,10 @@ void ltfs_set_index_dirty(bool locking, bool atime, struct ltfs_index *idx)
  */
 void ltfs_unset_index_dirty(bool update_version, struct ltfs_index *idx)
 {
-	bool was_dirty = false;
 	if (idx) {
 		ltfs_mutex_lock(&idx->dirty_lock);
-		was_dirty = idx->dirty;
 		idx->dirty = false;
 		idx->atime_dirty = false;
-		if (was_dirty && dcache_initialized(idx->root->vol))
-				dcache_set_dirty(false, idx->root->vol);
 		if (update_version)
 			idx->version = LTFS_INDEX_VERSION;
 		ltfs_mutex_unlock(&idx->dirty_lock);
@@ -1743,34 +1619,7 @@ start:
 	return 0;
 }
 
-/**
- * Dump dentry tree.
- * caller must hold volume lock
- */
-void ltfs_dump_tree_unlocked(struct ltfs_index *index)
-{
-	if (index && index->root) {
-		/* dump the tree */
-		printf("*** FILESYSTEM DUMP ***\n");
-		fs_dump_tree(index->root);
-		printf("***********************\n");
-	}
-}
 
-/**
- * Dump dentry tree.
- * caller must hold volume lock
- */
-void ltfs_dump_tree(struct ltfs_volume *vol)
-{
-	int ret;
-
-	ret = ltfs_get_volume_lock(true, vol);
-	if (ret == 0) {
-		ltfs_dump_tree_unlocked(vol->index);
-		releasewrite_mrsw(&vol->lock);
-	}
-}
 
 /**
  * Returns true if dirty bit is set, or if atime updates are enabled and atime_dirty is set.
@@ -1943,31 +1792,7 @@ void ltfs_use_atime(bool use_atime, struct ltfs_volume *vol)
 	}
 }
 
-/**
- * Configure EOD (end of data) checking for a volume. This should be done before
- * calling ltfs_mount.
- * The EOD check is enabled by default.
- */
-void ltfs_set_eod_check(bool use, struct ltfs_volume *vol)
-{
-	if (vol)
-		vol->skip_eod_check = ! use;
-}
 
-/**
- * Set the index traversal mode. Used when looking for indexes.
- * @param mode Traversal mode, must be TRAVERSE_FORWARD or TRAVERSE_BACKWARD.
- * @param vol LTFS volume.
- */
-void ltfs_set_traverse_mode(int mode, struct ltfs_volume *vol)
-{
-	if (mode != TRAVERSE_FORWARD && mode != TRAVERSE_BACKWARD) {
-		ltfsmsg(LTFS_WARN, "11310W", mode);
-		return;
-	}
-	if (vol)
-		vol->traverse_mode = mode;
-}
 
 /**
  * Set a data placement policy override.
@@ -2206,12 +2031,6 @@ int ltfs_write_index(char partition, char *reason, struct ltfs_volume *vol)
 			vol->index->selfptr.block - 1);
 	}
 
-	if (dcache_initialized(NULL)) {
-		dcache_set_dirty(false, vol);
-		if (generation_inc) {
-			dcache_set_generation(vol->index->generation, vol);
-		}
-	}
 
 	ltfs_unset_index_dirty(true, vol->index);
 	return 0;
@@ -3764,17 +3583,6 @@ int ltfs_release_medium(struct ltfs_volume *vol)
 	return 0;
 }
 
-/**
- * Wait the drive goes to ready state
- * @param device handle to tape device
- * @return 0 on success or a negative value on error
- */
-int ltfs_wait_device_ready(struct ltfs_volume *vol)
-{
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-
-	return tape_wait_device_ready(vol->device, vol->kmi_handle);
-}
 
 /**
  * Recover EOD missing status simlpy (only try to spece EOD)
@@ -3810,38 +3618,6 @@ void ltfs_recover_eod_simple(struct ltfs_volume *vol)
 	return;
 }
 
-/**
- * Print tape device list.
- */
-int ltfs_print_device_list(struct tape_ops *ops)
-{
-	struct tc_drive_info *buf;
-	int i, count = 0, info_count = 0, c = 0, ret = 0;
-
-	/* Get device count */
-	count = tape_get_device_list(ops, NULL, 0);
-	if (count) {
-		buf = (struct tc_drive_info *)calloc(count * 2, sizeof(struct tc_drive_info));
-		if (! buf) {
-			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-			ret = -LTFS_NO_MEMORY;
-			return ret;
-		}
-		info_count = tape_get_device_list(ops, buf, count * 2);
-	}
-
-	/* Print device list */
-	ltfsresult("17073I");
-	c = MIN(info_count, (count * 2));
-	for (i = 0; i < c; i++)
-		if (buf[i].name[0] && buf[i].vendor[0] &&
-				buf[i].model[0] && buf[i].serial_number[0] && buf[i].product_name[0])
-			ltfsresult("17074I", buf[i].name, buf[i].vendor,
-				buf[i].model, buf[i].serial_number, buf[i].product_name);
-	ret = 0;
-
-	return ret;
-}
 
 /**
  * This function updates the bitfield used for volume advisory locking status

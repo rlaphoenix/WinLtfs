@@ -54,6 +54,8 @@
 #ifndef ltfs_fsops_h__
 #define ltfs_fsops_h__
 
+
+#include "engine/win_util.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -87,33 +89,6 @@ typedef	struct _ltfs_file_id
  */
 int ltfs_fsops_open(const char *path, bool open_write, bool use_iosched, struct dentry **d,
 	struct ltfs_volume *vol);
-
-/**
- * Open a file or directory. This means looking it up in the name tree and incrementing its
- * reference count, as well as informing the I/O scheduler that the file is open.
- * For each call to this function, there must be a call to ltfs_fsops_close() with an identical
- * use_iosched flag.
- * @param path Path to open.
- * @param open_write True if the caller plans to write to the file. Ignored for directories.
- * @param use_iosched True to inform the I/O scheduler (if any) that the path is being opened.
- *                    This flag must be set if the resulting dentry handle will be used to read
- *                    or write data; otherwise, leaving it unset may be faster.
- * @param d On success, points to the dentry corresponding to 'path'. Undefined on error.
- * @param is_readonly On success, read only flag of the dentry in d is filled. Undefined on error.
- * @param isopendir True if called as opendir
- * @param vol LTFS volume.
- * @return
- *    - 0 on success
- *    - -LTFS_NULL_ARG if any of the input arguments are NULL
- *    - -LTFS_RDONLY_VOLUME if the underlying device is read-only
- *    - -LTFS_INVALID_SRC_PATH if the path cannot be UTF-8 encoded or contains invalid characters
- *    - -LTFS_NAMETOOLONG if any component of the path is too long
- *    - -LTFS_NO_DENTRY if the path does not exist
- *    - Another negative value if an unexpected error occurred
- */
-int ltfs_fsops_open_combo(const char *path, bool open_write, bool use_iosched,
-						  struct dentry **d, bool *is_readonly,
-						  bool isopendir, struct ltfs_volume *vol);
 
 /**
  * Close a prevously opened file or directory.
@@ -304,23 +279,6 @@ int ltfs_fsops_listxattr(const char *path, char *list, size_t size, ltfs_file_id
  */
 int ltfs_fsops_removexattr(const char *path, const char *name, ltfs_file_id *id, struct ltfs_volume *vol);
 
-/**
- * List directory contents, invoking a callback function for each directory entry.
- * It does not invoke the filler for the "." and ".." entries.
- * @param d Directory to list.
- * @param buf Output buffer, passed to the filler function.
- * @param filler Callback invoked for each directory entry.
- * @param filler_priv Pointer to private data used by the filler function. May be NULL.
- * @param vol LTFS volume.
- * @return
- *    - 0 on success
- *    - -LTFS_NULL_ARG if any of the input arguments are NULL
- *    - -LTFS_ISFILE if the provided dentry is not a directory
- *    - Another negative value if an unexpected error occurred or if the filler callback failed
- */
-int ltfs_fsops_readdir(struct dentry *d, void *buf, ltfs_dir_filler filler, void *filler_priv,
-	struct ltfs_volume *vol);
-
 /* Callback for ltfs_fsops_readdir_attr: return 0 to continue, positive to stop, negative on error */
 typedef int (*ltfs_dir_attr_filler)(void *priv, const char *name, const struct dentry_attr *attr);
 
@@ -335,59 +293,6 @@ typedef int (*ltfs_dir_attr_filler)(void *priv, const char *name, const struct d
  */
 int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void *filler_priv,
 	struct ltfs_volume *vol);
-
-/**
- * Get an entry in the directory.
- * It does get the "." and ".." entries only when d is specified non volume root directory.
- * @param d Directory to list.
- * @param dirent Output buffer
- * @param index index number to read the entry in d
- * @param vol LTFS volume.
- * @return
- *    - 0 on success
- *    - -LTFS_NULL_ARG if any of the input arguments are NULL
- *    - -LTFS_ISFILE if the provided dentry is not a directory
- *    - -LTFS_NO_DENTRY if the provided index of dentry is not existed in the directory
- *    - Another negative value if an unexpected error occurred
- */
-int ltfs_fsops_read_direntry(struct dentry *d, struct ltfs_direntry *dirent, unsigned long index,
-	struct ltfs_volume *vol);
-
-/**
- * Get an entry in the directory. It always does get the "." and ".." entries.
- * @param d Directory to list.
- * @param dirent Output buffer
- * @param index index number to read the entry in d
- * @param vol LTFS volume.
- * @return
- *    - 0 on success
- *    - -LTFS_NULL_ARG if any of the input arguments are NULL
- *    - -LTFS_ISFILE if the provided dentry is not a directory
- *    - -LTFS_NO_DENTRY if the provided index of dentry is not existed in the directory
- *    - Another negative value if an unexpected error occurred
- */
-int ltfs_fsops_read_direntry_noroot(struct dentry *d, struct ltfs_direntry *dirent,
-	unsigned long index, struct ltfs_volume *vol);
-
-/**
- * Set access and modification times on a file or directory.
- * @param d File or directory to modify.
- * @param ts New times to set.
- * @param vol LTFS volume.
- * @return
- *    - 0 on success
- *    - -LTFS_NULL_ARG if any of the input arguments are NULL
- *    - -LTFS_RDONLY_VOLUME if the underlying device is read-only
- *    - -LTFS_NO_SPACE if the underlying device is out of space
- *    - -LTFS_DEVICE_UNREADY if the underlying device is not ready
- *    - Another negative value if an unexpected error occurred
- */
-int ltfs_fsops_utimens(struct dentry *d, const struct ltfs_timespec ts[2], struct ltfs_volume *vol);
-
-/**
- * Wrapper for ltfs_fsops_utimens() that takes a path argument.
- */
-int ltfs_fsops_utimens_path(const char *path, const struct ltfs_timespec ts[2], ltfs_file_id *id, struct ltfs_volume *vol);
 
 /**
  * Set access and modification times on a file or directory.
@@ -422,11 +327,6 @@ int ltfs_fsops_utimens_all(struct dentry *d, const struct ltfs_timespec ts[4], s
  *    - Another negative value if an unexpected error occurred
  */
 int ltfs_fsops_set_readonly(struct dentry *d, bool readonly, struct ltfs_volume *vol);
-
-/**
- * Wrapper for ltfs_fsops_set_readonly() that takes a path argument.
- */
-int ltfs_fsops_set_readonly_path(const char *path, bool readonly, ltfs_file_id *id, struct ltfs_volume *vol);
 
 /**
  * Write data to a file, buffering data in the I/O scheduler if possible.
@@ -485,11 +385,6 @@ ptrdiff_t ltfs_fsops_read(struct dentry *d, char *buf, size_t count, int64_t off
 int ltfs_fsops_truncate(struct dentry *d, int64_t length, struct ltfs_volume *vol);
 
 /**
- * Wrapper for ltfs_fsops_truncate() that takes a path argument.
- */
-int ltfs_fsops_truncate_path(const char *path, int64_t length, ltfs_file_id *id, struct ltfs_volume *vol);
-
-/**
  * Flush cached data for a file to the medium. Has no effect if no I/O scheduler is in use.
  * @param d File to flush, or NULL to flush all cached data.
  * @param closeflag True if flushing prior to closing a file. The scheduler may use this flag as
@@ -533,34 +428,6 @@ int ltfs_fsops_symlink_path(const char* to, const char* from, ltfs_file_id *id, 
  *    - Another negative value if an internal error or device write error occurred.
  */
 int ltfs_fsops_readlink_path(const char* path, char* buf, size_t size, ltfs_file_id *id, struct ltfs_volume *vol);
-
-/**
- * Change target path from relative to absolute (Use for Windows)
- * @param link path to the symbolic link node
- * @param target path to the symbolic link target
- * @param buf buffer to copy the a target absolute path of the symbolic link node (string)
- * @param size sife of buffer
- * @return
- *    - 0 on success
- *    - -LTFS_NULL_ARG if 'vol' is NULL
- *    - -LTFS_NO_DENTRY if cannot be resolved
- *    - -LTFS_SMALL_BUFFER if input buffer is smaller than the resolved string
- *    - Another negative value if an internal error or device write error occurred.
- */
-int ltfs_fsops_target_absolute_path(const char* link, const char* target, char* buf, size_t size );
-
-/**
- * Flush all cached data to the medium and write index.
- * @param vol LTFS volume.
- * @return
- *    - 0 on success
- *    - -LTFS_NULL_ARG if 'vol' is NULL
- *    - Another negative value if an internal error or device write error occurred.
- *    - -LTFS_RDONLY_VOLUME or -LTFS_NO_SPACE may be returned if the I/O scheduler has dirty
- *      buffers when the flush request is made, but the caller cannot rely on receiving those
- *      values to determine the read-only status of the medium.
- */
-int ltfs_fsops_volume_sync(struct ltfs_volume *vol);
 
 /**
  * Set the write-protect flag.

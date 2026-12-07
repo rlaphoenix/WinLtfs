@@ -52,6 +52,8 @@
 #ifndef __fs_helper_h
 #define __fs_helper_h
 
+
+#include "engine/win_util.h"
 #include "engine/ltfs.h"
 #include "engine/filename_handling.h"
 
@@ -71,14 +73,12 @@ uint64_t fs_allocate_uid(struct ltfs_index *idx);
 int fs_update_platform_safe_names(struct dentry* basedir, struct ltfs_index *idx, struct name_list *list);
 bool fs_is_predecessor(struct dentry *d1, struct dentry *d2);
 uint64_t fs_get_used_blocks(struct dentry *d);
-void fs_dump_tree(struct dentry *root);
 void fs_increment_file_count(struct ltfs_index *idx);
 void fs_decrement_file_count(struct ltfs_index *idx);
 int fs_init_inode(void);
 int fs_hash_sort_by_uid(struct name_list *a, struct name_list *b);
 struct name_list* fs_add_key_to_hash_table(struct name_list *list, struct dentry *add_entry, int *rc);
 struct name_list* fs_find_key_from_hash_table(struct name_list *list, const char *name, int *rc);
-void fs_gc_dentry(struct dentry *d);
 
 /**
  * Decrement a dentry's reference count, freeing it if the reference count becomes 0.

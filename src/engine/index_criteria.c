@@ -465,24 +465,6 @@ size_t index_criteria_get_max_filesize(struct ltfs_volume *vol)
 		return 0; /* if no policy specified, don't put anything on the index partition */
 }
 
-/**
- * Return the NULL-terminated list of file name criteria for the index partition.
- * @param vol LTFS volume
- * @return the file name criteria for the index partition, which may be NULL if one
- *  was not specified by the user.
- */
-const char **index_criteria_get_glob_patterns(struct ltfs_volume *vol)
-{
-	struct index_criteria *ic;
-
-	CHECK_ARG_NULL(vol, 0);
-
-	ic = &vol->index->index_criteria;
-	if (ic->have_criteria)
-		return (const char **) ic->glob_patterns;
-	else
-		return NULL; /* if no policy specified, don't store anything on the index partition */
-}
 
 
 /**

@@ -104,11 +104,6 @@ int ltfsprintf_init(int log_level, bool use_syslog, bool print_thread_id);
 void ltfsprintf_finish();
 
 /**
- * Update ltfs_log_level
- */
-int ltfsprintf_set_log_level(int log_level);
-
-/**
  * Start using the message catalog (STRINGTABLE resource) of a program or plugin.
  * @param module HMODULE of the program or plugin DLL that contains the catalog.
  * @param messages On success, contains a handle to the loaded message catalog. That handle

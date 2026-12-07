@@ -344,28 +344,6 @@ out_free:
 	return ret;
 }
 
-/**
- * Reopen the device and restore the connection without any re-reservation and
- * re-prevent removal. This functall calls after the fork of LTFS, the backend
- * doesn't need to reopen the device it may have a dummy function for reopen.
- * @param device the device to reopen
- * @param devname the device name to reopen
- */
-int tape_device_reopen(struct device_data *device, const char *devname)
-{
-	int ret;
-
-	CHECK_ARG_NULL(device, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(devname, -LTFS_NULL_ARG);
-
-	ret = device->backend->reopen(devname, device->backend_data);
-	if (ret < 0) {
-		/* Cannot reopen device: backend reopen call failed */
-		ltfsmsg(LTFS_ERR, "17181E");
-	}
-
-	return ret;
-}
 
 /**
  * Close a previously opened backend device. This does NOT unload the shared library that provides
@@ -398,40 +376,7 @@ void _tape_device_close(struct device_data *device, void * const kmi_handle,
 	device->previous_exist.tv_nsec = 0;
 }
 
-/**
- * Just close device driver instance
- * @param device the device to close
- */
-void tape_device_close_raw(struct device_data *device)
-{
-	if (! device) {
-		ltfsmsg(LTFS_WARN, "10006W", "device", __FUNCTION__);
-		return;
-	}
 
-	if (device->backend && device->backend_data)
-		device->backend->close_raw(device->backend_data);
-	device->backend_data = NULL;
-	device->backend = NULL;
-
-	/* Invalidate previous drive presence */
-	device->previous_exist.tv_sec = 0;
-	device->previous_exist.tv_nsec = 0;
-}
-
-/**
- * Verify if a given tape device is connected to the host.
- * @param devname device to test
- * @param ops tape operations for the backend
- * @return 0 on success, indicating that the device is connected to the host,
- *  or a negative value on error.
- */
-int tape_device_is_connected(const char *devname, struct tape_ops *ops)
-{
-	CHECK_ARG_NULL(devname, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(ops, -LTFS_NULL_ARG);
-	return ops->is_connected(devname);
-}
 
 /**
  * Load a tape in the device if it isn't already loaded.
@@ -1176,25 +1121,6 @@ int tape_get_position(struct device_data *dev, struct tc_position *pos)
 	return 0;
 }
 
-/**
- * Get current tape position by querying the device.
- */
-int tape_update_position(struct device_data *dev, struct tc_position *pos)
-{
-	int ret;
-
-	CHECK_ARG_NULL(dev, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(pos, -LTFS_NULL_ARG);
-
-	ret = dev->backend->readpos(dev->backend_data, &dev->position);
-	if (ret < 0) {
-		ltfsmsg(LTFS_ERR, "17132E");
-		return ret;
-	}
-
-	memcpy(pos, &dev->position, sizeof(struct tc_position));
-	return 0;
-}
 
 /**
  * Space a device by the given number of filemarks.
@@ -1901,22 +1827,6 @@ int tape_recover_eod_status(struct device_data *dev, void * const kmi_handle)
 	return ret;
 }
 
-/**
- * Get a list of available tape devices for LTFS found in the host. The caller is
- * responsible from allocating the buffer to contain the tape drive information
- * by get_device_count() call.
- * When buf is NULL, this function just returns an available tape device count.
- * @param ops tape operations for the backend
- * @param[out] buf Pointer to tc_drive_info structure array.
- *             The backend must fill this structure when this paramater is not NULL.
- * @param count size of array in buf.
- * @return on success, available device count on this system or a negative value on error.
- */
-int tape_get_device_list(struct tape_ops *ops, struct tc_drive_info *buf, int count)
-{
-	CHECK_ARG_NULL(ops, -LTFS_NULL_ARG);
-	return ops->get_device_list(buf, count);
-}
 
 /**
  * Print the backend's LTFS help message.
@@ -1949,70 +1859,7 @@ int tape_parse_opts(struct device_data *dev, void *opt_args)
 	return ret;
 }
 
-int tape_parse_library_backend_opts(void *opts, void *opt_args)
-{
-	int rc;
-	struct tape_ops *backend = (struct tape_ops *) opts;
 
-	CHECK_ARG_NULL(opts, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(opt_args, -LTFS_NULL_ARG);
-
-	rc = backend->parse_opts(NULL, opt_args);
-	if (rc < 0)
-		/* Cannot parse backend options: backend call failed (%d) */
-		ltfsmsg(LTFS_ERR, "12040E", rc);
-
-	return rc;
-}
-
-/**
- * Get inquiry data from the tape device
- * @param device handle to tape device
- * @param inq structure where inquiry data will be stored
- * @return 0 on success or a negative value on error
- */
-int tape_inquiry(struct device_data *dev, struct tc_inq *inq)
-{
-	int ret;
-
-	CHECK_ARG_NULL(inq, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev->backend, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev->backend_data, -LTFS_NULL_ARG);
-
-	ret = dev->backend->inquiry(dev->backend_data, inq);
-	if (ret < 0) {
-		/* Failed to inquiry the tape: backend call failed (%d) */
-		ltfsmsg(LTFS_ERR, "12013E", ret);
-	}
-
-	return ret;
-}
-
-/**
- * Get inquiry data from a given page from the tape device
- * @param device handle to tape device
- * @param page page to get inquiry data from
- * @param inq structure where inquiry data will be stored
- * @return 0 on success or a negative value on error
- */
-int tape_inquiry_page(struct device_data *dev, unsigned char page, struct tc_inq_page *inq)
-{
-	int ret;
-
-	CHECK_ARG_NULL(inq, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev->backend, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dev->backend_data, -LTFS_NULL_ARG);
-
-	ret = dev->backend->inquiry_page(dev->backend_data, page, inq);
-	if (ret < 0) {
-		/* Failed to inquiry tape page: backend call failed (%d) */
-		ltfsmsg(LTFS_ERR, "12013E", ret);
-	}
-
-	return ret;
-}
 
 /**
  * Locate to next index from current position
@@ -2694,66 +2541,6 @@ int tape_get_worm_status(struct device_data *dev, bool *is_worm)
 	return dev->backend->get_worm_status(dev->backend_data, is_worm);
 }
 
-/**
- * Determine whether to proceed with format operation
- * @param dev device to format
- * @param force whether to force reformat of existing LTFS volume
- * @return 0 on success (ok) or a negative value on error (not ok)
- */
-int tape_check_reformat_ok(struct device_data *dev, bool force)
-{
-#if 0
-	int      ret;
-	int      ret2;
-	unsigned char appname[TC_MAM_PAGE_APP_NAME_SIZE + TC_MAM_PAGE_HEADER_SIZE];
-
-	memset (appname, 0, sizeof(appname));
-
-	ret = tape_device_lock(dev);
-	if (ret < 0) {
-		ltfsmsg(LTFS_ERR, "12010E", __FUNCTION__);
-		return ret;
-	}
-
-	ret = dev->backend->read_attribute(dev->backend_data, 0, TC_MAM_PAGE_APP_NAME, appname, sizeof(appname));
-	/*
-	 * Found an Application Name attribute... so if not told to FORCE the format,
-	 *  return an error to indicate unable to overwrite existing media:
-	 */
-	if (ret == 0) {
-		ltfsmsg(LTFS_INFO, "20026I", (char*)(appname+TC_MAM_PAGE_HEADER_SIZE));
-
-		if (!force) {
-			ret = -1;
-			/*
-			 * Found an Application Name attribute, and told to FORCE the format...
-			 *  so do that by overwriting the ReadOnly flag which may have been set
-			 *  by the backend for a full tape..  Potential for problems if the tape
-			 *  has been hardware-write-protected, but in that case the format will
-			 *  fail soon anyway.
-			 */
-		} else {
-			dev->read_only = DEV_WRITABLE;
-		}
-
-		/*
-		 * Failed to read an Application Name attribute, so assume we can go ahead
-		 *  with the format.
-		 */
-	} else {
-		ret = 0;
-	}
-
-	ret2 = tape_device_unlock(dev);
-
-	/* Get rid of variable set but not checked warning */
-	if (ret2 != 0) {}
-
-	return ret;
-#endif
-
-	return 0;
-}
 
 /**
  * Determine whether to proceed with unformat operation

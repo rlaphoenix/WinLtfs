@@ -62,7 +62,6 @@
 #include "engine/ltfslogging.h"
 #include "engine/pathname.h"
 #include "engine/filename_handling.h"
-#include "engine/dcache.h"
 #include "engine/fs.h"
 
 #define TRUNCATE_STRING(end) do { if ((end)) *(end) = '\0'; } while(0)
@@ -708,22 +707,6 @@ void fs_release_dentry_unlocked(struct dentry *d)
 	_fs_dispose_dentry_contents(d, true, false);
 }
 
-void fs_gc_dentry(struct dentry *d)
-{
-	acquirewrite_mrsw(&d->meta_lock);
-	if (d->numhandles == 0 && ! d->out_of_sync)
-		_fs_dispose_dentry_contents(d, true, true);
-	else {
-		releasewrite_mrsw(&d->meta_lock);
-		if (HASH_COUNT(d->child_list) != 0) {
-			struct name_list *child, *aux;
-			HASH_ITER(hh, d->child_list, child, aux) {
-				fs_gc_dentry(child->d);
-			}
-		}
-	}
-}
-
 /**
  * Update platform safe name for dentries in the specified
  * directory.
@@ -833,115 +816,5 @@ uint64_t fs_get_used_blocks(struct dentry *d)
 	return used;
 }
 
-/**
- * Dump a single dentry. Doesn't recurse.
- * @param ptr dentry to dump
- * @param spaces how many spaces to print before the dentry name
- */
-void _fs_dump_dentry(struct dentry *ptr, int spaces)
-{
-	int i, n = 0;
-	struct xattr_info *xattr;
-	struct extent_info *extent;
 
-	for (i=0; i<spaces; ++i)
-		printf(" ");
 
-	/* Dentry data */
-
-	/* OSR
-	 *
-	 * Format string changes to make compiler happy
-	 */
-	printf("%s%s [%d] {size=%"PRIu64", realsize=%"PRIu64", readonly=%d, " \
-			"creation=%"PRId64", change=%"PRId64", modify=%"PRId64", " \
-			"access=%"PRId64"%s}\n",
-			ptr->name, ptr->isdir?"/":"", ptr->numhandles,
-			(unsigned long long)ptr->size, (unsigned long long)ptr->realsize,
-			ptr->readonly, ptr->creation_time.tv_sec, ptr->change_time.tv_sec,
-			ptr->modify_time.tv_sec, ptr->access_time.tv_sec,
-			ptr->deleted ? " (deleted)" : "");
-
-	/* Extent data */
-	TAILQ_FOREACH(extent, &ptr->extentlist, list) {
-		int tab = spaces + strlen(ptr->name) + (ptr->isdir ? 1 : 0);
-		for (i=0; i<tab+5; ++i)
-			printf(" ");
-		printf("{extent %d: partition=%d, startblock=%"PRIu64", blockoffset=%u, length=%"PRIu64", fileoffset=%"PRIu64"}\n",
-				n++, extent->start.partition, extent->start.block,
-				extent->byteoffset, extent->bytecount, extent->fileoffset);
-	}
-	/* Extended attributes data */
-	TAILQ_FOREACH(xattr, &ptr->xattrlist, list) {
-		int tab = spaces + strlen(ptr->name) + (ptr->isdir ? 1 : 0);
-		for (i=0; i<tab+5; ++i)
-			printf(" ");
-		/* OSR
-		 *
-		 * Format string changes to make compiler happy
-		 */
-		printf("{xattr key=%s, value=%.*s, size=%Iu}\n", xattr->key,
-				(int)xattr->size, xattr->value, xattr->size);
-	}
-}
-
-/**
- * fs_dump_tree implementation
- * @param root recursion starting point
- * @param spaces how many spaces to print before file and directory names
- */
-void _fs_dump_tree(struct dentry *root, int spaces)
-{
-	struct dentry *ptr;
-	struct name_list *namelist, *tmp;
-
-	HASH_ITER(hh, root->child_list, namelist, tmp) {
-		ptr = namelist->d;
-		_fs_dump_dentry(ptr, spaces);
-		if (ptr->isdir)
-			_fs_dump_tree(ptr, spaces+3);
-	}
-}
-
-/**
- * Dump the filesystem tree starting at @root.
- * @param root starting point.
- */
-void fs_dump_tree(struct dentry *root)
-{
-	int i;
-	struct xattr_info *xattr;
-
-	if (! root->isdir) {
-		_fs_dump_dentry(root, 0);
-		return;
-	}
-
-	/* Dentry data */
-
-	/* OSR
-	 *
-	 * Format string changes to make compiler happy
-	 */
-	printf("%s [%d] {size=%"PRIu64", readonly=%d, creation=%"PRId64", " \
-			"change=%"PRId64", modify=%"PRId64", access=%"PRId64"}\n",
-			root->name, root->numhandles,
-			root->size, root->readonly,
-			root->creation_time.tv_sec, root->change_time.tv_sec,
-			root->modify_time.tv_sec, root->access_time.tv_sec);
-
-	/* Extended attributes data */
-	TAILQ_FOREACH(xattr, &root->xattrlist, list) {
-		int tab = strlen(root->name) + (root->isdir ? 1 : 0);
-		for (i=0; i<tab+5; ++i)
-			printf(" ");
-		/* OSR
-		 *
-		 * Format string changes to make compiler happy
-		 */
-		printf("{xattr key=%s, value=%.*s, size=%Iu}\n", xattr->key,
-				(int)xattr->size, xattr->value, xattr->size);
-	}
-
-	_fs_dump_tree(root, 3);
-}

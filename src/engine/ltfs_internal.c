@@ -59,7 +59,6 @@
 #include "engine/fs.h"
 #include "engine/xml_libltfs.h"
 #include "engine/label.h"
-#include "engine/dcache.h"
 #include "engine/index_criteria.h"
 #include "engine/time_internal.h"
 #include "engine/iosched.h"
@@ -759,54 +758,27 @@ void _ltfs_last_ref(struct dentry *d, tape_block_t *dp_last, tape_block_t *ip_la
 int _ltfs_populate_lost_found(char partition, tape_block_t part_lastref,
 	tape_block_t part_eod, struct ltfs_volume *vol)
 {
-	int err, ret = 0;
+	int ret = 0;
 	char *buf;
-	bool dcache_enabled, lfdir_descend = false;
 	struct tc_position seekpos;
 	ptrdiff_t nr;
 	char *fname, *fname_path;
-	struct dentry *lf_dir, *file, *root = NULL;
+	struct dentry *lf_dir, *file;
 	struct extent_info *ext;
-
-	dcache_enabled = dcache_initialized(NULL);
 
 	/* create lost and found directory */
 
-	if (dcache_enabled) {
-		err = dcache_open("/", &root, vol);
-		if (err < 0)
-			return ret;
-		err = dcache_openat("/", root, LTFS_LOSTANDFOUND_DIR, &lf_dir, vol);
-		if (err < 0) {
-			dcache_close(root, true, true, vol);
-			return err;
-		} else if (! lf_dir) {
-			err = dcache_create(LTFS_LOSTANDFOUND_DIR, root, vol);
-			if (err < 0) {
-				dcache_close(root, true, true, vol);
-				return err;
-			}
-			err = dcache_open("/"LTFS_LOSTANDFOUND_DIR, &lf_dir, vol);
-			if (err < 0) {
-				dcache_close(root, true, true, vol);
-				return err;
-			}
-			ret = -LTFS_NO_DENTRY;
-			lfdir_descend = true;
+	ret = fs_path_lookup("/"LTFS_LOSTANDFOUND_DIR, 0, &lf_dir, vol->index);
+	if (ret == -LTFS_NO_DENTRY) {
+		lf_dir = fs_allocate_dentry(vol->index->root, LTFS_LOSTANDFOUND_DIR, NULL, true, false, true,
+				vol->index);
+		if (! lf_dir) {
+			ltfsmsg(LTFS_ERR, "11209E");
+			return -LTFS_NO_MEMORY;
 		}
-	} else {
-		ret = fs_path_lookup("/"LTFS_LOSTANDFOUND_DIR, 0, &lf_dir, vol->index);
-		if (ret == -LTFS_NO_DENTRY) {
-			lf_dir = fs_allocate_dentry(vol->index->root, LTFS_LOSTANDFOUND_DIR, NULL, true, false, true,
-					vol->index);
-			if (! lf_dir) {
-				ltfsmsg(LTFS_ERR, "11209E");
-				return -LTFS_NO_MEMORY;
-			}
-			++lf_dir->numhandles;
-		} else if (ret < 0)
-			return ret;
-	}
+		++lf_dir->numhandles;
+	} else if (ret < 0)
+		return ret;
 
 	if (ret == -LTFS_NO_DENTRY) {
 		get_current_timespec(&lf_dir->creation_time);
@@ -825,10 +797,7 @@ int _ltfs_populate_lost_found(char partition, tape_block_t part_lastref,
 	buf = malloc(vol->label->blocksize);
 	if (! buf) {
 		ltfsmsg(LTFS_ERR, "10001E", "_ltfs_populate_lost_found: buffer");
-		if (dcache_enabled)
-			dcache_close(lf_dir, true, lfdir_descend, vol);
-		else
-			fs_release_dentry(lf_dir);
+		fs_release_dentry(lf_dir);
 		return -LTFS_NO_MEMORY;
 	}
 
@@ -860,34 +829,17 @@ int _ltfs_populate_lost_found(char partition, tape_block_t part_lastref,
 			fname = strstr(&fname_path[1], "/") + 1;
 
 			/* create a file containing this extent */
-			ret = dcache_enabled ?
-				dcache_open(fname_path, &file, vol) :
-				fs_directory_lookup(lf_dir, fname, &file);
+			ret = fs_directory_lookup(lf_dir, fname, &file);
 			if (ret < 0)
 				goto out_free;
 			if (! file) {
-				if (dcache_enabled) {
-					ret = dcache_create(fname, lf_dir, vol);
-					if (ret < 0) {
-						free(fname_path);
-						goto out_free;
-					}
-					ret = dcache_open(fname_path, &file, vol);
-					free(fname_path);
-					if (ret < 0) {
-						/* Cannot populate lost and found directory: failed to allocate file data */
-						ltfsmsg(LTFS_ERR, "11211E");
-						goto out_free;
-					}
-				} else {
-					file = fs_allocate_dentry(lf_dir, fname, NULL, false, true, true, vol->index);
-					free(fname_path);
-					if (! file) {
-						/* Cannot populate lost and found directory: failed to allocate file data */
-						ltfsmsg(LTFS_ERR, "11211E");
-						ret = -LTFS_NO_MEMORY;
-						goto out_free;
-					}
+				file = fs_allocate_dentry(lf_dir, fname, NULL, false, true, true, vol->index);
+				free(fname_path);
+				if (! file) {
+					/* Cannot populate lost and found directory: failed to allocate file data */
+					ltfsmsg(LTFS_ERR, "11211E");
+					ret = -LTFS_NO_MEMORY;
+					goto out_free;
 				}
 
 				ext = calloc(1, sizeof(struct extent_info));
@@ -899,8 +851,7 @@ int _ltfs_populate_lost_found(char partition, tape_block_t part_lastref,
 
 				acquirewrite_mrsw(&file->contents_lock);
 				acquirewrite_mrsw(&file->meta_lock);
-				if (! dcache_enabled)
-					++file->numhandles;
+				++file->numhandles;
 				get_current_timespec(&file->creation_time);
 				file->modify_time = file->creation_time;
 				file->access_time = file->creation_time;
@@ -923,17 +874,11 @@ int _ltfs_populate_lost_found(char partition, tape_block_t part_lastref,
 				TAILQ_INSERT_TAIL(&file->extentlist, ext, list);
 				releasewrite_mrsw(&file->contents_lock);
 
-				if (dcache_enabled)
-					dcache_close(file, false, true, vol);
-				else
-					/* file->meta_lock is released by fs_release_dentry_unlocked() */
-					fs_release_dentry_unlocked(file);
+				/* file->meta_lock is released by fs_release_dentry_unlocked() */
+				fs_release_dentry_unlocked(file);
 			} else {
 				/* can this happen ?! */
-				if (dcache_enabled)
-					dcache_close(file, true, true, vol);
-				else
-					fs_release_dentry(file);
+				fs_release_dentry(file);
 				free(fname_path);
 			}
 		}
@@ -942,13 +887,7 @@ int _ltfs_populate_lost_found(char partition, tape_block_t part_lastref,
 	}
 
 out_free:
-	if (dcache_enabled) {
-		if (root)
-			dcache_close(root, true, true, vol);
-		if (lf_dir)
-			dcache_close(lf_dir, true, lfdir_descend, vol);
-	} else
-		fs_release_dentry(lf_dir);
+	fs_release_dentry(lf_dir);
 	free(buf);
 	return ret;
 }

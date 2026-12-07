@@ -62,7 +62,6 @@
 #include "engine/index_criteria.h"
 #include "engine/time_internal.h"
 #include "engine/tape.h"
-#include "engine/dcache.h"
 
 int ltfs_fsraw_open(const char *path, bool open_write, struct dentry **d, struct ltfs_volume *vol)
 {
@@ -77,10 +76,7 @@ int ltfs_fsraw_open(const char *path, bool open_write, struct dentry **d, struct
 	if (ret < 0)
 		return ret;
 
-	if (dcache_initialized(NULL))
-		ret = dcache_open(path, &dtmp, vol);
-	else
-		ret = fs_path_lookup(path, 0, &dtmp, vol->index);
+	ret = fs_path_lookup(path, 0, &dtmp, vol->index);
 	if (ret < 0) {
 		/* Print message only if the error code is an unexpected one */
 		if (ret != -LTFS_NO_DENTRY && ret != -LTFS_NAMETOOLONG)
@@ -109,14 +105,7 @@ int ltfs_fsraw_open(const char *path, bool open_write, struct dentry **d, struct
 int ltfs_fsraw_close(struct dentry *d)
 {
 	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-	if (dcache_initialized(d->vol))
-	{
-		dcache_close(d, true, true, d->vol);
-	}
-	else
-	{	
-		fs_release_dentry(d);
-	}
+	fs_release_dentry(d);
 	return 0;
 }
 
@@ -442,8 +431,6 @@ int ltfs_fsraw_add_extent(struct dentry *d, struct extent_info *ext, bool update
 	ret = _ltfs_fsraw_add_extent_unlocked(d, ext, update_time, vol);
 	releasewrite_mrsw(&d->contents_lock);
 
-	if (dcache_initialized(NULL))
-		ret = dcache_flush(d, FLUSH_EXTENT_LIST, vol);
 
 	releaseread_mrsw(&vol->lock);
 
@@ -765,13 +752,9 @@ struct dentry *ltfs_fsraw_get_dentry(struct dentry *d, struct ltfs_volume *vol)
 	ret = ltfs_get_volume_lock(false, vol);
 	if (ret < 0)
 		return NULL;
-	if (dcache_initialized(NULL)) {
-		dcache_get_dentry(d, vol);
-	} else {
-		acquirewrite_mrsw(&d->meta_lock);
-		d->numhandles++;
-		releasewrite_mrsw(&d->meta_lock);
-	}
+	acquirewrite_mrsw(&d->meta_lock);
+	d->numhandles++;
+	releasewrite_mrsw(&d->meta_lock);
 	releaseread_mrsw(&vol->lock);
 	return d;
 }
@@ -785,8 +768,5 @@ void ltfs_fsraw_put_dentry(struct dentry *d, struct ltfs_volume *vol)
 		ltfsmsg(LTFS_WARN, "10006W", "vol", __FUNCTION__);
 		return;
 	}
-	if (dcache_initialized(NULL))
-		dcache_put_dentry(d, vol);
-	else
-		fs_release_dentry(d);
+	fs_release_dentry(d);
 }

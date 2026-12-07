@@ -80,9 +80,6 @@ void ltfs_trace_destroy(void);
 void ltfs_trace_set_work_dir(const char *dir);
 int  ltfs_trace_dump(char *fname);
 int ltfs_get_trace_status(char **val);
-int ltfs_set_trace_status(char *mode);
-int ltfs_fn_trace_start(FUNCTION_TRACE_TYPE, uint32_t);
-void ltfs_admin_function_trace_completed(uint32_t);
 
 /*
  *  Definitions for LTFS request trace

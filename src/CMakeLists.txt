@@ -15,7 +15,6 @@ add_library(winltfs SHARED
 	engine/args.c
 	engine/base64.c
 	engine/config_file.c
-	engine/dcache.c
 	engine/errormap.c
 	engine/filename_handling.c
 	engine/fs.c
@@ -48,12 +47,10 @@ add_library(winltfs SHARED
 	engine/kmi/flatfile.c
 	engine/kmi/key_format_ltfs.c
 	engine/kmi/simple.c
-	engine/tape/crc32c_crc.c
 	engine/tape/filedebug_tc.c
 	engine/tape/ltotape.c
 	engine/tape/ltotape_diag.c
 	engine/tape/ltotape_platform.c
-	engine/tape/reed_solomon_crc.c
 	"${MODULE_RC}"
 	"${EVENTLOG_DIR}/eventlog.rc")
 target_compile_definitions(winltfs PRIVATE MODULE_ENGINE)

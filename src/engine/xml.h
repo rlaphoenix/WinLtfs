@@ -295,9 +295,7 @@ int xml_parse_uuid(char *out_val, const char *val);
 // HPE MD 22.09.2017 new function as file / dir names are processed slightly differently from xattr names
 int xml_parse_filename(char **out_val, const char *value, int percentencoded);
 int xml_parse_xattrname(char **out_val, const char *value, int percentencoded);
-int xml_parse_ll(long long *out_val, const char *val);
 int xml_parse_ull(unsigned long long *out_val, const char *val);
-int xml_parse_xll(unsigned long long *out_val, const char *val);
 int xml_parse_bool(bool *out_val, const char *value);
 int xml_parse_time(bool msg, const char *fmt_time, struct ltfs_timespec *rawtime);
 

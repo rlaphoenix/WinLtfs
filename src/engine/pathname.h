@@ -62,6 +62,8 @@
 #ifndef __PATHNAME_H__
 #define __PATHNAME_H__
 
+
+#include "engine/win_util.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -71,7 +73,6 @@ extern "C" {
 #include <wchar.h>
 
 int pathname_format(const char *name, char **new_name, bool validate, bool allow_slash);
-int pathname_caseless_match(const char *name1, const char *name2, int *result);
 int pathname_prepare_caseless(const char *name, wchar_t **new_name, bool use_nfc);
 int pathname_caseless_key(const char *name, char **key);
 int pathname_normalize(const char *name, char **new_name);

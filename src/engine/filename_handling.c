@@ -370,16 +370,6 @@ void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char, 
 	}
 }
 
-/**
- *  Perform platform dependent name matching
- * @param name1 A file name to be matched.
- * @param name2 A file name to be matched.
- * @param result Outputs matching result
- */
-int ltfs_compare_names(const char *name1, const char *name2, int *result)
-{
-	return pathname_caseless_match(name1, name2, result);
-}
 
 /**
  *  Replace invalid chars for a file name with '_'. Returns TRUE

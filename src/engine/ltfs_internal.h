@@ -49,6 +49,8 @@
 #ifndef __ltfs_internal_h__
 #define __ltfs_internal_h__
 
+
+#include "engine/win_util.h"
 /** \file
  * Low-level functions for libltfs. Normal applications should use the functions prototyped
  * in ltfs.h, but the functions here may be useful for an application (e.g., mkltfs)

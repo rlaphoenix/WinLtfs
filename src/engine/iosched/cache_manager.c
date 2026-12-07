@@ -179,24 +179,10 @@ void cache_manager_destroy(void *cache)
 	free(pool);
 }
 
-/**
- * Tells if a given pool is full or if it contains room for allocating more elements.
- * @param cache cache to check.
- * @retval true if pool has room for allocating more elements, false if not.
- */
-bool cache_manager_has_room(void *cache)
-{
-	struct cache_pool *pool = (struct cache_pool *) cache;
-	CHECK_ARG_NULL(pool, false);
-
-	return ! (TAILQ_EMPTY(&pool->pool) && pool->current_capacity == pool->max_capacity);
-}
 
 /**
  * Allocate a new object in the cache pool.
- * The object data and the object size can be obtained through the functions
- * cache_manager_get_object_data() and cache_manager_get_object_size(),
- * respectively.
+ * The object data can be obtained through cache_manager_get_object_data().
  *
  * @param cache cache pool to create the object in.
  * @retval a pointer to the new allocated object or NULL if out of memory
@@ -256,23 +242,6 @@ void *cache_manager_allocate_object(void *cache)
 	return last_object;
 }
 
-/**
- * Increment a reference count of a given cache object.
- * @param cache_object object to increment the reference count from
- * @return the same cache_object on success or NULL on invalid input.
- */
-void *cache_manager_get_object(void *cache_object)
-{
-	struct cache_object *object = (struct cache_object *) cache_object;
-
-	CHECK_ARG_NULL(cache_object, NULL);
-
-	ltfs_mutex_lock(&object->lock);
-	object->refcount++;
-	ltfs_mutex_unlock(&object->lock);
-
-	return cache_object;
-}
 
 /**
  * Dispose an object.
@@ -326,14 +295,3 @@ void *cache_manager_get_object_data(void *cache_object)
 	return object->data;
 }
 
-/**
- * Get the size of an object's data.
- * @param cache_object cache object, as returned from cache_manager_allocate_object()
- * @retval the size of the object's data.
- */
-size_t cache_manager_get_object_size(void *cache_object)
-{
-	struct cache_object *object = (struct cache_object *) cache_object;
-	CHECK_ARG_NULL(object, 0);
-	return object->pool->object_size;
-}

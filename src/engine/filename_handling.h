@@ -57,7 +57,6 @@
 #include "engine/ltfs.h"
 
 void update_platform_safe_name(struct dentry* dentry, bool handle_invalid_char, struct ltfs_index *idx);
-int ltfs_compare_names(const char *name1, const char *name2, int *result);
 // HPE MD 22.09.2017 Added following functions for SNIA 2.4
 void perform_name_percent_encoding(struct dentry* dentry);
 void perform_xattr_percent_encoding(struct xattr_info* xattr);

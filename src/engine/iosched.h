@@ -48,6 +48,8 @@
 #ifndef __iosched_h
 #define __iosched_h
 
+
+#include "engine/win_util.h"
 #ifdef __cplusplus
 extern "C" {
 #endif

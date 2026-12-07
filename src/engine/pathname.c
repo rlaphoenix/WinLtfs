@@ -293,31 +293,6 @@ int pathname_caseless_key(const char *name, char **key)
 	return 0;
 }
 
-/**
- * Perform caseless matching.
- * @param name1 A file name to be matched.
- * @param name2 A file name to be matched.
- * @param result Outputs matching result.
- * @return 0 on success or a negative value on error.
- */
-int pathname_caseless_match(const char *name1, const char *name2, int *result)
-{
-	int ret;
-	wchar_t *dname1, *dname2;
-
-	CHECK_ARG_NULL(name1, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(name2, -LTFS_NULL_ARG);
-
-	if (! (ret=pathname_prepare_caseless(name1, &dname1, true))) {
-		if (! (ret=pathname_prepare_caseless(name2, &dname2, true))) {
-			*result = wcscmp(dname1, dname2);
-			free(dname2);
-		}
-		free(dname1);
-	}
-
-	return ret;
-}
 
 /**
  * Normalize a UTF-8 string to NFC.

@@ -49,6 +49,8 @@
 #ifndef __kmi_h
 #define __kmi_h
 
+
+#include "engine/win_util.h"
 #ifdef __cplusplus
 extern "C" {
 #endif

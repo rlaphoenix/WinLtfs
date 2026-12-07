@@ -64,7 +64,6 @@
 #include "engine/iosched.h"
 #include "engine/tape.h"
 #include "engine/xattr.h"
-#include "engine/dcache.h"
 #include "engine/pathname.h"
 #include "engine/index_criteria.h"
 #include "engine/time_internal.h"
@@ -112,73 +111,6 @@ int ltfs_fsops_open(const char *path, bool open_write, bool use_iosched, struct 
 	return ret;
 }
 
-int ltfs_fsops_open_combo(const char *path, bool open_write, bool use_iosched,
-						  struct dentry **d, bool *is_readonly,
-						  bool isopendir, struct ltfs_volume *vol)
-{
-	int ret;
-	char *path_norm;
-	struct dentry *dtmp;
-
-
-	CHECK_ARG_NULL(path, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-
-	if (open_write) {
-		ret = ltfs_get_tape_readonly(vol);
-		if (ret < 0 && ret != -LTFS_LESS_SPACE)
-			return ret;
-	}
-
-	/* Validate and normalize the path */
-	ret = pathname_format(path, &path_norm, true, true);
-	if (ret == -LTFS_INVALID_PATH)
-		return -LTFS_INVALID_SRC_PATH;
-	else if (ret < 0) {
-		ltfsmsg(LTFS_ERR, "11039E", ret);
-		return ret;
-	}
-
-	ret = ltfs_get_volume_lock(false, vol);
-	if (ret < 0)
-		goto out_open_combo;
-
-	if (dcache_initialized(NULL))
-		ret = dcache_open(path_norm, &dtmp, vol);
-	else
-		ret = fs_path_lookup(path_norm, 0, &dtmp, vol->index);
-
-	if (ret<0) {
-		releaseread_mrsw(&vol->lock);
-		goto out_open_combo;
-	}
-
-	if ( (isopendir && !dtmp->isdir) || (!isopendir && dtmp->isdir) )
-		ret = -LTFS_NO_DENTRY;
-
-	if (dcache_initialized(NULL))
-		dcache_close(dtmp, true, true, vol);
-	else
-		fs_release_dentry(dtmp);
-	releaseread_mrsw(&vol->lock);
-
-	if (ret<0)
-		goto out_open_combo;
-
-	if (use_iosched && iosched_initialized(vol))
-		ret = iosched_open(path_norm, open_write, d, vol);
-	else
-		ret = ltfs_fsraw_open(path_norm, open_write, d, vol);
-
-	if (*d && ret == 0)
-		*is_readonly = (*d)->readonly;
-
-out_open_combo:
-	free(path_norm);
-	return ret;
-}
-
 int ltfs_fsops_close(struct dentry *d, bool dirty, bool open_write, bool use_iosched, struct ltfs_volume *vol)
 {
 	int ret, ret_u = 0;
@@ -194,8 +126,6 @@ int ltfs_fsops_close(struct dentry *d, bool dirty, bool open_write, bool use_ios
 		d->need_update_time = false;
 	}
 
-	if (dirty && dcache_initialized(NULL))
-		dcache_flush(d, FLUSH_ALL, vol);
 
 	if (open_write)
 		ret_u = ltfs_fsops_update_used_blocks(d, vol);
@@ -237,7 +167,7 @@ int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry
 	struct ltfs_volume *vol)
 {
 	int ret;
-	char *path_norm, *filename, *dentry_path = NULL;
+	char *path_norm, *filename;
 	struct dentry *d = NULL, *parent = NULL;
 
 	CHECK_ARG_NULL(path, -LTFS_NULL_ARG);
@@ -271,13 +201,6 @@ int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry
 
 	/* Look up parent directory */
 	fs_split_path(path_norm, &filename, strlen(path_norm) + 1);
-	if (dcache_initialized(NULL)) {
-		ret = ltfs_asprintf(&dentry_path, "%s/%s", path_norm, filename);
-		if (ret < 0) {
-			ltfsmsg(LTFS_ERR, "10001E", "ltfs_fsops_create: dentry_path");
-			goto out_dispose;
-		}
-	}
 
 	/* Lookup the parent dentry. On success, parent->contents_lock will be held in write mode */
 	ret = fs_path_lookup(path_norm, LOCK_DENTRY_CONTENTS_W, &parent, vol->index);
@@ -296,10 +219,7 @@ int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry
 		goto out_dispose;
 	} else if (d) {
 		releasewrite_mrsw(&parent->contents_lock);
-		if (dcache_initialized(NULL))
-			dcache_close(d, true, false, vol);
-		else
-			fs_release_dentry(d);
+		fs_release_dentry(d);
 		fs_release_dentry(parent);
 		ret = -LTFS_DENTRY_EXISTS;
 		goto out_free;
@@ -370,20 +290,10 @@ int ltfs_fsops_create(const char *path, bool isdir, bool readonly, struct dentry
 
 out_dispose:
 	releasewrite_mrsw(&parent->contents_lock);
-	if (ret == 0 && dcache_initialized(NULL)) {
-		ret = dcache_create(dentry_path, d, vol);
-		if (ret < 0) {
-			dcache_unlink(dentry_path, d, vol);
-			fs_release_dentry(d);
-			/* TODO: roll back counters */
-		}
-	}
 	fs_release_dentry(parent);
 
 out_free:
 	releaseread_mrsw(&vol->lock);
-	if (dentry_path)
-		free(dentry_path);
 	free(path_norm);
 	return ret;
 }
@@ -457,17 +367,6 @@ int ltfs_fsops_unlink(const char *path, ltfs_file_id *id, struct ltfs_volume *vo
 	acquirewrite_mrsw(&parent->meta_lock);
 	acquirewrite_mrsw(&d->meta_lock);
 
-	if (dcache_initialized(NULL)) {
-		/*
-		 * Actually parent and target metalock is not required when call dcache_unlink().
-		 * But we intended to keep it for safety.
-		 */
-		ret = dcache_unlink(path_norm, d, vol);
-		if (ret < 0) {
-			releasewrite_mrsw(&d->meta_lock);
-			goto out;
-		}
-	}
 
 	get_current_timespec(&parent->modify_time);
 	parent->change_time = parent->modify_time;
@@ -519,7 +418,6 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
 {
 	int ret = 0;
 	char *from_norm = NULL, *to_norm = NULL;
-	char *from_norm_copy = NULL, *to_norm_copy = NULL;
 	char *from_filename = NULL, *to_filename = NULL;
 	char *to_filename_copy = NULL, *to_filename_copy2 = NULL;
 	struct dentry *fromdir = NULL, *todir = NULL;
@@ -559,15 +457,6 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
 		goto out_free;
 	}
 
-	if (dcache_initialized(NULL)) {
-		from_norm_copy = strdup(from_norm);
-		to_norm_copy = strdup(to_norm);
-		if (! from_norm_copy || ! to_norm_copy) {
-			ltfsmsg(LTFS_ERR, "10001E", "ltfs_fsops_rename: file name copy");
-			ret = -LTFS_NO_MEMORY;
-			goto out_free;
-		}
-	}
 
 	/* Split paths into directory and file name */
 	fs_split_path(from_norm, &from_filename, strlen(from_norm) + 1);
@@ -587,13 +476,6 @@ int ltfs_fsops_rename(const char *from, const char *to, ltfs_file_id *id, struct
 		goto out_free;
 	ltfs_mutex_lock(&vol->index->rename_lock);
 
-	if (dcache_initialized(NULL)) {
-		/* Rename the cached files */
-		ret = dcache_rename(from_norm_copy, to_norm_copy, &fromdentry, vol);
-		if (ret == 0)
-			ltfs_set_index_dirty(true, false, vol->index);
-		goto out_release;
-	}
 
 	/* Look up directories and lock them */
 	ret = fs_path_lookup(from_norm, 0, &fromdir, vol->index);
@@ -811,15 +693,13 @@ out_unlock:
 		releasewrite_mrsw(&todir->contents_lock);
 
 out_release:
-	if (! dcache_initialized(NULL)) {
-		if (fromdir)
-			fs_release_dentry_unlocked(fromdir);
-		if (todir) {
-			if (todir == fromdir)
-				fs_release_dentry(todir);
-			else
-				fs_release_dentry_unlocked(todir);
-		}
+	if (fromdir)
+		fs_release_dentry_unlocked(fromdir);
+	if (todir) {
+		if (todir == fromdir)
+			fs_release_dentry(todir);
+		else
+			fs_release_dentry_unlocked(todir);
 	}
 	ltfs_mutex_unlock(&vol->index->rename_lock);
 	releaseread_mrsw(&vol->lock);
@@ -841,11 +721,7 @@ out_free:
 		free(from_norm);
 	if (to_norm)
 		free(to_norm);
-	if (from_norm_copy)
-		free(from_norm_copy);
-	if (to_norm_copy)
-		free(to_norm_copy);
-	if (ret < 0 || dcache_initialized(NULL)) {
+	if (ret < 0) {
 		if (to_filename_copy)
 			free(to_filename_copy);
 		if (to_filename_copy2)
@@ -925,8 +801,6 @@ int ltfs_fsops_setxattr(const char *path, const char *name, const char *value, s
 	struct dentry *d;
 	char *new_path = NULL, *new_name = NULL;
 	bool write_lock;
-	int ret_restore;
-	char value_restore[LTFS_MAX_XATTR_SIZE];
 	bool ignore = false;
 
 	id->uid = 0;
@@ -1008,10 +882,7 @@ start:
 	if (ret < 0)
 		goto out_free;
 
-	if (dcache_initialized(NULL))
-		ret = dcache_open(new_path, &d, vol);
-	else
-		ret = fs_path_lookup(new_path, 0, &d, vol->index);
+	ret = fs_path_lookup(new_path, 0, &d, vol->index);
 	if (ret < 0) {
 		if (ret != -LTFS_NO_DENTRY && ret != -LTFS_NAMETOOLONG) /* normal errors */
 			ltfsmsg(LTFS_ERR, "11121E", ret);
@@ -1022,23 +893,8 @@ start:
 	id->uid = d->uid;
 	id->ino = d->ino;
 
-	/* Save original value */
-	ret_restore = xattr_get(d, new_name, value_restore, sizeof(value_restore), vol);
-
 	ret = xattr_set(d, new_name, value, size, flags, vol);
-	if (dcache_initialized(NULL)) {
-		if (ret == 0) {
-			ret = dcache_setxattr(new_path, d, new_name, value, size, flags, vol);
-			if (ret < 0) {
-				if (ret_restore >= 0)
-					xattr_set(d, new_name, value_restore, ret_restore, XATTR_REPLACE, vol);
-				else
-					xattr_remove(d, new_name, vol);
-			}
-		}
-		dcache_close(d, true, true, vol);
-	} else
-		fs_release_dentry(d);
+	fs_release_dentry(d);
 
 	if (NEED_REVAL(ret)) {
 		ret = ltfs_revalidate(write_lock, vol);
@@ -1107,10 +963,7 @@ start:
 	if (ret < 0)
 		goto out_free;
 
-	if (dcache_initialized(NULL))
-		ret = dcache_open(new_path, &d, vol);
-	else
-		ret = fs_path_lookup(new_path, 0, &d, vol->index);
+	ret = fs_path_lookup(new_path, 0, &d, vol->index);
 	if (ret < 0) {
 		if (ret != -LTFS_NO_DENTRY && ret != -LTFS_NAMETOOLONG) /* normal errors */
 			ltfsmsg(LTFS_ERR, "11127E", ret);
@@ -1121,13 +974,8 @@ start:
 	id->uid = d->uid;
 	id->ino = d->ino;
 
-	if (dcache_initialized(NULL)) {
-		ret = dcache_getxattr(new_path, d, new_name, value, size, vol);
-		dcache_close(d, true, true, vol);
-	} else {
-		ret = xattr_get(d, new_name, value, size, vol);
-		fs_release_dentry(d);
-	}
+	ret = xattr_get(d, new_name, value, size, vol);
+	fs_release_dentry(d);
 	if (ret == -LTFS_RESTART_OPERATION)
 		goto start;
 
@@ -1172,10 +1020,7 @@ int ltfs_fsops_listxattr(const char *path, char *list, size_t size, ltfs_file_id
 		return ret;
 	}
 
-	if (dcache_initialized(NULL))
-		ret = dcache_open(new_path, &d, vol);
-	else
-		ret = fs_path_lookup(new_path, 0, &d, vol->index);
+	ret = fs_path_lookup(new_path, 0, &d, vol->index);
 	if (ret < 0) {
 		if (ret != -LTFS_NO_DENTRY && ret != -LTFS_NAMETOOLONG) /* normal errors */
 			ltfsmsg(LTFS_ERR, "11132E", ret);
@@ -1187,13 +1032,8 @@ int ltfs_fsops_listxattr(const char *path, char *list, size_t size, ltfs_file_id
 	id->uid = d->uid;
 	id->ino = d->ino;
 
-	if (dcache_initialized(NULL)) {
-		ret = dcache_listxattr(new_path, d, list, size, vol);
-		dcache_close(d, true, true, vol);
-	} else {
-		ret = xattr_list(d, list, size, vol);
-		fs_release_dentry(d);
-	}
+	ret = xattr_list(d, list, size, vol);
+	fs_release_dentry(d);
 
 	free(new_path);
 	releaseread_mrsw(&vol->lock);
@@ -1254,10 +1094,7 @@ int ltfs_fsops_removexattr(const char *path, const char *name, ltfs_file_id *id,
 	if (ret < 0)
 		goto out_free;
 
-	if (dcache_initialized(NULL))
-		ret = dcache_open(new_path, &d, vol);
-	else
-		ret = fs_path_lookup(new_path, 0, &d, vol->index);
+	ret = fs_path_lookup(new_path, 0, &d, vol->index);
 	if (ret < 0) {
 		if (ret != -LTFS_NO_DENTRY && ret != -LTFS_NAMETOOLONG)
 			ltfsmsg(LTFS_ERR, "11139E", ret);
@@ -1269,12 +1106,7 @@ int ltfs_fsops_removexattr(const char *path, const char *name, ltfs_file_id *id,
 	id->ino = d->ino;
 
 	ret = xattr_remove(d, new_name, vol);
-	if (dcache_initialized(NULL)) {
-		if (ret == 0)
-			ret = dcache_removexattr(new_path, d, new_name, vol);
-		dcache_close(d, true, true, vol);
-	} else
-		fs_release_dentry(d);
+	fs_release_dentry(d);
 	releaseread_mrsw(&vol->lock);
 
 out_free:
@@ -1282,62 +1114,6 @@ out_free:
 		free(new_path);
 	if (new_name)
 		free(new_name);
-	return ret;
-}
-
-int ltfs_fsops_readdir(struct dentry *d, void *buf, ltfs_dir_filler filler, void *filler_priv,
-	struct ltfs_volume *vol)
-{
-	int ret = 0;
-	struct name_list *entry, *tmp;
-
-	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(filler, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-
-	if (! d->isdir)
-		return -LTFS_ISFILE;
-
-	ret = ltfs_get_volume_lock(false, vol);
-	if (ret < 0)
-		return ret;
-
-	acquireread_mrsw(&d->contents_lock);
-	if (dcache_initialized(NULL)) {
-		int i;
-		char **namelist = NULL;
-		ret = dcache_readdir(d, false, (void ***) &namelist, vol);
-		if (ret == 0 && namelist) {
-			for (i=0; namelist[i]; ++i) {
-				ret = filler(buf, namelist[i], filler_priv);
-				if (ret < 0)
-					break;
-			}
-			for (i=0; namelist[i]; ++i)
-				free(namelist[i]);
-			free(namelist);
-		}
-	} else {
-		if (HASH_COUNT(d->child_list) != 0) {
-			HASH_SORT(d->child_list, fs_hash_sort_by_uid);
-			HASH_ITER(hh, d->child_list, entry, tmp) {
-				ret = filler(buf, entry->d->platform_safe_name, filler_priv);
-				if (ret < 0)
-					break;
-			}
-		}
-	}
-	releaseread_mrsw(&d->contents_lock);
-
-	/* Update access time */
-	if (ret == 0) {
-		acquirewrite_mrsw(&d->meta_lock);
-		get_current_timespec(&d->access_time);
-		releasewrite_mrsw(&d->meta_lock);
-		ltfs_set_index_dirty(true, true, vol->index);
-	}
-
-	releaseread_mrsw(&vol->lock);
 	return ret;
 }
 
@@ -1420,199 +1196,6 @@ int ltfs_fsops_readdir_attr(struct dentry *d, ltfs_dir_attr_filler filler, void 
 	return ret > 0 ? 0 : ret;
 }
 
-int _ltfs_fsops_read_direntry(struct dentry *d, struct ltfs_direntry *dirent,
-							  unsigned long index, bool root, struct ltfs_volume *vol)
-{
-	unsigned long i = 0;
-	struct dentry *target = NULL;
-	struct name_list *entry, *tmp;
-
-	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(dirent, -LTFS_NULL_ARG);
-
-	acquireread_mrsw(&d->contents_lock);
-
-	if ( ! d->isdir ) {
-		releaseread_mrsw(&d->contents_lock);
-		return -LTFS_ISFILE;
-	}
-
-	dirent->name = NULL;
-	dirent->platform_safe_name = NULL;
-
-	/* Handle the current directory and the parent directory */
-	if( (! root) || d->parent ) {
-		switch (index) {
-		case 0: /* Return current dir */
-			dirent->name = ".";
-			dirent->platform_safe_name = ".";
-			target = d;
-			i = index;
-			break;
-		case 1:
-			dirent->name = "..";
-			dirent->platform_safe_name = "..";
-			target = d->parent;
-			i = index;
-			break;
-		default:
-			i = 2;
-			break;
-		}
-	}
-
-	if (dcache_initialized(NULL)) {
-		int ret = 0;
-
-		releaseread_mrsw(&d->contents_lock);
-		if (target) {
-			acquireread_mrsw(&target->meta_lock);
-			dirent->creation_time = target->creation_time;
-			dirent->access_time   = target->access_time;
-			dirent->modify_time   = target->modify_time;
-			dirent->change_time   = target->change_time;
-			dirent->isdir         = target->isdir;
-			dirent->readonly      = target->readonly;
-			dirent->isslink       = target->isslink;
-			dirent->realsize      = target->realsize;
-			dirent->size          = target->size;
-			if (! dirent->platform_safe_name ) {
-				dirent->name          = target->name;
-				dirent->platform_safe_name = target->platform_safe_name;
-			}
-			releaseread_mrsw(&target->meta_lock);
-		}
-		else {
-			ret = dcache_read_direntry(d, dirent, index, vol);
-		}
-		return ret;
-	}
-	else {
-		/* Search target dentry from directory entry */
-		if (! target) {
-			if(HASH_COUNT(d->child_list) != 0) {
-				HASH_ITER(hh, d->child_list, entry, tmp) {
-					if(entry->d->deleted) continue;
-					if(!entry->d->platform_safe_name) continue;
-					if(i == index) {
-						target = entry->d;
-						break;
-					}
-					i++;
-				}
-			}
-		}
-		releaseread_mrsw(&d->contents_lock);
-
-		/* Cannot find the target dentry*/
-		if(i != index || ! target )
-			return -LTFS_NO_DENTRY;
-
-		/* Set target dentry information to the buffer */
-		acquireread_mrsw(&target->meta_lock);
-		dirent->creation_time = target->creation_time;
-		dirent->access_time   = target->access_time;
-		dirent->modify_time   = target->modify_time;
-		dirent->change_time   = target->change_time;
-		dirent->isdir         = target->isdir;
-		dirent->readonly      = target->readonly;
-		dirent->isslink       = target->isslink;
-		dirent->realsize      = target->realsize;
-		dirent->size          = target->size;
-		if (! dirent->platform_safe_name ) {
-			dirent->name          = target->name;
-			dirent->platform_safe_name = target->platform_safe_name;
-		}
-		releaseread_mrsw(&target->meta_lock);
-	}
-	return 0;
-}
-
-int ltfs_fsops_read_direntry(struct dentry *d, struct ltfs_direntry *dirent, unsigned long index,
-							 struct ltfs_volume *vol)
-{
-	return _ltfs_fsops_read_direntry(d, dirent, index, true, vol);
-}
-
-int ltfs_fsops_read_direntry_noroot(struct dentry *d, struct ltfs_direntry *dirent,
-									unsigned long index, struct ltfs_volume *vol)
-{
-	return _ltfs_fsops_read_direntry(d, dirent, index, false, vol);
-}
-
-int ltfs_fsops_utimens(struct dentry *d, const struct ltfs_timespec ts[2], struct ltfs_volume *vol)
-{
-	int ret;
-
-	CHECK_ARG_NULL(d, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(ts, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-
-	/* Make sure the device is online and writable */
-	ret = ltfs_get_tape_readonly(vol);
-	if (ret < 0 && ret != -LTFS_LESS_SPACE)
-		return ret;
-	ret = ltfs_test_unit_ready(vol);
-	if (ret < 0) {
-		ltfsmsg(LTFS_ERR, "11045E");
-		return ret;
-	}
-
-	ret = ltfs_get_volume_lock(false, vol);
-	if (ret < 0)
-		return ret;
-	acquirewrite_mrsw(&d->meta_lock);
-
-	if (d->access_time.tv_sec != ts[0].tv_sec || d->access_time.tv_nsec != ts[0].tv_nsec) {
-		d->access_time = ts[0];
-		ret = normalize_ltfs_time(&d->access_time);
-		if (ret == LTFS_TIME_OUT_OF_RANGE)
-			ltfsmsg(LTFS_WARN, "17217W", "atime",
-					d->platform_safe_name, d->uid, ts[0].tv_sec);
-		get_current_timespec(&d->change_time);
-		ltfs_set_index_dirty(true, true, vol->index);
-	}
-	if (d->modify_time.tv_sec != ts[1].tv_sec || d->modify_time.tv_nsec != ts[1].tv_nsec) {
-		d->modify_time = ts[1];
-		ret = normalize_ltfs_time(&d->modify_time);
-		if (ret == LTFS_TIME_OUT_OF_RANGE)
-			ltfsmsg(LTFS_WARN, "17217W", "mtime",
-					d->platform_safe_name, d->uid, ts[1].tv_sec);
-		get_current_timespec(&d->change_time);
-		ltfs_set_index_dirty(true, false, vol->index);
-	}
-	if (dcache_initialized(NULL))
-		dcache_flush(d, FLUSH_METADATA, vol);
-
-	releasewrite_mrsw(&d->meta_lock);
-	releaseread_mrsw(&vol->lock);
-
-	return 0;
-}
-
-int ltfs_fsops_utimens_path(const char *path, const struct ltfs_timespec ts[2], ltfs_file_id *id, struct ltfs_volume *vol)
-{
-	int ret;
-	struct dentry *d;
-
-	id->uid = 0;
-	id->ino = 0;
-
-	CHECK_ARG_NULL(path, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-
-	ret = ltfs_fsops_open(path, false, false, &d, vol);
-	if (ret < 0)
-		return ret;
-
-	ret = ltfs_fsops_utimens(d, ts, vol);
-	id->uid = d->uid;
-	id->ino = d->ino;
-	ltfs_fsops_close(d, false, false, false, vol);
-
-	return ret;
-}
-
 int ltfs_fsops_utimens_all(struct dentry *d, const struct ltfs_timespec ts[4], struct ltfs_volume *vol)
 {
 	int ret;
@@ -1675,8 +1258,6 @@ int ltfs_fsops_utimens_all(struct dentry *d, const struct ltfs_timespec ts[4], s
 		ltfs_set_index_dirty(true, false, vol->index);
 	}
 
-	if (dcache_initialized(NULL))
-		dcache_flush(d, FLUSH_METADATA, vol);
 
 	releasewrite_mrsw(&d->meta_lock);
 	releaseread_mrsw(&vol->lock);
@@ -1710,36 +1291,11 @@ int ltfs_fsops_set_readonly(struct dentry *d, bool readonly, struct ltfs_volume 
 		d->readonly = readonly;
 		get_current_timespec(&d->change_time);
 		ltfs_set_index_dirty(true, false, vol->index);
-		if (dcache_initialized(NULL))
-			dcache_flush(d, FLUSH_METADATA, vol);
 	}
 	releasewrite_mrsw(&d->meta_lock);
 	releaseread_mrsw(&vol->lock);
 
 	return 0;
-}
-
-int ltfs_fsops_set_readonly_path(const char *path, bool readonly, ltfs_file_id *id, struct ltfs_volume *vol)
-{
-	int ret;
-	struct dentry *d;
-
-	id->uid = 0;
-	id->ino = 0;
-
-	CHECK_ARG_NULL(path, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-
-	ret = ltfs_fsops_open(path, false, false, &d, vol);
-	if (ret < 0)
-		return ret;
-
-	ret = ltfs_fsops_set_readonly(d, readonly, vol);
-	id->uid = d->uid;
-	id->ino = d->ino;
-	ltfs_fsops_close(d, false, false, false, vol);
-
-	return ret;
 }
 
 int ltfs_fsops_write(struct dentry *d, const char *buf, size_t count, int64_t offset,
@@ -1822,33 +1378,9 @@ int ltfs_fsops_truncate(struct dentry *d, int64_t length, struct ltfs_volume *vo
 	else
 		ret = ltfs_fsraw_truncate(d, length, vol);
 
-	if (ret == 0 && dcache_initialized(NULL))
-		dcache_flush(d, (FLUSH_EXTENT_LIST | FLUSH_METADATA), vol);
 
 	ret = ltfs_fsops_update_used_blocks(d, vol);
 
-	return ret;
-}
-
-int ltfs_fsops_truncate_path(const char *path, int64_t length, ltfs_file_id *id, struct ltfs_volume *vol)
-{
-	int ret;
-	struct dentry *d;
-
-	id->uid = 0;
-	id->ino = 0;
-
-	CHECK_ARG_NULL(path, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
-
-	ret = ltfs_fsops_open(path, true, false, &d, vol);
-	if (ret < 0)
-		return ret;
-
-	ret = ltfs_fsops_truncate(d, length, vol);
-	id->uid = d->uid;
-	id->ino = d->ino;
-	ltfs_fsops_close(d, false, true, false, vol);
 	return ret;
 }
 
@@ -1866,8 +1398,6 @@ int ltfs_fsops_flush(struct dentry *d, bool closeflag, struct ltfs_volume *vol)
 	if (iosched_initialized(vol))
 		ret = iosched_flush(d, closeflag, vol);
 
-	if (dcache_initialized(NULL))
-		dcache_flush(d, FLUSH_ALL, vol);
 
 	return ret;
 }
@@ -2012,105 +1542,7 @@ int ltfs_fsops_readlink_path(const char* path, char* buf, size_t size, ltfs_file
 	return 0; /* Shall be return 0, if success */
 }
 
-int ltfs_fsops_target_absolute_path(const char* link, const char* target, char* buf, size_t size )
-{
-	char *work_buf, *target_buf, *temp_buf, *token, *next_token; // work buffer for string
-	int len=0,len2=0;	// work variables for string length
 
-	CHECK_ARG_NULL(link, -LTFS_NULL_ARG);
-	CHECK_ARG_NULL(target, -LTFS_NULL_ARG);
-
-	// need to set message and return code
-	if (link[0]!='/') {
-		return -LTFS_BAD_ARG;
-	}
-
-	len2 = strlen(target);
-	// input target string is already absolute path
-	if ( (target[0]=='/') && !strstr(target,"./" ) ) {
-		if ( size < (size_t)len2+1) {
-			return -LTFS_SMALL_BUFFER;
-		}
-		strcpy( buf, target );
-		return 0;
-	}
-
-	len=strlen(link);
-	work_buf = malloc(len+len2+1);
-	if (!work_buf)  {
-		return -LTFS_NO_MEMORY;
-	}
-
-	target_buf = malloc(len2+1);
-	if (!target_buf) {
-		free( work_buf );
-		return -LTFS_NO_MEMORY;
-	}
-
-	if ( target[0]=='/' ) {
-		temp_buf=strstr( target, "/." );		// get "/../ccc/target.txt" of "/aaa/../ccc/target.txt"
-		strcpy(target_buf,temp_buf+1);			// copy "../ccc/target.txt"
-		len=strlen(target_buf)+1;
-		len=len2-len;
-		strncpy( work_buf, target, len );		// copy "/aaa"
-	} else {
-		strcpy( work_buf, link );
-		strcpy( target_buf, target );
-
-		// split link file name then get current directory
-		temp_buf=strrchr( work_buf, '/' );		// get "/link.txt" from "/aaa/bbb/link.txt"
-		len = len-strlen(temp_buf);				// length of "/aaa/bbb"
-	}
-
-	// split target path directory then modify current directory with target path information
-	token = strtok( target_buf,"/" );			//  get ".." from "../ccc/target.txt"
-	while ( token ) {
-		next_token = strtok( NULL,"/" );		// if next_token is NULL then token is filename
-		if ( !next_token ) break;
-		if ( strcmp( token,".." )==0 ) {
-			work_buf[len]='\0';					// "/aaa/bbb\0link.txt"
-			temp_buf=strrchr( work_buf, '/' );	// get "/bbb"
-			if (!temp_buf) {
-				*buf = '\0';					// out of ltfs range
-				return 0;
-			}
-			len = len-strlen(temp_buf);			// length of "/aaa"
-		} else if ( strcmp( token, "." ) ) {	// have directory name
-			work_buf[len]='/';					// put '/ 'as "/aaa/"
-			strncpy( work_buf+len+1, token, strlen(token)+1 );	// "/aaa/ccc\0"
-			len=strlen(work_buf);
-		}
-		token = next_token;
-	}
-	work_buf[len]='/';									// put '/ 'as "/aaa/ccc/"
-	strncpy( work_buf+len+1, token, strlen(token)+1 );	// "/aaa/ccc/target.txt\0"
-
-	if ( size < strlen(work_buf)+1 ) {
-		free( work_buf );
-		free( target_buf );
-		return -LTFS_SMALL_BUFFER;
-	}
-
-	strcpy( buf, work_buf );
-	free( work_buf );
-	free( target_buf );
-	return 0;
-}
-
-
-
-int ltfs_fsops_volume_sync(struct ltfs_volume *vol)
-{
-	int ret;
-
-	ret = ltfs_fsops_flush(NULL, false, vol);
-	if (ret < 0)
-		return ret;
-
-	ret = ltfs_sync_index(SYNC_EXPLICIT, true, vol);
-
-	return ret;
-}
 
 int ltfs_fsops_set_write_protected(struct ltfs_volume *vol)
 {

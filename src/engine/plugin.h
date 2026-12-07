@@ -49,6 +49,8 @@
 #ifndef __PLUGIN_H__
 #define __PLUGIN_H__
 
+
+#include "engine/win_util.h"
 /* A backend built into the engine: a tape driver, I/O scheduler or key manager */
 struct libltfs_plugin {
 	void *ops;         /**< Pointer to the backend's function list */

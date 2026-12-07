@@ -64,6 +64,8 @@
 #ifndef __tape_h__
 #define __tape_h__
 
+
+#include "engine/win_util.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -109,18 +111,14 @@ void tape_device_free(struct device_data **device, void * const kmi_handle, bool
 int tape_device_open(struct device_data *dev, const char *devname, struct tape_ops *ops,
 	void * const kmi_handle);
 struct tape_ops *tape_profiler_ops(struct tape_ops *ops);
-int tape_device_reopen(struct device_data *device, const char *devname);
 
 void _tape_device_close(struct device_data *device, void * const kmi_handle,
 						bool skip_aom_setting, bool force_release);
-void tape_device_close_raw(struct device_data *dev);
 #define tape_device_close(dev, kmi_handle, force) _tape_device_close(dev, kmi_handle, false, force)
 
-int tape_device_is_connected(const char *devname, struct tape_ops *ops);
 int tape_reserve_device(struct device_data *dev);
 void tape_release_device(struct device_data *dev);
 const char *tape_default_device_name(struct tape_ops *ops);
-int tape_get_device_list(struct tape_ops *ops, struct tc_drive_info *buf, int count);
 
 int tape_load_tape(struct device_data *dev, void * const kmi_handle);
 int tape_unload_tape(struct device_data *dev);
@@ -144,7 +142,6 @@ int tape_force_read_only(struct device_data *dev);
 
 int tape_rewind(struct device_data *dev);
 int tape_get_position(struct device_data *dev, struct tc_position *pos);
-int tape_update_position(struct device_data *dev, struct tc_position *pos);
 
 int tape_seek(struct device_data *dev, struct tc_position *pos);
 int tape_seek_eod(struct device_data *dev, tape_partition_t partition);
@@ -173,16 +170,12 @@ int tape_recover_eod_status(struct device_data *dev, void * const kmi_handle);
 void tape_print_help_message(const char*progname, struct tape_ops *ops);
 int tape_parse_opts(struct device_data *dev, void *opt_args);
 
-int tape_check_reformat_ok(struct device_data *dev, bool force);
 int tape_check_unformat_ok(struct device_data *dev);
 int tape_get_ewstate (struct device_data *dev);
 int tape_set_ewstate (struct device_data *dev, int ewstate);
 int tape_remove_ewstate (struct device_data *dev);
 
-int tape_parse_library_backend_opts(void *opts, void *opt_args);
 
-int tape_inquiry(struct device_data *dev, struct tc_inq *inq);
-int tape_inquiry_page(struct device_data *dev, unsigned char page, struct tc_inq_page *inq);
 
 int tape_locate_next_index(struct device_data *dev);
 int tape_locate_previous_index(struct device_data *dev);
