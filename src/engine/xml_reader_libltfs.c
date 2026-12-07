@@ -651,12 +651,13 @@ int _xml_parse_ip_criteria(struct xml_reader *reader, struct ltfs_index *idx)
 
 			++num_patterns;
 			/* quite inefficient, but the number of patterns should be small. */
-			idx->original_criteria.glob_patterns = realloc(idx->original_criteria.glob_patterns,
+			char **patterns = realloc(idx->original_criteria.glob_patterns,
 				(num_patterns + 1) * sizeof(char *));
-			if (! idx->original_criteria.glob_patterns) {
+			if (! patterns) {
 				ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 				return -1;
 			}
+			idx->original_criteria.glob_patterns = patterns;
 			idx->original_criteria.glob_patterns[num_patterns] = NULL;
 
 			ret = pathname_normalize(value, &glob_norm);

@@ -179,14 +179,13 @@ int simple_parse_opts(void *opt_args)
 		const size_t dk_list_len = (priv.dk_list ? strlen((char *) priv.dk_list) + strlen("/") : 0)
 			+ strlen((char *) key[i].dk) + strlen(":") + strlen((char *) key[i].dki) + 1;
 
-		if (priv.dk_list)
-			priv.dk_list = realloc(priv.dk_list, dk_list_len);
-		else
-			priv.dk_list = calloc(dk_list_len, sizeof(unsigned char));
-		if (priv.dk_list == NULL) {
+		/* On failure the list built so far stays in priv.dk_list for the caller to free */
+		unsigned char *grown = realloc(priv.dk_list, dk_list_len);
+		if (grown == NULL) {
 			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 			return -LTFS_NO_MEMORY;
 		}
+		priv.dk_list = grown;
 		*(priv.dk_list + original_dk_list_len) = '\0';
 
 		if (original_dk_list_len)

@@ -1738,6 +1738,7 @@ int filedebug_get_device_list(struct tc_drive_info *buf, int count)
 	infile = fopen(filename, "r");
 	if (!infile) {
 		ltfsmsg(LTFS_INFO, "12268I", filename);
+		free(filename);
 		return 0;
 	} else {
 		devdir = fgets(line, sizeof(line), infile);

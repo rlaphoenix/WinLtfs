@@ -2430,37 +2430,25 @@ int ltfs_set_volume_name(const char *volname, struct ltfs_volume *vol)
 		ret = pathname_validate_file(volname, 0);
 		if (ret < 0)
 			return ret;
-		name_dup = strdup(volname);
-		if (! name_dup) {
-			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
-			return -LTFS_NO_MEMORY;
-		}
 	}
+
+	/* LTFS VOLUME is the default Volume Name */
+	name_dup = strdup(volname ? volname : "LTFS VOLUME");
+	if (! name_dup) {
+		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
+		return -LTFS_NO_MEMORY;
+	}
+	if (strlen(name_dup) > MAX_VOLUME_NAME_SIZE)
+		name_dup[MAX_VOLUME_NAME_SIZE] = 0;
 
 	ret = ltfs_get_volume_lock(false, vol);
 	if (ret < 0) {
-		if (name_dup)
-			free(name_dup);
+		free(name_dup);
 		return ret;
 	}
 	ltfs_mutex_lock(&vol->index->dirty_lock);
-	if (vol->index->volume_name)
-		free(vol->index->volume_name);
-
-	/* LTFS VOLUME is the default Volume Name */
-	if (!volname) {
-		vol->index->volume_name = (char *) calloc(1,
-				(strlen("LTFS VOLUME") + 1));
-		strncpy(vol->index->volume_name, "LTFS VOLUME", strlen("LTFS VOLUME"));
-	} else {
-		if (strlen(name_dup) <= MAX_VOLUME_NAME_SIZE) {
-			vol->index->volume_name = (char *) calloc(1,(strlen(name_dup) + 1));
-			strncpy(vol->index->volume_name, name_dup, strlen(name_dup));
-		} else {
-			vol->index->volume_name = (char *) calloc(1, (MAX_VOLUME_NAME_SIZE + 1));
-			strncpy(vol->index->volume_name, name_dup, MAX_VOLUME_NAME_SIZE);
-		}
-	}
+	free(vol->index->volume_name);
+	vol->index->volume_name = name_dup;
 
 	ltfs_set_index_dirty(false, false, vol->index);
 	ltfs_mutex_unlock(&vol->index->dirty_lock);
@@ -2477,21 +2465,18 @@ int ltfs_set_volume_lockstate(struct ltfs_volume *vol, mam_lockval vol_lockstate
 {
 	CHECK_ARG_NULL(vol, -LTFS_NULL_ARG);
 
-	if (vol->index->volumelockstate)
-		free(vol->index->volumelockstate);
+	const char *state = vol_lockstate == UNLOCKED_MAM ? "unlocked"
+		: vol_lockstate == LOCKED_MAM ? "locked"
+		: vol_lockstate == PERMLOCKED_MAM ? "permlocked" : NULL;
 
-	if (vol_lockstate == UNLOCKED_MAM) {
-		vol->index->volumelockstate = (char *) calloc(1,
-				(strlen("unlocked") + 1));
-		strncpy(vol->index->volumelockstate, "unlocked", strlen("unlocked"));
-	} else if (vol_lockstate == LOCKED_MAM) {
-		vol->index->volumelockstate = (char *) calloc(1,
-				(strlen("locked") + 1));
-		strncpy(vol->index->volumelockstate, "locked", strlen("locked"));
-	} else if (vol_lockstate == PERMLOCKED_MAM) {
-		vol->index->volumelockstate = (char *) calloc(1,
-				(strlen("permlocked") + 1));
-		strncpy(vol->index->volumelockstate, "permlocked", strlen("permlocked"));
+	free(vol->index->volumelockstate);
+	vol->index->volumelockstate = NULL;
+	if (state) {
+		vol->index->volumelockstate = strdup(state);
+		if (! vol->index->volumelockstate) {
+			ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
+			return -LTFS_NO_MEMORY;
+		}
 	}
 
 	if (isdirty) {

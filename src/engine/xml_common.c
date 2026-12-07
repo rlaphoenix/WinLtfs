@@ -287,16 +287,18 @@ static const char *intern_name(struct xml_reader *r)
 		if (r->names[i].len == len && ! wmemcmp(r->names[i].wide, w, len))
 			return r->names[i].utf8;
 
-	n = realloc(r->names, (r->name_count + 1) * sizeof(*n));
+	/* New entries start zeroed, so the table is always safe to free */
+	n = _recalloc(r->names, r->name_count + 1, sizeof(*n));
 	if (! n)
 		return NULL;
 	r->names = n;
 	n += r->name_count;
 	n->wide = malloc(((size_t)len + 1) * sizeof(wchar_t));
-	n->utf8 = NULL;
 	if (! n->wide || ! to_utf8(&n->utf8, &cap, w, len)) {
 		free(n->wide);
 		free(n->utf8);
+		n->wide = NULL;
+		n->utf8 = NULL;
 		return NULL;
 	}
 	memcpy(n->wide, w, len * sizeof(wchar_t));

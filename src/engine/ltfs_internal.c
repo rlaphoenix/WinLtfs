@@ -1294,6 +1294,18 @@ int ltfs_write_index_conditional(char partition, struct ltfs_volume *vol)
 	return ret;
 }
 
+/* Replace *path with "*path/name" */
+static int _path_append(char **path, const char *name)
+{
+	char *joined;
+
+	if (ltfs_asprintf(&joined, "%s/%s", *path, name) < 0)
+		return -LTFS_NO_MEMORY;
+	free(*path);
+	*path = joined;
+	return 0;
+}
+
 int ltfs_split_symlink( struct ltfs_volume *vol )
 {
 	size_t i, size;
@@ -1307,7 +1319,8 @@ int ltfs_split_symlink( struct ltfs_volume *vol )
 	if ( iosched_initialized(vol) ) use_iosche=true;
 
 	/* check lost_and_found directory and make if it doesn't exist */
-	ltfs_asprintf( &lfdir, "/%s", LTFS_LOSTANDFOUND_DIR );
+	if (ltfs_asprintf(&lfdir, "/%s", LTFS_LOSTANDFOUND_DIR) < 0)
+		return -LTFS_NO_MEMORY;
 	ret = fs_path_lookup(lfdir, 0, &workd, vol->index);
 	if ( ret==-LTFS_NO_DENTRY  ) {
 		ret = ltfs_fsops_create( lfdir, true, false, &workd, vol);
@@ -1323,6 +1336,10 @@ int ltfs_split_symlink( struct ltfs_volume *vol )
 	}
 	ret = ltfs_fsops_close( workd, true, true, use_iosche, vol);
 	path=strdup(lfdir);
+	if (! path) {
+		free(lfdir);
+		return -LTFS_NO_MEMORY;
+	}
 
 	/* loop for conflicted files */
 	for( i=0; i<(vol->index->symerr_count); i++ ){
@@ -1336,7 +1353,9 @@ int ltfs_split_symlink( struct ltfs_volume *vol )
 
 		/* check directory path and make if it doesn't exist */
 		while( next_tok ){
-			ltfs_asprintf( &path, "%s/%s", path, tok );
+			ret = _path_append(&path, tok);
+			if (ret < 0)
+				goto err_out_func;
 			if ( basedir ) {
 				ret = fs_path_lookup(path, 0, &workd, vol->index);
 				if ( ret==-LTFS_NO_DENTRY  )
@@ -1357,7 +1376,9 @@ int ltfs_split_symlink( struct ltfs_volume *vol )
 		}
 
 		/* Make filename with path in lost_and_found */
-		ltfs_asprintf( &path, "%s/%s", path, tok);
+		ret = _path_append(&path, tok);
+		if (ret < 0)
+			goto err_out_func;
 		ret = fs_path_lookup(path, 0, &workd, vol->index);
 		if ( ret == 0 ) {
 			/* delete same name old symlink */
