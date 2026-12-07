@@ -607,7 +607,7 @@ int _xattr_list_physicals(struct dentry *d, char *list, size_t size)
         update_xattr_safe_name(entry);  // HPE MD added to support SNIA spec 2.4.0 sect 7.4
 
 		/* Names are listed as stored in the index (UTF-8), as WinFsp's FUSE layer expects */
-		if(strncmp(entry->key, LTFS_LIVELINK_EA_NAME, strlen(LTFS_LIVELINK_EA_NAME) + 1)) {
+		if (strcmp(entry->key, LTFS_LIVELINK_EA_NAME)) {
 			namelen = (int)strlen(entry->key);
 
 			nbytes += prefixlen + namelen + 1;

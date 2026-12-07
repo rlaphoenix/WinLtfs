@@ -219,7 +219,7 @@ int main(int argc, char **argv)
 		/* EOF (no console input) answers no */
 		if (scanf_s("%c", &cmd_input, 1) != 1)
 			cmd_input = 0;
-		for (int ch = cmd_input; ch != EOF && ch != '\n'; ch = getchar())
+		for (int ch = (unsigned char)cmd_input; ch != EOF && ch != '\n'; ch = getchar())
 			;
 
 		switch (cmd_input) {

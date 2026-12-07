@@ -1560,7 +1560,7 @@ int _xml_save_symlink_conflict( struct ltfs_index *idx, struct dentry *d)
 	size_t c = idx->symerr_count + 1;
 	struct dentry **err_d;
 
-	err_d = realloc( idx->symlink_conflict, c * sizeof(size_t));
+	err_d = realloc(idx->symlink_conflict, c * sizeof(*err_d));
 	if (! err_d) {
 		ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 		return -1;

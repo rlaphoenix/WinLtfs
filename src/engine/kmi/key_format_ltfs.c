@@ -313,7 +313,7 @@ static int get_key(unsigned char **keyalias, unsigned char **key, void *data, un
 		if (! *keyalias) {
 			if (! dki_for_format)
 				return 0; /* This is not an error path but a normal pass. Make a non-encrypted cartridge. */
-			*keyalias = calloc(DKI_LENGTH, sizeof(char));
+			*keyalias = calloc(DKI_LENGTH, sizeof(**keyalias));
 			if (! *keyalias) {
 				ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 				return -LTFS_NO_MEMORY;
@@ -324,7 +324,7 @@ static int get_key(unsigned char **keyalias, unsigned char **key, void *data, un
 		int i;
 		for (i = 0; i < priv->num_of_keys; ++i) {
 			if (! memcmp(*keyalias, (priv->dk_list + i)->dki, DKI_LENGTH)) {
-				*key = calloc(DK_LENGTH, sizeof(char));
+				*key = calloc(DK_LENGTH, sizeof(**key));
 				if (! *key) {
 					ltfsmsg(LTFS_ERR, "10001E", __FUNCTION__);
 					return -LTFS_NO_MEMORY;
