@@ -587,9 +587,22 @@ ltfs.exe T: -o tape_backend=file -o devname=C:\faketape -o sync_type=close
 PowerShell and use the presets:
 
 ```powershell
-cmake --preset release      # or: debug
+cmake --preset release      # or: debug, asan, analyze
 cmake --build --preset release
 ```
+
+### Checks
+
+- **`analyze`** builds with MSVC's static analyzer (`/analyze`) and reports what it finds without
+  failing the build.
+- **`asan`** builds with AddressSanitizer: every memory access is checked, and a buffer overrun,
+  use-after-free or double free stops the program with a report. Run its programs from the Developer
+  PowerShell, which puts the sanitizer's runtime DLL on `PATH`. The file backend needs no drive:
+
+  ```powershell
+  build\asan\bin\mkltfs.exe -e file -d C:\faketape -s TEST01 -n DEMO -f
+  build\asan\bin\ltfsck.exe -e file C:\faketape
+  ```
 
 ### Output
 
