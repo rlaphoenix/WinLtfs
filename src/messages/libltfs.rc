@@ -585,7 +585,7 @@ BEGIN
 	17083,	"Traverse(%c): cannot locate to the last index position (%c)"	// 17083E
 	17084,	"XML parser: failed to read extent list from file (%d)"	// 17084E
 	17085,	"Plugin: Loading ""%s"" %s"	// 17085I
-	17086,	"Built with Microsoft C %d.%d.%d"	// 17086I
+	17086,	"Built with Clang %d.%d.%d"	// 17086I
 	17087,	"Windows version %lu.%lu build %lu"	// 17087I
 	17088,	"Cannot get distribution information"	// 17088W
 	17089,	"Distribution: %s"	// 17089I

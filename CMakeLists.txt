@@ -6,8 +6,8 @@ set(WINLTFS_VERSION "${PROJECT_VERSION}" CACHE STRING "Version shown to users, s
 set(WINLTFS_FILE_VERSION "${PROJECT_VERSION}.0" CACHE STRING "Numeric four-part file version")
 string(REPLACE "." "," WINLTFS_FILE_VERSION_COMMAS "${WINLTFS_FILE_VERSION}")
 
-if(NOT MSVC)
-	message(FATAL_ERROR "WinLtfs builds with the Microsoft C compiler (cl.exe)")
+if(NOT (CMAKE_C_COMPILER_ID STREQUAL "Clang" AND CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC"))
+	message(FATAL_ERROR "WinLtfs builds with clang-cl from LLVM: configure with one of the CMake presets")
 endif()
 
 set(CMAKE_C_STANDARD 23)
@@ -30,13 +30,14 @@ add_compile_definitions(
 	PACKAGE_VERSION="${WINLTFS_VERSION}"
 	WINLTFS_FILE_VERSION_COMMAS=${WINLTFS_FILE_VERSION_COMMAS})
 add_compile_options(
-	"$<$<COMPILE_LANGUAGE:C>:/utf-8;/W4;/guard:cf;/Gy;/Gw>"
+	"$<$<COMPILE_LANGUAGE:C>:/utf-8;/W4;/guard:cf;/Gy;/Gw;/Brepro>"
 	"$<$<COMPILE_LANGUAGE:RC>:/nologo>")
 set(CMAKE_COMPILE_WARNING_AS_ERROR ON CACHE BOOL "Treat compiler warnings as errors")
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 # Debug info in each object; the linker writes one PDB per binary, in every configuration
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded)
-add_link_options(/DEBUG /OPT:REF /OPT:ICF /guard:cf /CETCOMPAT /INCREMENTAL:NO)
+# /Brepro and /PDBALTPATH: the same sources and toolchain give byte-identical binaries
+add_link_options(/DEBUG /OPT:REF /OPT:ICF /guard:cf /CETCOMPAT /INCREMENTAL:NO /Brepro /PDBALTPATH:%_PDB%)
 
 include_directories("${CMAKE_SOURCE_DIR}/src")
 

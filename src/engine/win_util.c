@@ -143,7 +143,7 @@ void show_runtime_system_info(void)
 {
 	RTL_OSVERSIONINFOW v = { .dwOSVersionInfoSize = sizeof(v) };
 
-	ltfsmsg(LTFS_INFO, "17086I", _MSC_VER / 100, _MSC_VER % 100, _MSC_FULL_VER % 100000);
+	ltfsmsg(LTFS_INFO, "17086I", __clang_major__, __clang_minor__, __clang_patchlevel__);
 	if (RtlGetVersion(&v) == 0)
 		ltfsmsg(LTFS_INFO, "17087I", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber);
 }

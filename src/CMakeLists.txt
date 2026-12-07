@@ -2,8 +2,7 @@ set(MODULE_RC "${CMAKE_SOURCE_DIR}/resources/module.rc")
 set(MANIFEST "${CMAKE_SOURCE_DIR}/resources/app.manifest")
 
 # Message table for the Event Log source, compiled into winltfs.dll
-get_filename_component(sdk_bin "${CMAKE_RC_COMPILER}" DIRECTORY)
-find_program(MC_COMPILER mc HINTS "${sdk_bin}" REQUIRED)
+find_program(MC_COMPILER mc REQUIRED)
 set(EVENTLOG_DIR "${CMAKE_CURRENT_BINARY_DIR}/eventlog")
 add_custom_command(
 	OUTPUT "${EVENTLOG_DIR}/eventlog.rc" "${EVENTLOG_DIR}/MSG00409.bin"

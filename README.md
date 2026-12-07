@@ -570,11 +570,14 @@ ltfs.exe T: -o tape_backend=file -o devname=C:\faketape -o sync_type=close
 ### Prerequisites
 
 1. **Visual Studio 2022 or newer**, or its Build Tools, with *Desktop development with C++*
-   (the Microsoft C compiler, the Windows SDK, CMake and Ninja).
-2. **WinFsp** (<https://winfsp.dev>), to mount. Building does not need it installed: without
+   (the C runtime, the Windows SDK, CMake and Ninja).
+2. **LLVM** (<https://llvm.org>): WinLtfs compiles with `clang-cl` as C23 and links with
+   `lld-link`. `build.ps1` pins one LLVM version and uses an installed copy of it
+   (`winget install LLVM.LLVM`), or else downloads and extracts that version into `build\llvm`.
+3. **WinFsp** (<https://winfsp.dev>), to mount. Building does not need it installed: without
    its *Developer* feature, `build.ps1` takes the headers and library from the WinFsp installer
    it bundles, and CMake keeps using them afterwards.
-3. **Inno Setup 6**, for the installer: `winget install JRSoftware.InnoSetup`.
+4. **Inno Setup 6**, for the installer: `winget install JRSoftware.InnoSetup`.
 
 ### Building
 
@@ -583,8 +586,8 @@ ltfs.exe T: -o tape_backend=file -o devname=C:\faketape -o sync_type=close
 .\build.ps1 -SkipInstaller  # build and stage dist\ only
 ```
 
-`build.ps1` finds Visual Studio by itself. To work with CMake directly, open a Developer
-PowerShell and use the presets:
+`build.ps1` finds Visual Studio and LLVM by itself. To work with CMake directly, open a Developer
+PowerShell with LLVM's `bin` folder on `PATH` and use the presets:
 
 ```powershell
 cmake --preset release      # or: debug, asan, analyze

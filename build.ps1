@@ -25,6 +25,14 @@ $WinFsp = @{
     Sha256  = '36CE01F9EEDBBE6842B7FB4BEDC79D7D4F71983E8ACEB6877B46A07B331C7E19'
 }
 
+# The one LLVM pin: clang-cl, lld-link and llvm-rc of this version build every release, and
+# are extracted from this MSI when no copy of this version is installed.
+$Llvm = @{
+    Version = '23.1.7'
+    Url     = 'https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/LLVM-23.1.7-win64.msi'
+    Sha256  = 'CD0B22824B56C238F1049D87D62E849469B1CC8E8101B594E1D96D66D12DDBAC'
+}
+
 function Step($m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 function Info($m) { Write-Host "    $m" }
 
@@ -57,14 +65,46 @@ function Find-Iscc {
     throw 'Inno Setup 6 is required to build the installer: winget install JRSoftware.InnoSetup'
 }
 
-function Get-WinFspMsi {
-    $msi = Join-Path $RedistDir 'winfsp.msi'
-    if ((Test-Path $msi) -and (Get-FileHash $msi -Algorithm SHA256).Hash -eq $WinFsp.Sha256) { return }
-    Info 'downloading the WinFsp installer'
-    New-Item -ItemType Directory -Force -Path $RedistDir | Out-Null
-    Invoke-WebRequest -Uri $WinFsp.Url -OutFile $msi -UseBasicParsing
-    $actual = (Get-FileHash $msi -Algorithm SHA256).Hash
-    if ($actual -ne $WinFsp.Sha256) { throw "SHA256 mismatch for $msi`: got $actual, expected $($WinFsp.Sha256)." }
+function Save-Pinned($Pin, [string]$Path) {
+    if ((Test-Path $Path) -and (Get-FileHash $Path -Algorithm SHA256).Hash -eq $Pin.Sha256) { return }
+    Info "downloading $($Pin.Url)"
+    New-Item -ItemType Directory -Force -Path (Split-Path $Path) | Out-Null
+    Invoke-WebRequest -Uri $Pin.Url -OutFile $Path -UseBasicParsing
+    $actual = (Get-FileHash $Path -Algorithm SHA256).Hash
+    if ($actual -ne $Pin.Sha256) { throw "SHA256 mismatch for $Path`: got $actual, expected $($Pin.Sha256)." }
+}
+
+function Expand-Msi([string]$Msi, [string]$Target) {
+    $msiArgs = @('/a', "`"$Msi`"", "TARGETDIR=`"$Target`"", '/qn', '/norestart')
+    $process = Start-Process msiexec.exe -Wait -PassThru -ArgumentList $msiArgs
+    if ($process.ExitCode -ne 0) { throw "Extracting $Msi failed with exit code $($process.ExitCode)." }
+}
+
+function Get-WinFspMsi { Save-Pinned $WinFsp (Join-Path $RedistDir 'winfsp.msi') }
+
+function Get-ClangVersion([string]$Bin) {
+    $clang = Join-Path $Bin 'clang-cl.exe'
+    if ((Test-Path $clang) -and ((& $clang --version | Select-Object -First 1) -match 'clang version (\S+)')) { $Matches[1] }
+}
+
+# The pinned LLVM, put first on PATH: from PATH, an installed LLVM, or the pinned MSI extracted
+function Find-Llvm {
+    $extract = Join-Path $Root 'build\llvm'
+    $search = { Get-ChildItem $extract -Recurse -Filter clang-cl.exe -ErrorAction SilentlyContinue | ForEach-Object DirectoryName }
+    $bin = @((Get-Command clang-cl.exe -ErrorAction SilentlyContinue | ForEach-Object { Split-Path $_.Source }),
+        (Join-Path $env:ProgramFiles 'LLVM\bin')) + (& $search) |
+        Where-Object { $_ -and (Get-ClangVersion $_) -eq $Llvm.Version } | Select-Object -First 1
+    if (-not $bin) {
+        $msi = Join-Path $Root 'build\llvm.msi'
+        Save-Pinned $Llvm $msi
+        Info "extracting LLVM $($Llvm.Version)"
+        Expand-Msi $msi $extract
+        Remove-Item $msi
+        $bin = & $search | Where-Object { (Get-ClangVersion $_) -eq $Llvm.Version } | Select-Object -First 1
+        if (-not $bin) { throw "The LLVM MSI did not hold clang-cl $($Llvm.Version)." }
+    }
+    Info "using LLVM $($Llvm.Version) from $bin"
+    $env:PATH = "$bin;$env:PATH"
 }
 
 # Headers and import library: $env:WINFSP, an installed WinFsp, or the pinned MSI extracted
@@ -79,9 +119,7 @@ function Find-WinFspSdk {
     $sdk = Join-Path $extract 'DYNAMIC'
     if (-not (Test-Path (Join-Path $sdk $header))) {
         Info 'extracting the WinFsp SDK'
-        $msiArgs = @('/a', "`"$(Join-Path $RedistDir 'winfsp.msi')`"", "TARGETDIR=`"$extract`"", '/qn', '/norestart')
-        $process = Start-Process msiexec.exe -Wait -PassThru -ArgumentList $msiArgs
-        if ($process.ExitCode -ne 0) { throw "WinFsp MSI extraction failed with exit code $($process.ExitCode)." }
+        Expand-Msi (Join-Path $RedistDir 'winfsp.msi') $extract
         if (-not (Test-Path (Join-Path $sdk $header))) { throw "WinFsp MSI extraction did not produce $header." }
     }
     $env:WINFSP = $sdk
@@ -99,6 +137,7 @@ $sw = [System.Diagnostics.Stopwatch]::StartNew()
 
 Step "Building WinLtfs $Version"
 Enter-DevShell
+Find-Llvm
 Find-WinFspSdk
 Push-Location $Root
 try {
