@@ -46,6 +46,7 @@
 */
 
 #include "engine/ltfs.h"
+#include "engine/periodic_sync.h"
 #include "engine/ltfs_fsops.h"
 
 /**

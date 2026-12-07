@@ -56,6 +56,7 @@
 */
 
 #include "engine/ltfs.h"
+#include "engine/ltfs_fsops_raw.h"
 #include "engine/ltfs_internal.h"
 #include "engine/fs.h"
 #include "engine/index_criteria.h"
