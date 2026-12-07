@@ -603,6 +603,16 @@ cmake --build --preset release
   build\asan\bin\mkltfs.exe -e file -d C:\faketape -s TEST01 -n DEMO -f
   build\asan\bin\ltfsck.exe -e file C:\faketape
   ```
+- **Application Verifier** (`appverif.exe`, part of the Windows SDK) watches a program's heap,
+  handles and locks without rebuilding it. It is switched on per executable name, for every copy of
+  that program on the machine, so switch it off afterwards. From an elevated PowerShell:
+
+  ```powershell
+  appverif /verify ltfs.exe     # Basics: heaps, handles, locks, memory, TLS, exceptions
+  # ... run ltfs.exe, ideally under a debugger, which stops at each finding ...
+  appverif -export log -for ltfs.exe -with To=ltfs-verifier.xml
+  appverif /n ltfs.exe
+  ```
 
 ### Output
 
