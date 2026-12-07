@@ -456,8 +456,11 @@ int main(int argc, char **argv)
 		ltfsmsg(LTFS_INFO, "15492I");
 
 		fflush(stdin);
-		scanf("%c", &cmd_input);
-		while (getchar() != '\n');
+		/* EOF (no console input) answers no */
+		if (scanf("%c", &cmd_input) != 1)
+			cmd_input = 0;
+		for (int ch = cmd_input; ch != EOF && ch != '\n'; ch = getchar())
+			;
 
 		switch (cmd_input) {
 			case 'Y':
