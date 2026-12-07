@@ -70,8 +70,8 @@ struct iosched_ops {
 };
 
 /* Operations of the built-in I/O schedulers */
-struct iosched_ops *unified_get_ops(void);
-struct iosched_ops *fcfs_get_ops(void);
+void *unified_get_ops(void);
+void *fcfs_get_ops(void);
 
 /**
  * Request type definisions for LTFS request profile

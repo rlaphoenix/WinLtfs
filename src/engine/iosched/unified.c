@@ -2280,7 +2280,7 @@ struct iosched_ops unified_ops = {
 	.update_data_placement = unified_update_data_placement,
 };
 
-struct iosched_ops *unified_get_ops(void)
+void *unified_get_ops(void)
 {
 	/* Initialize profile related parameters */
 	int ret = 0;

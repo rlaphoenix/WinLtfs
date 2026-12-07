@@ -246,7 +246,7 @@ struct kmi_ops flatfile_ops = {
 	.parse_opts   = flatfile_parse_opts,
 };
 
-struct kmi_ops *flatfile_get_ops(void)
+void *flatfile_get_ops(void)
 {
 	return &flatfile_ops;
 }

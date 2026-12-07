@@ -69,12 +69,12 @@ static const struct {
 	const char *name;
 	void *(*get_ops)(void);
 } backends[] = {
-	{ "driver",  "ltotape",  (void *(*)(void))ltotape_get_ops },
-	{ "driver",  "file",     (void *(*)(void))filedebug_get_ops },
-	{ "iosched", "unified",  (void *(*)(void))unified_get_ops },
-	{ "iosched", "fcfs",     (void *(*)(void))fcfs_get_ops },
-	{ "kmi",     "flatfile", (void *(*)(void))flatfile_get_ops },
-	{ "kmi",     "simple",   (void *(*)(void))simple_get_ops },
+	{ "driver",  "ltotape",  ltotape_get_ops },
+	{ "driver",  "file",     filedebug_get_ops },
+	{ "iosched", "unified",  unified_get_ops },
+	{ "iosched", "fcfs",     fcfs_get_ops },
+	{ "kmi",     "flatfile", flatfile_get_ops },
+	{ "kmi",     "simple",   simple_get_ops },
 };
 
 int plugin_load(struct libltfs_plugin *pl, const char *type, const char *name)

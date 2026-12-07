@@ -2879,7 +2879,7 @@ struct tape_ops ltotape_drive_handler = {
         .get_worm_status        = ltotape_get_worm_status,
 };
 
-struct tape_ops *ltotape_get_ops(void)
+void *ltotape_get_ops(void)
 {
         return &ltotape_drive_handler;
 }

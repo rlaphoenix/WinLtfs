@@ -248,7 +248,7 @@ struct iosched_ops fcfs_ops = {
 	.update_data_placement = fcfs_update_data_placement,
 };
 
-struct iosched_ops *fcfs_get_ops(void)
+void *fcfs_get_ops(void)
 {
 	return &fcfs_ops;
 }

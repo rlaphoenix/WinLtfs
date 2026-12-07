@@ -63,7 +63,7 @@ struct kmi_ops {
 };
 
 /* Operations of the built-in key manager backends */
-struct kmi_ops *flatfile_get_ops(void);
-struct kmi_ops *simple_get_ops(void);
+void *flatfile_get_ops(void);
+void *simple_get_ops(void);
 
 #endif /* __kmi_ops_h */

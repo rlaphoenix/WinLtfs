@@ -1889,7 +1889,7 @@ int filedebug_update_mam_attr([[maybe_unused]] void *device, [[maybe_unused]] TC
 	return DEVICE_GOOD;
 }
 
-struct tape_ops *filedebug_get_ops(void)
+void *filedebug_get_ops(void)
 {
 	return &filedebug_handler;
 }

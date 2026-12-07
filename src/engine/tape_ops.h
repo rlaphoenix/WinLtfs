@@ -848,8 +848,8 @@ struct tape_ops {
 };
 
 /* Operations of the built-in tape backends */
-struct tape_ops *ltotape_get_ops(void);
-struct tape_ops *filedebug_get_ops(void);
+void *ltotape_get_ops(void);
+void *filedebug_get_ops(void);
 
 /***********************************************************************************
 * NOTE:                                                                            *

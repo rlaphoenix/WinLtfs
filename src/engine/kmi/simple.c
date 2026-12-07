@@ -201,7 +201,7 @@ struct kmi_ops simple_ops = {
 	.parse_opts   = simple_parse_opts,
 };
 
-struct kmi_ops *simple_get_ops(void)
+void *simple_get_ops(void)
 {
 	return &simple_ops;
 }
