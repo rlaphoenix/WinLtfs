@@ -436,7 +436,13 @@ int ltotape_open(const char *devname, void **handle)
 						sizeof(snvpdpage)) < 0) {
 					strcpy(device->serialno, "Unknown");
 				} else {
-					strncpy(device->serialno, (const char*) (snvpdpage + 4), (size_t)snvpdpage[3]);
+					/* The drive reports the length: keep it inside both buffers */
+					size_t n = snvpdpage[3];
+					if (n > sizeof(snvpdpage) - 4)
+						n = sizeof(snvpdpage) - 4;
+					if (n > sizeof(device->serialno) - 1)
+						n = sizeof(device->serialno) - 1;
+					strncpy(device->serialno, (const char*) (snvpdpage + 4), n);
 				}
 
 				ltfsmsg(LTFS_INFO, "20013I", supported_devices[i].description, device->serialno);
