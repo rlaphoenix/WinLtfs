@@ -156,10 +156,12 @@ int volume_mount(struct mount *m)
 		goto out_close;
 	}
 
+	/* Without a known end of data, appending could overwrite what is on the tape */
 	if (m->skip_eod_check) {
 		ltfsmsg(LTFS_INFO, "14076I");
 		ltfsmsg(LTFS_INFO, "14077I");
 		vol->skip_eod_check = true;
+		m->readonly = true;
 	}
 
 	/* HPE LTO-7 and later drives support append-only mode */
