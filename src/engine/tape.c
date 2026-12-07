@@ -1311,20 +1311,20 @@ ptrdiff_t tape_write(struct device_data *dev, const char *buf, size_t count, boo
 		ltfs_mutex_unlock(&dev->read_only_flag_mutex);
 		tape_set_ewstate (dev, EWSTATE_SET);  /* Attribute indicating Early Warning has been passed */
 		if (! ignore_nospc)
-			count = -LTFS_NO_SPACE;
+			ret = -LTFS_NO_SPACE;
 	} else if (dev->position.programmable_early_warning) {
 		ltfs_mutex_lock(&dev->read_only_flag_mutex);
 		dev->partition_space[dev->position.partition] = PART_LESS_SPACE;
 		ltfs_mutex_unlock(&dev->read_only_flag_mutex);
 		if (! ignore_less)
-			count = -LTFS_LESS_SPACE;
+			ret = -LTFS_LESS_SPACE;
 	}
 
 	ltfs_mutex_lock(&dev->append_pos_mutex);
 	dev->append_pos[dev->position.partition] = dev->position.block;
 	ltfs_mutex_unlock(&dev->append_pos_mutex);
 
-	return count;
+	return ret < 0 ? ret : (ptrdiff_t)count;
 }
 
 /**
